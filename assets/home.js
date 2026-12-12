@@ -160,6 +160,18 @@ function refreshWidgets(){
 }
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',tasks:'tile:tasks',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
+const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
+for(const name of systemPanels)cmds[name]='open:'+name
+Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
+for(const name of ['flashlight','torch']){
+ cmds[name]='flash:toggle'
+ for(const verb of ['on','off','toggle','status'])cmds[name+' '+verb]='flash:'+verb
+}
+function commandLabel(name){
+ if(cmds[name]?.startsWith('flash:'))return 'Light · '+cmds[name].slice(6)
+ if(systemPanels.includes(name)||name==='brightness'||name==='wi-fi')return 'Android controls'
+ return 'command'
+}
 state.aliases??=[]
 function calculate(q){
  if(!q||q.length>100)return
@@ -236,7 +248,7 @@ function command(){
  input.oninput=answers;input.focus();answers()
 }
 function answers(){
- let original=$('#query').value.trim(),q=original.toLowerCase()
+ let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
  const privateMatch=privacyAnswer(q)
  if(privateMatch){$('#answers').innerHTML=privateMatch;return}
  const alias=state.aliases.find(a=>a[0]===q)
@@ -252,11 +264,11 @@ function answers(){
    for(let c of n)if(c===q[j])j++
    return [id,name,n===q?0:n.startsWith(q)?1:n.includes(q)?2:j===q.length?3:4]
   }).filter(x=>x[2]<4).sort((a,b)=>a[2]-b[2]).slice(0,8)
-  if(Object.prototype.hasOwnProperty.call(cmds,q))html+=row('run:'+q,q,'command')
+  if(Object.prototype.hasOwnProperty.call(cmds,q))html+=row('run:'+q,q,commandLabel(q))
   html+=matches.map(([id,name])=>row('open:'+id,name,'app')).join('')
  }
  if(canSpace&&!spacePrefs.stealth)for(const [name,action] of privateActions)if(name.startsWith(q))html+=row('space:'+action,name,'Private Space')
- html+=Object.keys(cmds).filter(c=>c.startsWith(q)&&c!==q).map(c=>row('run:'+c,c,'command')).join('')
+ html+=Object.keys(cmds).filter(c=>c.startsWith(q)&&c!==q).map(c=>row('run:'+c,c,commandLabel(c))).join('')
  if(q&&!special&&res===undefined)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
 }
@@ -408,11 +420,12 @@ function act(action){
  case 'dismiss':return modal.close()
  case 'calendarAccess':modal.close();return phone.open('permission')
  case 'calendarManage':modal.close();return phone.open('permissions')
+ case 'flash':return phone.flashlight?.(k)
  case 'layout':state.cards=!state.cards;save();return appearance()
  case 'command':return command()
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
- case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','task Buy milk','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
+ case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p><p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','task Buy milk','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
  case 'run':goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()

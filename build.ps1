@@ -11,7 +11,7 @@ function Invoke-CheckedTool {
 $out="build/"+[guid]::NewGuid().ToString()
 New-Item -ItemType Directory "$out/classes" | Out-Null
 Invoke-CheckedTool node --check assets/home.js
-Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java src/ZeroHourHost.java src/SpacePolicy.java src/PrivateSpace.java
+Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java src/Torch.java src/ZeroHourHost.java src/SpacePolicy.java src/PrivateSpace.java
 Invoke-CheckedTool jar cf "$out/code.jar" -C "$out/classes" .
 Invoke-CheckedTool d8.bat --min-api 26 --lib $platform --output $out "$out/code.jar"
 Invoke-CheckedTool aapt package -f -M AndroidManifest.xml -A assets -S res -I $platform -F "$out/base.apk"

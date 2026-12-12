@@ -20,6 +20,7 @@ import org.xmlpull.v1.XmlPullParser;
 public class Home extends Activity {
  WebView view;
  ZeroHourHost zero;
+ Torch torch;
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
@@ -64,7 +65,7 @@ public class Home extends Activity {
  }
  protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
  protected void onPause(){if(space!=null)space.pause();view.onPause();super.onPause();}
- protected void onDestroy(){if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
+ protected void onDestroy(){if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
  public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
  public void onBackPressed(){js("window.goBack?.()");}
@@ -123,6 +124,13 @@ public class Home extends Activity {
   return a;
  }
  public class Bridge {
+  @JavascriptInterface public void flashlight(String action){
+   runOnUiThread(()->{
+    if(isDestroyed()||isFinishing()||!hasWindowFocus())return;
+    if(torch==null)torch=new Torch(Home.this);
+    torch.run(action);
+   });
+  }
   @JavascriptInterface public boolean supportsSpace(){return space!=null;}
   @JavascriptInterface public void spaceAction(String action){
    runOnUiThread(()->{if(space!=null)space.command(action);});
@@ -214,6 +222,17 @@ public class Home extends Activity {
       case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
       case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroHourHost.PACKAGE,ZeroHourHost.PACKAGE+".Main"));break;
       case "music":i=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MUSIC);break;
+      case "wifi":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_WIFI:Settings.ACTION_WIFI_SETTINGS);break;
+      case "internet":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_INTERNET_CONNECTIVITY:Settings.ACTION_WIRELESS_SETTINGS);break;
+      case "volume":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_VOLUME:Settings.ACTION_SOUND_SETTINGS);break;
+      case "bluetooth":i=new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);break;
+      case "display":i=new Intent(Settings.ACTION_DISPLAY_SETTINGS);break;
+      case "dnd":i=new Intent("android.settings.ZEN_MODE_SETTINGS");break;
+      case "sound":i=new Intent(Settings.ACTION_SOUND_SETTINGS);break;
+      case "location":i=new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);break;
+      case "airplane":i=new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS);break;
+      case "nfc":i=new Intent(Settings.ACTION_NFC_SETTINGS);break;
+      case "vpn":i=new Intent(Settings.ACTION_VPN_SETTINGS);break;
       case "power":i=new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS);break;
       case "storage":i=new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS);break;
       case "network":i=new Intent(Settings.ACTION_WIRELESS_SETTINGS);break;

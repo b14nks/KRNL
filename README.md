@@ -10,6 +10,12 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 [Download KRNL 1.5](https://github.com/b14nks/KRNL/releases/download/v1.5/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
+## System commands in 1.6
+
+Submit `flashlight` or `torch` to toggle the light. Both accept `on`, `off`, `toggle` and `status`. KRNL checks Android’s torch state and does not request camera access. A busy or unavailable flash can prevent a change.
+
+Use `volume up` and `volume down` for media volume. Open Android controls with `wifi`, `internet`, `bluetooth`, `display`, `volume`, `sound`, `dnd`, `location`, `airplane`, `nfc` or `vpn`. Control availability depends on your device.
+
 ## Private Space in 1.5
 
 Requires Android 15 or newer with Private Space configured and KRNL selected as the default Home app. On GrapheneOS, set up Private Space in the device security settings first. On Android 8–14 the rest of the launcher remains usable.

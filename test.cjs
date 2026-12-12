@@ -110,6 +110,14 @@ await click('playlist');await click('addpage');await p.selectOption('#slot1','wo
  await click('source:units');await click('unit:1')
  await p.reload()
  assert.equal(await p.evaluate(()=>state.f),true)
+ await p.evaluate(()=>{window.sent=[];phone.flashlight=k=>sent.push(k);phone.open=k=>sent.push(k);phone.media=k=>sent.push(k)})
+ for(const [query,expected] of [['flashlight on','on'],['torch off','off'],['torch','toggle'],['flashlight status','status'],['TORCH   ON','on'],['volume down','down'],['volume up','up'],...['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn'].map(x=>[x,x])]){
+  await click('command')
+  await p.fill('#query',query)
+  assert.deepEqual(await p.evaluate(()=>sent),[])
+  await p.press('#query','Enter')
+  assert.deepEqual(await p.evaluate(()=>sent.splice(0)),[expected])
+ }
  assert.deepEqual(errors,[])
  console.log('UI tests passed')
  }finally{await browser.close()}
