@@ -1,0 +1,218 @@
+package app.folio.home;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.database.Cursor;
+import android.net.*;
+import android.media.AudioManager;
+import android.os.*;
+import android.provider.*;
+import android.view.*;
+import android.webkit.*;
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import org.xmlpull.v1.XmlPullParser;
+
+public class Home extends Activity {
+ WebView view;
+ final ExecutorService pool=Executors.newFixedThreadPool(3);
+ final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
+ void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
+ protected void onCreate(Bundle state){
+  super.onCreate(state);
+  view=new WebView(this);
+  android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.addView(view);setContentView(frame);
+  frame.setOnApplyWindowInsetsListener((v,i)->{
+   if(Build.VERSION.SDK_INT>=30){
+    android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+    v.setPadding(b.left,b.top,b.right,b.bottom);
+   }
+   return i;
+  });
+  if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+  WebSettings s=view.getSettings();
+  s.setJavaScriptEnabled(true);
+  s.setDomStorageEnabled(true);
+  s.setAllowFileAccess(false);
+  s.setAllowContentAccess(false);
+  s.setBlockNetworkLoads(true);
+  view.setWebViewClient(new WebViewClient(){
+   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+   public void onPageFinished(WebView v,String url){refresh();}
+  });
+  view.addJavascriptInterface(new Bridge(),"Phone");
+  view.loadUrl("file:///android_asset/index.html");
+ }
+ protected void onResume(){super.onResume();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
+ protected void onPause(){view.onPause();super.onPause();}
+ protected void onDestroy(){pool.shutdownNow();view.destroy();super.onDestroy();}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);js("window.homePage?.()");}
+ public void onBackPressed(){js("window.goBack?.()");}
+ void refresh(){
+  pool.execute(()->{
+   PackageManager pm=getPackageManager();
+   JSONArray list=new JSONArray();
+   for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
+    if(getPackageName().equals(r.activityInfo.packageName))continue;
+    ComponentName c=new ComponentName(r.activityInfo.packageName,r.activityInfo.name);
+    String id=c.flattenToString();
+    apps.put(id,c);
+    list.put(new JSONArray().put(id).put(r.loadLabel(pm).toString()));
+   }
+   js("window.receiveApps?.("+list+")");
+   agenda();
+  });
+ }
+ void agenda(){
+  if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
+  long now=System.currentTimeMillis();
+  JSONArray events=new JSONArray();
+  try(Cursor c=CalendarContract.Instances.query(getContentResolver(),new String[]{"title","begin","allDay","end","visible"},now,now+604800000L)){
+   while(c!=null&&c.moveToNext()&&events.length()<20){
+    if(c.getLong(3)>now&&c.getInt(4)!=0)events.put(new JSONArray().put(c.getString(0)).put(c.getLong(1)).put(c.getInt(2)));
+   }
+   js("window.receiveAgenda?.("+events+")");
+  }catch(Exception e){js("window.notice?.('Calendar unavailable')");}
+ }
+ public void onRequestPermissionsResult(int code,String[] p,int[] result){
+  if(result.length>0&&result[0]==0)pool.execute(this::agenda);
+  else js("window.notice?.('Calendar access declined')");
+ }
+ String read(String url)throws Exception{
+  URL u=new URL(url);
+  if(!"https".equals(u.getProtocol()))throw new IOException();
+  HttpURLConnection h=(HttpURLConnection)u.openConnection();
+  h.setConnectTimeout(8000);h.setReadTimeout(10000);
+  try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+   byte[] buf=new byte[8192];int n;
+   while((n=in.read(buf))!=-1){if(out.size()+n>2000000)throw new IOException();out.write(buf,0,n);}
+   return out.toString("UTF-8");
+  }finally{h.disconnect();}
+ }
+ JSONArray headlines(String xml)throws Exception{
+  XmlPullParser p=android.util.Xml.newPullParser();
+  p.setInput(new StringReader(xml));
+  JSONArray a=new JSONArray();boolean item=false;
+  while(p.next()!=XmlPullParser.END_DOCUMENT&&a.length()<12){
+   if(p.getEventType()==XmlPullParser.START_TAG){
+    if("item".equals(p.getName())||"entry".equals(p.getName()))item=true;
+    else if(item&&"title".equals(p.getName())){a.put(p.nextText());item=false;}
+   }
+  }
+  if(a.length()==0)throw new IOException();
+  return a;
+ }
+ public class Bridge {
+  @JavascriptInterface public String status(){
+   JSONObject data=new JSONObject();
+   try{
+    AudioManager audio=getSystemService(AudioManager.class);
+    data.put("playing",audio.isMusicActive());
+    data.put("volume",audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+    data.put("max",audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+    data.put("charge",getSystemService(BatteryManager.class).isCharging());
+    data.put("saver",getSystemService(PowerManager.class).isPowerSaveMode());
+    data.put("version",Build.VERSION.RELEASE);
+    data.put("uptime",SystemClock.elapsedRealtime()/60000);
+    ActivityManager.MemoryInfo mem=new ActivityManager.MemoryInfo();
+    getSystemService(ActivityManager.class).getMemoryInfo(mem);
+    data.put("free",mem.availMem).put("ram",mem.totalMem);
+    StatFs disk=new StatFs(Environment.getDataDirectory().getPath());
+    data.put("space",disk.getAvailableBytes()).put("disk",disk.getTotalBytes());
+    ConnectivityManager cm=getSystemService(ConnectivityManager.class);
+    NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
+    String connection=caps==null?"Offline":caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)?"VPN":
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)?"Wi-Fi":
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)?"Mobile":
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)?"Ethernet":"Network";
+    data.put("network",connection);
+    data.put("online",caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+   }catch(Exception ignored){}
+   return data.toString();
+  }
+  @JavascriptInterface public void media(String action){
+   runOnUiThread(()->{
+    try{
+     AudioManager am=getSystemService(AudioManager.class);
+     if(action.equals("up")||action.equals("down")){
+      am.adjustStreamVolume(AudioManager.STREAM_MUSIC,action.equals("up")?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,AudioManager.FLAG_SHOW_UI);
+      return;
+     }
+     int key;
+     switch(action){
+      case "previous":key=KeyEvent.KEYCODE_MEDIA_PREVIOUS;break;
+      case "toggle":key=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;break;
+      case "next":key=KeyEvent.KEYCODE_MEDIA_NEXT;break;
+      default:return;
+     }
+     am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));
+     am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));
+    }catch(Exception e){js("notice('Media control unavailable')");}
+   });
+  }
+  @JavascriptInterface public void theme(String name){
+   runOnUiThread(()->{
+    boolean light=name.equals("Paper");
+    int color=android.graphics.Color.parseColor(light?"#f6f5ed":name.equals("Nothing")?"#101010":"#060405");
+    Window w=getWindow();
+    w.setStatusBarColor(color);w.setNavigationBarColor(color);
+    w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));
+    w.getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+   });
+  }
+  @JavascriptInterface public void reloadCalendar(){pool.execute(Home.this::agenda);}
+  @JavascriptInterface public int battery(){return getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
+  @JavascriptInterface public void external(String kind,String value){
+   runOnUiThread(()->{
+    try{
+     Intent i;
+     if(kind.equals("search"))i=new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY,value);
+     else if(value.matches("[+0-9 ()-]{3,30}")){
+      boolean dial=kind.equals("call");
+      i=new Intent(dial?Intent.ACTION_DIAL:Intent.ACTION_SENDTO,Uri.fromParts(dial?"tel":"smsto",value,null));
+     }else return;
+     startActivity(i);
+    }catch(Exception e){js("notice('No compatible app found')");}
+   });
+  }
+  @JavascriptInterface public void open(String id){
+   runOnUiThread(()->{
+    try{
+     if(id.equals("permission")){requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},1);return;}
+     Intent i;
+     switch(id){
+      case "music":i=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MUSIC);break;
+      case "power":i=new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS);break;
+      case "storage":i=new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS);break;
+      case "network":i=new Intent(Settings.ACTION_WIRELESS_SETTINGS);break;
+      case "settings":i=new Intent(Settings.ACTION_HOME_SETTINGS);break;
+      case "system":i=new Intent(Settings.ACTION_SETTINGS);break;
+      case "alarm":i=new Intent(AlarmClock.ACTION_SHOW_ALARMS);break;
+      case "calendar":i=new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()));break;
+      default:if(!apps.containsKey(id))return;i=Intent.makeMainActivity(apps.get(id));
+     }
+     startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+    }catch(Exception e){js("notice('Unable to open on this device')");}
+   });
+  }
+  @JavascriptInterface public void fetch(String kind,String source){
+   pool.execute(()->{
+    Object data;
+    try{
+     if(kind.equals("weather")){
+      JSONObject city=new JSONObject(read("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+Uri.encode(source))).getJSONArray("results").getJSONObject(0);
+      JSONObject weather=new JSONObject(read("https://api.open-meteo.com/v1/forecast?latitude="+city.getDouble("latitude")+"&longitude="+city.getDouble("longitude")+"&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto"));
+      data=weather.put("city",city.getString("name"));
+     }else if(kind.equals("rss"))data=headlines(read(source));
+     else if(kind.equals("custom"))data=new JSONObject(read(source));
+     else return;
+    }catch(Exception e){data=null;}
+    js("receiveData("+JSONObject.quote(kind)+","+JSONObject.quote(source)+","+data+")");
+   });
+  }
+ }
+}

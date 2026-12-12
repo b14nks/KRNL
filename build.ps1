@@ -1,0 +1,26 @@
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+$env:JAVA_HOME=(Get-Item .tools/jdk*/bin/java.exe).Directory.Parent.FullName
+$env:Path="$env:JAVA_HOME\bin;$PWD\.tools\android-15;$env:Path"
+$platform="$PWD\.tools\android-35\android.jar"
+function Invoke-CheckedTool {
+  $tool,$parameters=$args
+  & $tool @parameters
+  if ($LASTEXITCODE) {throw "$tool failed"}
+}
+$out="build/"+[guid]::NewGuid().ToString()
+New-Item -ItemType Directory "$out/classes" | Out-Null
+Invoke-CheckedTool node --check assets/home.js
+Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java
+Invoke-CheckedTool jar cf "$out/code.jar" -C "$out/classes" .
+Invoke-CheckedTool d8.bat --min-api 26 --lib $platform --output $out "$out/code.jar"
+Invoke-CheckedTool aapt package -f -M AndroidManifest.xml -A assets -S res -I $platform -F "$out/base.apk"
+Push-Location $out
+try {Invoke-CheckedTool aapt add base.apk classes.dex} finally {Pop-Location}
+Invoke-CheckedTool zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
+if (!(Test-Path .tools/debug.jks)) {
+ Invoke-CheckedTool keytool -genkeypair -keystore .tools/debug.jks -storepass android -keypass android -alias debug -keyalg RSA -validity 10000 -dname "CN=KRNL Debug"
+}
+Invoke-CheckedTool apksigner.bat sign --ks .tools/debug.jks --ks-pass pass:android --out "$out/KRNL.apk" "$out/aligned.apk"
+Invoke-CheckedTool apksigner.bat verify --verbose "$out/KRNL.apk"
+Copy-Item "$out/KRNL.apk" KRNL.apk -Force
