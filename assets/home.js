@@ -1,10 +1,10 @@
 'use strict'
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('aside')
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
-const panels={agenda:'Agenda',tasks:'Tasks',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',progress:'Year progress',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
+const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
 const state=JSON.parse(localStorage.krnl||'null')||{
- pages:[{name:'Today',tiles:['month','tasks']},{name:'Overview',tiles:['agenda','progress']},{name:'Desk',tiles:['note','focus']}],
- fav:[],tasks:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
+ pages:[{name:'Today',tiles:['month','agenda']},{name:'Desk',tiles:['note','focus']}],
+ fav:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
 }
 let apps=[],agenda=null,index=-1,screen='',last=Date.now(),wake=false,paused=false,toast,cache=JSON.parse(localStorage.cache||'{}')
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
@@ -166,13 +166,12 @@ function tile(k,d){
  case 'agenda':return agendaIssue?big(agendaIssue)+sub('Choose a calendar ↗'):agenda===null?big('Connect calendar')+sub('Show the next seven days ↗'):agenda.map(([t,n,all])=>{
  let x=new Date(n);return item(date(x,{weekday:'short',timeZone:all?'UTC':undefined})+' '+(all?'All day':hm(x)),t)
  }).join('')||big('No upcoming events')
- case 'tasks':return state.tasks.map(t=>item(t.done?'●':'○',t.text)).join('')||big('Add a task')+sub('Plan your day +')
  case 'note':return '<div class="note">'+esc(state.note||'Tap to write a note…')+'</div>'
  case 'focus':{let n=state.end?Math.max(0,Math.ceil((state.end-Date.now())/1000)):state.minutes*60;return big(pad(Math.floor(n/60))+':'+pad(n%60))+sub(state.end?n?'Reset timer':'Session complete':'Start session →')}
  case 'world':return big(d.toLocaleTimeString('en-GB',{timeZone:state.zone,hour:'2-digit',minute:'2-digit'}))+sub(state.zone)
  case 'count':return state.target?big(Math.ceil((Date.parse(state.target)-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)+' days')+sub(state.event):big('Choose a date')
  case 'month':{let y=d.getFullYear(),m=d.getMonth();return '<div class="month">'+[...'SMTWTFS',...Array(new Date(y,m,1).getDay()).fill(''),...Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>i+1)].map(n=>'<i class="'+(n===d.getDate()?'today':'')+'">'+n+'</i>').join('')+'</div>'}
- case 'progress':case 'battery':{let y=d.getFullYear(),p=k==='battery'?phone.battery():Math.floor(100*(d-new Date(y,0,1))/(new Date(y+1,0,1)-new Date(y,0,1)));return big(p+'%')+'<div class="meter"><div style="width:'+p+'%"></div></div>'}
+ case 'battery':{let p=phone.battery();return big(p+'%')+'<div class="meter"><div style="width:'+p+'%"></div></div>'}
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
  case 'custom':return big(v.title||'')+sub(v.message??v.value??JSON.stringify(v).slice(0,400))+stamp
  case 'weather':{let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
@@ -193,8 +192,27 @@ function landscape(){
  return '<svg aria-hidden="true" viewBox="0 0 360 72" preserveAspectRatio="none"><circle cx="268" cy="27" r="21" fill="var(--accent)"/>'+paths+'</svg>'
 }
 const hills=landscape()
-const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',tasks:'Tasks',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',progress:'Year progress',custom:'Custom JSON'}
-state.widgets??=['media','weather','calendar','power','system','agenda']
+const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
+state.widgets??=['media','weather','calendar','agenda','power','system']
+// Upgrade the old two-page layout while retaining unrelated pages and stored task text.
+function upgradeLayout(layout){
+ const keep=k=>k!=='tasks'&&k!=='progress'
+ layout.widgets=layout.widgets.filter(keep)
+ if(layout.widgets.includes('calendar')&&layout.widgets.includes('agenda')){
+  layout.widgets=layout.widgets.filter(k=>k!=='agenda')
+  layout.widgets.splice(layout.widgets.indexOf('calendar')+1,0,'agenda')
+ }
+ const today=layout.pages.find(p=>p.tiles.join(',')==='month,tasks')
+ const overview=layout.pages.find(p=>p.tiles.join(',')==='agenda,progress')
+ if(today&&overview){
+  today.tiles=['month','agenda']
+  layout.pages.splice(layout.pages.indexOf(overview),1)
+ }
+ for(const page of layout.pages)page.tiles=page.tiles.filter(keep)
+ layout.pages=layout.pages.filter(p=>p.tiles.length)
+ if(!layout.pages.length)layout.pages.push({name:'Today',tiles:['month','agenda']})
+}
+upgradeLayout(state)
 let statusData={}
 function readStatus(){
  statusData=JSON.parse(phone.status?.()||'{}')
@@ -309,7 +327,7 @@ function refreshWidgets(){
  else if(index===-1&&!screen)render()
 }
 setInterval(refreshWidgets,10000)
-const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',tasks:'tile:tasks',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
+const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
 Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
@@ -322,7 +340,7 @@ function commandLabel(name){
  if(systemPanels.includes(name)||name==='brightness'||name==='wi-fi')return 'Android controls'
  return 'command'
 }
-state.aliases??=[]
+state.aliases=(state.aliases||[]).filter(a=>a[1]!=='tasks')
 function calculate(q){
  if(!q||q.length>100)return
  const unit=q.match(/^(-?\d+(?:\.\d+)?)\s*(km|mi|kg|lb|c|f|cm|in)\s+(?:in|to)\s+(km|mi|kg|lb|c|f|cm|in)$/)
@@ -405,7 +423,7 @@ function answers(){
  if(alias)q=alias[1]
  let html='',res=calculate(q)
  if(res!==undefined)html+='<h2>= '+esc(res)+'</h2>'
- const special=original.match(/^(call|sms|search|task|alias|unalias) +(.+)/i)
+ const special=original.match(/^(call|sms|search|alias|unalias) +(.+)/i)
  if(special)html+=row('special',special[1]+' '+special[2],'↗')
  if(q){
   const matches=apps.map(([id,name])=>{
@@ -431,8 +449,7 @@ function specialCommand(web){
   if(!/^[a-z0-9_]+$/.test(name)||kind==='alias'&&!Object.prototype.hasOwnProperty.call(cmds,target))return notice('Try alias w weather')
   state.aliases=state.aliases.filter(a=>a[0]!==name)
   if(kind==='alias')state.aliases.push([name,target])
- }else if(kind==='task')state.tasks.push({text:arg})
- else{
+ }else{
   if(kind!=='search'&&!/^[+0-9 ()-]{3,30}$/.test(arg))return notice('Enter a phone number')
   phone.external?.(kind,arg)
  }
@@ -447,7 +464,7 @@ function render(){
  main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+btn('settings','Settings ⚙')+'</header>'+
  (index===-1&&zero.clock?'':btn('alarm','<h1>'+time+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
- (state.plain?'':hills)+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
+ (state.plain?'':hills)+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
  '<nav>'+btn('prev','‹')+btn('page:-1',index===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(index+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===index?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(index===-1?btn('command','<b>›_</b> Type a command or app <span>↵</span>','prompt'):'')
  if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
@@ -476,10 +493,12 @@ function applyLayout(){
   const data=JSON.parse(raw)
   const valid=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
   if(data.version!==1||!themes.includes(data.theme)||!Array.isArray(data.widgets)||
-    !data.widgets.every(k=>valid(k,widgets))||new Set(data.widgets).size!==data.widgets.length||
+    !data.widgets.every(k=>valid(k,widgets)||k==='tasks'||k==='progress')||new Set(data.widgets).size!==data.widgets.length||
     !Array.isArray(data.pages)||!data.pages.length||data.pages.length>100||
-    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>valid(k,panels))))throw Error()
-  data.pages.forEach((tiles,n)=>{
+    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>valid(k,panels)||k==='tasks'||k==='progress')))throw Error()
+  data.pages=data.pages.map(tiles=>({tiles}))
+  upgradeLayout(data)
+  data.pages.forEach(({tiles},n)=>{
    if(state.pages[n])state.pages[n].tiles=tiles
    else state.pages.push({name:'Page '+(n+1),tiles})
   })
@@ -504,19 +523,15 @@ function filterApps(){
  const q=$('#search').value.trim().toLowerCase()
  $('#list').innerHTML=apps.filter(a=>a[1].toLowerCase().includes(q)).map(([id,name])=>'<div class="app">'+btn('open:'+id,esc(name))+btn('pin:'+id,state.fav.includes(id)?'★':'☆')+'</div>').join('')||'<p>No matching apps</p>'
 }
-function tasks(){
- show('tasks','Tasks',field('task','New task')+row('addtask','Add task','+')+state.tasks.map((t,i)=>'<div class="app">'+btn('check:'+i,(t.done?'● ':'○ ')+esc(t.text))+btn('remove:'+i,'×')+'</div>').join(''))
-}
 function editTile(k){
  if(feeds.includes(k)){
  if(!cache[k])return sources()
  return show('detail',panels[k],'<article>'+tile(k,new Date)+'</article>'+row('refresh','Refresh feeds')+row('feeds','Edit sources'))
 }
- if(k==='tasks')return tasks()
  if(k==='agenda'&&proton.active)return protonEvents()
  if(k==='agenda'&&agendaIssue){sources();return editSource('calendar')}
  if(k==='agenda'||k==='month')return phone.open(k==='agenda'&&!agenda?'permission':'calendar')
- if(k==='battery'||k==='progress')return settings()
+ if(k==='battery')return settings()
  show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',count:field('event','Event',state.event)+field('target','Date',state.target,'date'),world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
 }
 const modal=$('dialog')
@@ -638,7 +653,7 @@ function act(action){
  case 'command':return command()
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
- case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p><p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','task Buy milk','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
+ case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p><p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
  case 'run':goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
@@ -653,9 +668,10 @@ function act(action){
   let y=sheet.scrollTop
   if(state.widgets.includes(k))state.widgets=state.widgets.filter(w=>w!==k)
   else state.widgets.push(k)
+  upgradeLayout(state)
   save();customize();sheet.scrollTop=y;return
  }
- case 'defaults':state.widgets=['media','weather','calendar','power','system','agenda'];save();return customize()
+ case 'defaults':state.widgets=['media','weather','calendar','agenda','power','system'];save();return customize()
  case 'layoutTransfer':return layoutTransfer()
  case 'selectLayout':$('#layoutCode').focus();$('#layoutCode').select();return
  case 'applyLayout':return applyLayout()
@@ -665,9 +681,6 @@ function act(action){
  case 'pin':if(state.fav.includes(k))state.fav=state.fav.filter(x=>x!==k);else if(state.fav.length<4)state.fav.push(k);else return notice('Four favorites already pinned');save();return filterApps()
  case 'alarm':return clockTap()
  case 'tile':return editTile(k)
- case 'addtask':if(val('task'))state.tasks.push({text:val('task')});save();return tasks()
- case 'check':state.tasks[i].done=!state.tasks[i].done;save();return tasks()
- case 'remove':state.tasks.splice(i,1);save();return tasks()
  case 'back':return goBack()
  case 'playlist':return playlist()
  case 'appearance':return appearance()
@@ -706,7 +719,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click();if(e.key==='Enter'&&e.target.id==='task')act('addtask')}
+document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click()}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')

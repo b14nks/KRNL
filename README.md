@@ -8,13 +8,17 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.9.1](https://github.com/b14nks/KRNL/releases/download/v1.9.1/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.9.2](https://github.com/b14nks/KRNL/releases/download/v1.9.2/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
-**New installation required.** KRNL 1.9 uses `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
+**Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
 ## Weather
 
 Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, or a latitude and longitude pair such as 42.36, -71.06. Verify the resolved city. Coordinates skip geocoding. Open-Meteo provides model estimates for the requested location. Check KRNL’s Network permission on GrapheneOS if requests fail.
+
+## Today
+
+The Today tab puts the monthly calendar above Agenda. On Home, Agenda follows Calendar when both widgets are enabled. The previous Today and Overview defaults merge automatically. Existing task text stays in local storage.
 
 ## Agenda calendars
 
@@ -95,7 +99,7 @@ In Obtainium, choose Add App and paste https://github.com/b14nks/KRNL as the sou
 6. Under Appearance select Paper, Nothing or EVA-UI, choose a clock format and toggle the landscape.
 
 ## Data
-Calendar is optional and reads visible events for the next seven days. Notes, tasks, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
+Calendar is optional and reads visible events for the next seven days. Notes, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
 
 ## Build and checks
 On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Supply your own Android debug keystore as .tools/krnl.jks for an independent build, then run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
@@ -120,4 +124,4 @@ Install KRNL.apk over the previous build. Press Home to return to the widget pag
 - The previews use example data. Device readings refresh while the homepage is visible.
 
 ## Terminal in 1.2
-Home defaults to a text layout inspired by [Maetryx TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl). Switch under Settings → Appearance → Home layout. The command bar is available in both layouts. Enter help for examples. Commands include app search, arithmetic, conversions, web search, task creation, and phone numbers for the dialer or SMS composer. They do not execute shell commands. Use alias w weather to save a shortcut and unalias w to remove it.
+Home defaults to a text layout inspired by [Maetryx TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl). Switch under Settings → Appearance → Home layout. The command bar is available in both layouts. Enter help for examples. Commands include app search, arithmetic, conversions, web search, and phone numbers for the dialer or SMS composer. They do not execute shell commands. Use alias w weather to save a shortcut and unalias w to remove it.

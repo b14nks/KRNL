@@ -9,6 +9,16 @@ const {resolve}=require('node:path')
  p.setDefaultTimeout(3500)
  await p.goto(pathToFileURL(resolve('assets/index.html')).href)
  const click=a=>p.locator('[data-action="'+a+'"]').first().click()
+ await p.evaluate(()=>{
+  state.pages=[{name:'Today',tiles:['month','tasks']},{name:'Overview',tiles:['agenda','progress']},{name:'Desk',tiles:['note','focus'],week:true}]
+  state.widgets=['calendar','tasks','system','agenda','progress']
+  state.tasks=[{text:'SECRET'}]
+  save()
+ })
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>state.pages),[{name:'Today',tiles:['month','agenda']},{name:'Desk',tiles:['note','focus'],week:true}])
+ assert.deepEqual(await p.evaluate(()=>state.widgets),['calendar','agenda','system'])
+ assert.equal(await p.evaluate(()=>state.tasks[0].text),'SECRET')
  await p.evaluate(()=>{state.theme='EVA-UI';state.note='SECRET';settings()})
  await click('layoutTransfer')
  const code=await p.locator('#layoutCode').inputValue()
