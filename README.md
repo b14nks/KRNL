@@ -8,13 +8,17 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.9.2](https://github.com/b14nks/KRNL/releases/download/v1.9.2/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.9.3](https://github.com/b14nks/KRNL/releases/download/v1.9.3/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
 ## Weather
 
 Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, or a latitude and longitude pair such as 42.36, -71.06. Verify the resolved city. Coordinates skip geocoding. Open-Meteo provides model estimates for the requested location. Check KRNL’s Network permission on GrapheneOS if requests fail.
+
+## Landscape
+
+The sun travels across the hills between sunrise and sunset at your Open-Meteo location. A crescent and stars mark nighttime. The moon is decorative and does not represent the actual lunar phase or moonrise. The position updates with the visible clock every minute. Sunrise and sunset are included in the existing 30-minute weather refresh. Without usable forecast times, the landscape uses 6 AM to 6 PM daylight on the device clock. Toggle it in Settings → Appearance → Landscape.
 
 ## Today
 

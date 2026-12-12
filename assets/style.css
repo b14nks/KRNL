@@ -110,7 +110,7 @@ article{overflow-wrap:anywhere}article .item{padding:10px 0;border-bottom:1px so
 [data-theme=EVA-UI] .record{border-radius:0;color:var(--bg);background:var(--accent)}
 [data-theme=Nothing] .dashboard .tile{border-radius:18px}
 @media(max-width:365px){.dashboard .tile{padding:9px}.record{display:none}.week{font-size:10px}.homepage .date{font-size:12px}}
-@media(max-height:735px){.homepage>svg{display:none}.homepage .clock h1{font-size:9vh}.dashboard{gap:6px}.dashboard .tile{min-height:92px}.dashboard .w-agenda{min-height:76px}.player{padding:5px 8px}}
+@media(max-height:735px){.homepage>svg{height:min(16vw,7vh)}.homepage .clock h1{font-size:9vh}.dashboard{gap:6px}.dashboard .tile{min-height:92px}.dashboard .w-agenda{min-height:76px}.player{padding:5px 8px}}
 @media(orientation:landscape){.dashboard{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-height:736px) and (orientation:portrait){
  .homepage>svg{height:min(18vw,8vh)}

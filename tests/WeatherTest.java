@@ -30,6 +30,10 @@ public class WeatherTest {
   if(args.length>0)for(String q:new String[]{"Boston \"MA\"","Springfield IL","Portland, ME","42.3584,-71.0598"}){
    JSONObject data=w.load(q,WeatherTest::request);
    assert !data.has("error"):data;
+   JSONObject days=data.getJSONObject("daily");
+   assert days.getJSONArray("time").length()==4;
+   assert days.getJSONArray("sunrise").getLong(1)<days.getJSONArray("sunset").getLong(1);
+   assert data.getJSONObject("current").has("is_day");
    System.out.println(data.getString("city")+" "+data.getJSONObject("current"));
   }
  }

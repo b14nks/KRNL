@@ -174,12 +174,12 @@ function tile(k,d){
  case 'battery':{let p=phone.battery();return big(p+'%')+'<div class="meter"><div style="width:'+p+'%"></div></div>'}
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
  case 'custom':return big(v.title||'')+sub(v.message??v.value??JSON.stringify(v).slice(0,400))+stamp
- case 'weather':{let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
- return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub((w===0?'Clear':w<4?'Cloudy':w<50?'Fog':w<70?'Rain':w<80?'Snow':w<85?'Showers':w<90?'Snow':'Storm')+' · '+temp(v.daily.temperature_2m_min[0])+' / '+temp(v.daily.temperature_2m_max[0]))+stamp}
+ case 'weather':{const day=forecastDay(d,v);let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
+ return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub((w===0?'Clear':w<4?'Cloudy':w<50?'Fog':w<70?'Rain':w<80?'Snow':w<85?'Showers':w<90?'Snow':'Storm')+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
  }
 }
 const themes=['Paper','Nothing','EVA-UI']
-function landscape(){
+function mountains(){
  let paths=''
  for(let j=0;j<3;j++){
   let points='M0 72'
@@ -189,9 +189,49 @@ function landscape(){
   }
   paths+='<path d="'+points+'V72Z" fill="currentColor" opacity="'+[.24,.5,1][j]+'"/>'
  }
- return '<svg aria-hidden="true" viewBox="0 0 360 72" preserveAspectRatio="none"><circle cx="268" cy="27" r="21" fill="var(--accent)"/>'+paths+'</svg>'
+ return paths
 }
-const hills=landscape()
+const terrain=mountains()
+function forecastDay(d,data){
+ const times=data?.daily?.time
+ if(!Array.isArray(times))return 0
+ let i=0
+ while(i+1<times.length&&times[i+1]<=d.getTime()/1000)i++
+ return i
+}
+function skyAt(d,data){
+ const now=Math.floor(d.getTime()/60000)*60
+ const day=data?.daily,i=forecastDay(d,data)
+ const start=day?.time?.[i],rise=day?.sunrise?.[i],set=day?.sunset?.[i]
+ const arc=(night,a,b)=>({night,phase:Math.max(0,Math.min(1,(now-a)/(b-a)))})
+ if(Number.isFinite(start)&&now>=start&&now<start+90000&&Number.isFinite(rise)&&Number.isFinite(set)){
+  if(rise===set&&(data.current?.is_day===0||data.current?.is_day===1)){
+   return arc(data.current.is_day===0,start,start+86400)
+  }
+  if(rise<set){
+   if(now<rise){
+    const prev=day.sunset[i-1]
+    return arc(true,Number.isFinite(prev)&&prev<rise?prev:set-86400,rise)
+   }
+   if(now<set)return arc(false,rise,set)
+   const next=day.sunrise[i+1]
+   return arc(true,set,Number.isFinite(next)&&next>set?next:rise+86400)
+  }
+ }
+ // Offline without a forecast, use a 6 AM to 6 PM local day.
+ const minutes=d.getHours()*60+d.getMinutes()
+ return {night:minutes<360||minutes>=1080,phase:((minutes+360)%720)/720}
+}
+function landscape(d){
+ const {night,phase}=skyAt(d,state.weather?cache.weather?.data:null)
+ const x=(26+308*phase).toFixed(2),y=(40-20*Math.sin(Math.PI*phase)).toFixed(2)
+ const stars=night?[[16,17],[55,8],[85,25],[129,14],[162,7],[202,20],[229,9],[271,21],[305,11],[343,23]]
+  .filter(([sx])=>Math.abs(sx-x)>23)
+  .map(([sx,sy],i)=>'<path transform="translate('+sx+' '+sy+')" d="M-2 0h4M0 -2v4" stroke="currentColor" opacity="'+(i%3===0 ? .85 : .45)+'"/>').join(''):''
+ const orb=night?'<path d="M 6 -17 A 18 18 0 1 0 17 6 A 16 16 0 0 1 6 -17 Z"/>':'<circle r="19"/>'
+ return '<svg class="landscape" data-sky="'+(night?'moon':'sun')+'" aria-hidden="true" viewBox="0 0 360 72" preserveAspectRatio="none">'+stars+
+  '<g transform="translate('+x+' '+y+')" fill="var(--accent)">'+orb+'</g>'+terrain+'</svg>'
+}
 const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 state.widgets??=['media','weather','calendar','agenda','power','system']
 // Upgrade the old two-page layout while retaining unrelated pages and stored task text.
@@ -464,7 +504,7 @@ function render(){
  main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+btn('settings','Settings ⚙')+'</header>'+
  (index===-1&&zero.clock?'':btn('alarm','<h1>'+time+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
- (state.plain?'':hills)+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
+ (state.plain?'':landscape(d))+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
  '<nav>'+btn('prev','‹')+btn('page:-1',index===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(index+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===index?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(index===-1?btn('command','<b>›_</b> Type a command or app <span>↵</span>','prompt'):'')
  if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
@@ -591,7 +631,7 @@ function commitSource(k,value){
  modal.close();sources()
 }
 function appearance(){
- show('appearance','Appearance',row('layout','Home layout',state.cards?'Dashboard':'Terminal')+'<p>Color scheme</p>'+themes.map((t,i)=>btn('theme:'+i,'<div data-theme="'+t+'" class="sample"><b>'+t+'</b><span>09:41</span><i>'+(t===state.theme?'✓':'')+'</i></div>','choice')).join('')+row('format','Clock',state.twelve?'12 hour':'24 hour')+row('art','Landscape',state.plain?'Hidden':'Visible'))
+ show('appearance','Appearance',row('layout','Home layout',state.cards?'Dashboard':'Terminal')+'<p>Color scheme</p>'+themes.map((t,i)=>btn('theme:'+i,'<div data-theme="'+t+'" class="sample"><b>'+t+'</b><span>09:41</span><i>'+(t===state.theme?'✓':'')+'</i></div>','choice')).join('')+row('format','Clock',state.twelve?'12 hour':'24 hour')+row('art','Landscape',state.plain?'Hidden':'Visible')+'<p class="explain">The sun and moon follow sunrise and sunset at your weather location. Without a forecast, daylight runs from 6 AM to 6 PM on the device clock.</p>')
 }
 function move(dir,auto=false){
  if(!auto){index=(index+1+dir+state.pages.length+1)%(state.pages.length+1)-1;main.scrollTop=0;last=Date.now();render();return}
