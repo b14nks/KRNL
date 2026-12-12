@@ -8,7 +8,15 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.3](https://github.com/b14nks/KRNL/releases/download/v1.3/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.4](https://github.com/b14nks/KRNL/releases/download/v1.4/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+
+## New in 1.4
+
+- Install [Zero Hour 2.0 or newer](https://github.com/b14nks/Zero-Hour/releases/latest). In KRNL open **Settings → Home widgets → Zero Hour** or enter **zero** in the command bar. Enable Clock, Next alarm, or both and approve Android’s widget prompt if shown. Select View Home. Turn a widget off in the same menu to remove it.
+- The native Zero Hour clock replaces KRNL’s clock on Home. Next alarm shows the next scheduled alarm, snooze status, or OFF. Tap a widget to open Zero Hour. Zero Hour handles the widget display and alarms. KRNL does not need access to alarm records.
+- **Settings → Data sources** now has themed dialogs for city, temperature, RSS/Atom, JSON and calendar access. Tap °C or °F to apply it immediately. Cancel keeps your current value.
+
+![Temperature picker in the Nothing theme](previews/Temperature.png)
 
 ## Install with Obtainium
 
@@ -37,7 +45,7 @@ For UI checks install playwright-core using npm install --prefix .tools playwrig
 - [Weather by Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - [EVA-UI public theme reference](https://www.ff.bio/r/eva-ui.json)
 
-This version does not host Android widgets, run TRMNL marketplace plugins, sync devices, or mirror remote displays.
+Native Android widget hosting is limited to Zero Hour. TRMNL marketplace plugins and display mirroring are unsupported.
 
 ## Home widgets in 1.1
 Install KRNL.apk over the previous build. Press Home to return to the widget page. The diamond in the page selector also opens Home. Automatic rotation cycles through your editable playlist pages. Under Settings → Home widgets, toggle a widget off and back on to move it to the end. The clock and date stay at the top.

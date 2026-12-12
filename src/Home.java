@@ -19,13 +19,19 @@ import org.xmlpull.v1.XmlPullParser;
 
 public class Home extends Activity {
  WebView view;
+ ZeroHourHost zero;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
  void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
  protected void onCreate(Bundle state){
   super.onCreate(state);
   view=new WebView(this);
-  android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.addView(view);setContentView(frame);
+  zero=new ZeroHourHost(this,state);
+  android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
+  frame.setOrientation(android.widget.LinearLayout.VERTICAL);
+  frame.addView(zero.strip,new android.widget.LinearLayout.LayoutParams(-1,-2));
+  frame.addView(view,new android.widget.LinearLayout.LayoutParams(-1,0,1));
+  setContentView(frame);
   frame.setOnApplyWindowInsetsListener((v,i)->{
    if(Build.VERSION.SDK_INT>=30){
     android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
@@ -42,12 +48,19 @@ public class Home extends Activity {
   s.setBlockNetworkLoads(true);
   view.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
-   public void onPageFinished(WebView v,String url){refresh();}
+   public void onPageFinished(WebView v,String url){refresh();zero.report();}
   });
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
  }
- protected void onResume(){super.onResume();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
+ protected void onStart(){super.onStart();zero.start();}
+ protected void onStop(){zero.stop();super.onStop();}
+ protected void onSaveInstanceState(Bundle out){zero.save(out);super.onSaveInstanceState(out);}
+ protected void onActivityResult(int request,int result,Intent data){
+  if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
+  else super.onActivityResult(request,result,data);
+ }
+ protected void onResume(){super.onResume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
  protected void onPause(){view.onPause();super.onPause();}
  protected void onDestroy(){pool.shutdownNow();view.destroy();super.onDestroy();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);js("window.homePage?.()");}
@@ -107,6 +120,8 @@ public class Home extends Activity {
   return a;
  }
  public class Bridge {
+  @JavascriptInterface public void widgetBar(boolean visible){runOnUiThread(()->zero.display(visible));}
+  @JavascriptInterface public void zeroWidget(String kind){runOnUiThread(()->zero.toggle(kind));}
   @JavascriptInterface public String status(){
    JSONObject data=new JSONObject();
    try{
@@ -185,6 +200,9 @@ public class Home extends Activity {
      if(id.equals("permission")){requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},1);return;}
      Intent i;
      switch(id){
+      case "permissions":i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));break;
+      case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
+      case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroHourHost.PACKAGE,ZeroHourHost.PACKAGE+".Main"));break;
       case "music":i=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MUSIC);break;
       case "power":i=new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS);break;
       case "storage":i=new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS);break;
