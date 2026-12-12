@@ -20,7 +20,21 @@ const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date()
 const save=()=>{localStorage.folio=JSON.stringify(state);render()}
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
 function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));render();if(screen==='apps')filterApps()}
-function receiveAgenda(a){agenda=a;render();if(screen==='feeds'&&!modal.open)sources()}
+let calendars=[],calendarSource='all',agendaIssue=''
+function calendarName(){
+ if(agenda===null)return 'Allow access'
+ if(calendarSource==='all')return 'All visible'
+ return calendars.find(c=>c[0]===calendarSource)?.[1]||'Unavailable'
+}
+function receiveAgenda(a,list=[],selected='all',issue=''){
+ agenda=a;calendars=list;calendarSource=selected;agendaIssue=issue
+ render()
+ if(screen==='feeds'){
+  if(a===null&&modal.querySelector('.calendarList')){modal.close();modal.replaceChildren()}
+  if(!modal.open)sources()
+  else if(modal.querySelector('.calendarList'))editSource('calendar')
+ }
+}
 const feeds=['weather','rss','custom']
 let pending={}
 function update(force=false){
@@ -47,7 +61,7 @@ function tile(k,d){
  if(feeds.includes(k)&&!v)return sub(state[k]?'Waiting for data · Tap to edit':'Connect '+panels[k].toLowerCase()+' ↗')
  const stamp=c?sub((c.failed?'Offline · ':'')+hm(new Date(c.time))+(k==='weather'?' · Open-Meteo':'')):''
  switch(k){
- case 'agenda':return agenda===null?big('Connect calendar')+sub('Show the next seven days ↗'):agenda.map(([t,n,all])=>{
+ case 'agenda':return agendaIssue?big(agendaIssue)+sub('Choose a calendar ↗'):agenda===null?big('Connect calendar')+sub('Show the next seven days ↗'):agenda.map(([t,n,all])=>{
  let x=new Date(n);return item(date(x,{weekday:'short',timeZone:all?'UTC':undefined})+' '+(all?'All day':hm(x)),t)
  }).join('')||big('No upcoming events')
  case 'tasks':return state.tasks.map(t=>item(t.done?'●':'○',t.text)).join('')||big('Add a task')+sub('Plan your day +')
@@ -369,18 +383,19 @@ function editTile(k){
  return show('detail',panels[k],'<article>'+tile(k,new Date)+'</article>'+row('refresh','Refresh feeds')+row('feeds','Edit sources'))
 }
  if(k==='tasks')return tasks()
+ if(k==='agenda'&&agendaIssue){sources();return editSource('calendar')}
  if(k==='agenda'||k==='month')return phone.open(k==='agenda'&&!agenda?'permission':'calendar')
  if(k==='battery'||k==='progress')return settings()
  show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',count:field('event','Event',state.event)+field('target','Date',state.target,'date'),world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
 }
 const modal=$('dialog')
-const sourceTitles={weather:'Weather city',units:'Temperature',rss:'RSS or Atom',custom:'Custom JSON',calendar:'Calendar access'}
+const sourceTitles={weather:'Weather city',units:'Temperature',rss:'RSS or Atom',custom:'Custom JSON',calendar:'Agenda calendars'}
 const feedLabel=k=>state[k]?'Connected':'Set up'
 function sources(){
  show('feeds','Data sources','<p>Weather · Open-Meteo</p>'+
   row('source:weather','City',state.weather||'Set city')+row('source:units','Temperature',state.f?'°F  Fahrenheit':'°C  Celsius')+
   '<p>Feeds</p>'+row('source:rss','RSS or Atom',feedLabel('rss'))+row('source:custom','Custom JSON',feedLabel('custom'))+
-  '<p>On this phone</p>'+row('source:calendar','Calendar',agenda===null?'Allow access':'Connected')+
+  '<p>On this phone</p>'+row('source:calendar','Calendar',calendarName())+
   '<p class="explain">Feeds refresh every 30 minutes while active. Add a widget in Home widgets or a panel in Playlist to display it.</p>')
 }
 function editSource(k){
@@ -391,8 +406,14 @@ function editSource(k){
    return '<button data-action="unit:'+i+'" aria-pressed="'+chosen+'"><strong>°'+name[0]+'</strong><span>'+name+'</span><b>'+(chosen?'✓':'○')+'</b></button>'
   }).join('')+'</div>'
  }else if(k==='calendar'){
-  body='<p class="explain">KRNL reads visible events for the next seven days to show your agenda. Events stay on this device.</p>'+
-   (agenda===null?row('calendarAccess','Continue to Android','→'):row('calendarManage','Manage app permissions','↗'))
+  body='<p class="explain">Choose which events appear in Agenda for the next seven days. Only calendars visible in this Android profile are available.</p>'+
+   (agenda===null?row('calendarAccess','Continue to Android','→'):
+    '<div class="calendarList">'+(agendaIssue?'<p class="explain">'+esc(agendaIssue)+'</p>':'')+
+    row('selectCalendar:all','All visible calendars',calendarSource==='all'?'✓':'○')+
+    calendars.map(([id,name])=>row('selectCalendar:'+id,name||'Calendar '+id,id===calendarSource?'✓':'○')).join('')+
+    row('refreshCalendars','Refresh from Android','↻')+
+    '<p class="explain">Using Proton? Add your subscription in ICSx⁵ and enable that calendar in Android. KRNL never needs your sharing link.</p>'+
+    row('calendarManage','Manage app permissions','↗')+'</div>')
  }else{
   const city=k==='weather'
   const hint=city?'Open-Meteo looks up your city by name. GPS is not required.':k==='rss'?'Use a public HTTPS link to an RSS or Atom feed.':'Use a public HTTPS link to a JSON object with title and message fields.'
@@ -400,7 +421,7 @@ function editSource(k){
    '<div id="invalid" role="alert"></div><div class="dialogButtons">'+(state[k]?btn('disconnect:'+k,city?'Clear city':'Disconnect'):'')+btn('sourceSave:'+k,'Save','primary')+'</div>'
  }
  modal.innerHTML='<h2 id="dialogTitle">'+sourceTitles[k]+'</h2>'+body+btn('dismiss','Cancel','cancel')
- modal.showModal()
+ if(!modal.open)modal.showModal()
  $('#sourceInput')?.focus()
 }
 function commitSource(k,value){
@@ -453,6 +474,10 @@ function act(action){
  case 'sourceSave':return commitSource(k,val('sourceInput'))
  case 'disconnect':return commitSource(k,'')
  case 'dismiss':return modal.close()
+ case 'selectCalendar':
+  modal.close();agenda=[];calendarSource=k;agendaIssue='';render();sources()
+  phone.selectCalendar?.(k);return
+ case 'refreshCalendars':phone.reloadCalendar?.();return
  case 'calendarAccess':modal.close();return phone.open('permission')
  case 'calendarManage':modal.close();return phone.open('permissions')
  case 'flash':return phone.flashlight?.(k)

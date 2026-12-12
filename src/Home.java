@@ -86,17 +86,51 @@ public class Home extends Activity {
    agenda();
   });
  }
- void agenda(){
-  if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
-  long now=System.currentTimeMillis();
-  JSONArray events=new JSONArray();
-  try(Cursor c=CalendarContract.Instances.query(getContentResolver(),new String[]{"title","begin","allDay","end","visible"},now,now+604800000L)){
-   while(c!=null&&c.moveToNext()&&events.length()<20){
-    if(c.getLong(3)>now&&c.getInt(4)!=0)events.put(new JSONArray().put(c.getString(0)).put(c.getLong(1)).put(c.getInt(2)));
-   }
-   js("window.receiveAgenda?.("+events+")");
-  }catch(Exception e){js("window.notice?.('Calendar unavailable')");}
+ private final java.util.concurrent.atomic.AtomicInteger calendarVersion=new java.util.concurrent.atomic.AtomicInteger();
+ private void sendAgenda(int version,JSONArray events,JSONArray sources,String chosen,String issue){
+  runOnUiThread(()->{
+   if(version!=calendarVersion.get()||isDestroyed())return;
+   if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
+   js("window.receiveAgenda?.("+events+","+sources+","+JSONObject.quote(chosen)+","+JSONObject.quote(issue)+")");
+  });
  }
+ void agenda(){
+  int version=calendarVersion.incrementAndGet();
+  if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
+  String chosen=getSharedPreferences("agenda",MODE_PRIVATE).getString("source","all");
+  JSONArray sources=new JSONArray(),events=new JSONArray();
+  Set<String> allowed=new HashSet<>();
+  long now=System.currentTimeMillis();
+  try{
+   try(Cursor c=getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
+    new String[]{CalendarContract.Calendars._ID,CalendarContract.Calendars.CALENDAR_DISPLAY_NAME},
+    CalendarContract.Calendars.VISIBLE+"=1",null,CalendarContract.Calendars.CALENDAR_DISPLAY_NAME+" ASC")){
+    if(c==null)throw new IllegalStateException();
+    while(c.moveToNext()){
+     String id=c.getString(0);
+     sources.put(new JSONArray().put(id).put(c.getString(1)));
+     if(chosen.equals("all")||chosen.equals(id))allowed.add(id);
+    }
+   }
+   if(allowed.isEmpty()){
+    sendAgenda(version,events,sources,chosen,chosen.equals("all")?"No visible calendars":"Selected calendar unavailable");
+    return;
+   }
+   Uri.Builder uri=CalendarContract.Instances.CONTENT_URI.buildUpon();
+   ContentUris.appendId(uri,now);ContentUris.appendId(uri,now+604800000L);
+   boolean all=chosen.equals("all");
+   try(Cursor c=getContentResolver().query(uri.build(),new String[]{"title","begin","allDay","end","calendar_id"},
+    "visible=1"+(all?"":" AND calendar_id=?"),all?null:new String[]{chosen},"begin ASC")){
+    if(c==null)throw new IllegalStateException();
+    while(c.moveToNext()&&events.length()<20){
+     if(c.getLong(3)>now&&allowed.contains(c.getString(4)))
+      events.put(new JSONArray().put(c.getString(0)).put(c.getLong(1)).put(c.getInt(2)));
+    }
+   }
+   sendAgenda(version,events,sources,chosen,"");
+  }catch(RuntimeException e){sendAgenda(version,new JSONArray(),sources,chosen,"Calendar unavailable");}
+ }
+
  public void onRequestPermissionsResult(int code,String[] p,int[] result){
   if(result.length>0&&result[0]==0)pool.execute(this::agenda);
   else js("window.notice?.('Calendar access declined')");
@@ -190,6 +224,12 @@ public class Home extends Activity {
     w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));
     w.getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
    });
+  }
+  @JavascriptInterface public void selectCalendar(String id){
+   if(id==null||(!id.equals("all")&&!id.matches("[0-9]{1,19}")))return;
+   calendarVersion.incrementAndGet();
+   getSharedPreferences("agenda",MODE_PRIVATE).edit().putString("source",id).apply();
+   pool.execute(Home.this::agenda);
   }
   @JavascriptInterface public void reloadCalendar(){pool.execute(Home.this::agenda);}
   @JavascriptInterface public int battery(){return getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}

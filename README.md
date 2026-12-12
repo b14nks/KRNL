@@ -8,7 +8,19 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.7](https://github.com/b14nks/KRNL/releases/download/v1.7/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.8](https://github.com/b14nks/KRNL/releases/download/v1.8/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+
+## Agenda calendars in 1.8
+
+Open **Settings → Data sources → Calendar**, allow calendar access, then select one visible Android calendar or all visible calendars. The same choice applies to Home and playlist Agenda panels in every theme. KRNL reads the next seven days in this profile. Refresh from Android reloads the local store. If your selection is missing, re-enable it in Android or select another calendar.
+
+### Proton Calendar
+
+KRNL does not log in to Proton. For recurring read-only updates, [create a Proton sharing link](https://proton.me/support/share-calendar-via-link) on a paid plan and subscribe to it in [ICSx⁵](https://icsx5.bitfire.at/) in the same Android profile as KRNL. Name the calendar, sync it, then select it in KRNL. Full view exposes event titles and details to anyone with the URL. Use a dedicated calendar and keep the URL private. Other apps with calendar access may read the imported events.
+
+For a snapshot without a sharing URL, [export an ICS file](https://proton.me/support/protoncalendar-calendars) and open the local file with ICSx⁵. Replace the file to update it. Protect the exported file and the locally imported event data.
+
+Run node tests/calendar.cjs for simulated selection, theme, removal and permission checks. Live sync requires an Android device with the subscription configured.
 
 ## Now Playing in 1.7
 
