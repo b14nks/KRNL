@@ -25,6 +25,7 @@ const assert=require('node:assert')
  assert.equal(await p.locator('.dashboard .tile').count(),5)
  await p.evaluate(()=>{
   window.keys=[]
+  receiveMedia({mode:'session',state:'Playing',id:42,title:'Across the Bay',artist:'Field Notes',player:'Sample player',toggle:true,previous:true,next:true})
   phone.media=k=>keys.push(k)
   phone.status=()=>JSON.stringify({network:'Wi-Fi',online:true,playing:true,ram:8589934592,free:3221225472,space:46800000000,disk:128000000000,volume:6,max:15})
   receiveAgenda([['Lunch with Alex',Date.now()+3600000,0]])

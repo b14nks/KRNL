@@ -116,17 +116,51 @@ function systemInfo(){
  row('system','Uptime',s.uptime==null?'—':Math.floor(s.uptime/60)+'h '+s.uptime%60+'m')+
  row('system','Refresh','↻'))
 }
-function transport(){
- const s=statusData
- const icon=(key,label,path)=>'<button aria-label="'+label+'" data-action="media:'+key+'"><svg viewBox="0 0 24 24"><path fill="currentColor" d="'+path+'"/></svg></button>'
- return '<div class="player">'+btn('music','<span class="record">♫</span><span><small>MEDIA</small><b>'+(s.playing?'Playing':'Open music')+'</b></span>','track')+
- icon('previous','Previous track','M4 5h3v14H4zM19 5v14L8 12Z')+
- icon('toggle',s.playing?'Pause':'Play',s.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+
- icon('next','Next track','M17 5h3v14h-3zM5 5v14l11-7Z')+'</div>'
+let playback={mode:'off'},lastPage=-1
+const isEva=()=>state.theme==='EVA-UI'
+function pulse(el){
+ if(el&&isEva()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('stateFlash')
 }
-function mediaPanel(){
- show('media','Media player','<div class="mediaDetails">'+transport()+'</div>'+row('open:music','Open music app')+row('apps','Choose from all apps')+
- '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div><p>Controls the active Android media session. Start playback in your preferred app first.</p>')
+function receiveMedia(value){
+ const old=playback
+ playback=document.hidden?{mode:'off'}:value
+ const changed=old.mode==='session'&&playback.mode==='session'&&old.state!==playback.state
+ const player=main.querySelector('.player')
+ if(player)player.outerHTML=transport()
+ if(screen==='media'){
+  const position=sheet.scrollTop
+  mediaPanel(false)
+  sheet.scrollTop=position
+ }
+ if(changed)pulse(document.querySelector((screen==='media'?'aside':'main')+' .statePlate'))
+}
+function transport(full=false){
+ const m=playback,live=m.mode==='session',playing=m.state==='Playing'
+ const label=live?m.state:'Media'
+ const fallback={off:'Set up Now Playing',waiting:'Waiting for access',idle:'Nothing playing',unsupported:'Music apps'}
+ const icon=(key,title,path)=>'<button '+(m[key]?'':'disabled ')+'aria-label="'+title+'" data-action="media:'+key+'"><svg viewBox="0 0 24 24"><path fill="currentColor" d="'+path+'"/></svg></button>'
+ const info='<span class="trackCopy"><small class="statePlate">'+esc(label)+'</small><b>'+esc(live?m.title||m.player||'Title unavailable':fallback[m.mode])+'</b>'+(live?'<span class="artist">'+esc(m.artist||m.player)+'</span>':'')+'</span>'
+ const controls=live?icon('previous','Previous track','M4 5h3v14H4zM19 5v14L8 12Z')+
+ icon('toggle',playing?'Pause':'Play',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+
+ icon('next','Next track','M17 5h3v14h-3zM5 5v14l11-7Z'):''
+ if(full)return '<div class="player fullPlayer">'+controls+'</div>'
+ return '<div class="player">'+btn('music','<span class="record">♫</span>'+info,'track')+(controls||btn('music','↗','openMedia'))+'</div>'
+}
+function mediaPanel(selected=true){
+ readStatus()
+ const m=playback,active=m.mode==='session'
+ const time=ms=>Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)
+ const progress=isEva()&&m.duration>0&&m.position>=0&&m.position<=m.duration?
+ '<div class="timeRow">'+time(m.position)+'<div class="segments"><i style="width:'+(100*m.position/m.duration)+'%"></i></div>'+time(m.duration)+'</div>':''
+ const empty={off:'Now Playing is off',unsupported:'Now Playing unavailable',waiting:'Waiting for a connection',idle:'Nothing playing'}
+ const guide={off:'Enable notification access below to see tracks and playback controls.',unsupported:'Available in the owner profile on Android 10 or newer.',waiting:'Check notification access and return to KRNL.',idle:'Start playback in a supported app with a media notification.'}
+ const detail=active?'<small class="statePlate">'+esc(m.state)+'</small><h2>'+esc(m.title||'Title unavailable')+'</h2><div>'+esc(m.artist||'Artist or show unavailable')+'</div><p>'+esc(m.player||'Player unavailable')+'</p>'+progress+transport(true):
+ '<h2>'+empty[m.mode]+'</h2><div class="explain">'+guide[m.mode]+'</div>'
+ show('media',isEva()?'02 / MEDIA':'Media','<div class="mediaDetails">'+detail+'</div>'+
+ '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div>'+
+ row('open:music','Open music app')+row('apps','Choose from all apps')+
+ (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. KRNL uses only media session information from this profile. It does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
+ if(selected)pulse(sheet.querySelector('header'))
 }
 function dashboard(d){
  readStatus()
@@ -155,11 +189,11 @@ function dashboard(d){
 }
 function refreshWidgets(){
  if(document.hidden||sleeping())return
- if(screen==='media'){readStatus();mediaPanel()}
+ if(screen==='media')return
  else if(index===-1&&!screen)render()
 }
 setInterval(refreshWidgets,10000)
-const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',tasks:'tile:tasks',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
+const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',tasks:'tile:tasks',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
 Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
@@ -294,19 +328,20 @@ function render(){
  main.className=sleeping()?'sleep':index===-1?state.cards?'homepage':'homepage terminal':''
  phone.widgetBar?.(index===-1&&!screen&&!sleeping())
  if(sleeping()){main.innerHTML=btn('wake','<h1>'+time+'</h1>Tap to wake');return}
- main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name))+btn('settings','Settings ⚙')+'</header>'+
+ main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+btn('settings','Settings ⚙')+'</header>'+
  (index===-1&&zero.clock?'':btn('alarm','<h1>'+time+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
  (state.plain?'':hills)+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
- '<nav>'+btn('prev','‹')+btn('page:-1',index===-1?'◆':'◇')+(state.pages.length>6?'<span>'+(index+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===index?'●':'○')).join(''))+btn('next','›')+'</nav>'+
+ '<nav>'+btn('prev','‹')+btn('page:-1',index===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(index+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===index?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(index===-1?btn('command','<b>›_</b> Type a command or app <span>↵</span>','prompt'):'')
+ if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
 }
 function show(s,title,html){
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true
  sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2>'+esc(title)+'</h2>'+btn('close','×')+'</header>'+html
  sheet.scrollTop=0
 }
-function goHome(){if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goHome(){if(screen==='media')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
 function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets'].includes(screen))settings();else goHome()}
 function settings(){
  show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('open:system','Android settings'))
@@ -429,7 +464,12 @@ function act(action){
  case 'run':goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
- case 'media':phone.media?.(k);setTimeout(refreshWidgets,450);return
+ case 'media':
+  if(k==='up'||k==='down'){
+   phone.media?.(k,0);setTimeout(()=>{if(screen==='media')mediaPanel(false)},300);return
+  }
+  if(playback.mode!=='session'||!playback[k])return notice('No supported media control')
+  return phone.media?.(k,playback.id)
  case 'widgets':return customize()
  case 'widget':{
   let y=sheet.scrollTop
@@ -530,7 +570,7 @@ main.addEventListener('touchend',e=>{
  else if(y< -85&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){stopGesture();clearTimeout(clockTimer);clockTimer=null}
+ if(document.hidden){receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
 function resumeHome(){stopGesture();render();update()}
 let minute=-1

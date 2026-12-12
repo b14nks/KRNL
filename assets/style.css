@@ -160,3 +160,29 @@ dialog button:focus-visible,dialog input:focus-visible{outline:2px solid var(--a
 #invalid{font-size:14px;color:var(--accent)}
 .row b{max-width:56%;overflow:hidden;text-overflow:ellipsis}
 .prompt,.clock,.homepage .date{touch-action:manipulation;-webkit-touch-callout:none}
+.trackCopy{flex:1;min-width:0}
+.trackCopy>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trackCopy .artist{display:block;font-size:12px;color:var(--muted)}
+.player button:disabled{opacity:.32;pointer-events:none}
+.mediaDetails{background:var(--panel);padding:20px;border-radius:var(--radius);overflow-wrap:anywhere}
+.mediaDetails h2{font-size:26px;line-height:1.12;margin:12px 0}
+.mediaDetails p{margin:10px 0}
+.fullPlayer{justify-content:center;gap:12px;padding:14px 0 0}
+.mediaTab{font:600 12px monospace;min-width:53px;color:var(--accent);padding:0 7px}
+.openMedia{font-size:22px}
+[data-theme=EVA-UI] .sectionID{font-size:10px;margin-left:6px;color:var(--muted)}
+[data-theme=EVA-UI] .homepage .dashboard .player,[data-theme=EVA-UI] .mediaDetails,[data-theme=EVA-UI] .homepage.terminal .tile{
+ clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,10px 100%,0 calc(100% - 10px));
+ border-left:2px solid var(--accent);border-top:1px solid var(--accent);background:var(--panel);padding-left:10px}
+[data-theme=EVA-UI] .homepage.terminal .dashboard{gap:5px}
+[data-theme=EVA-UI] .statePlate{display:inline-block;color:#060405;background:#f08724;padding:2px 5px;font:700 10px monospace;letter-spacing:.07em;text-transform:uppercase;margin:0 0 3px}
+[data-theme=EVA-UI] .statePlate:before{content:none}
+[data-theme=EVA-UI] .fullPlayer{border:0;border-top:1px solid var(--line);margin-top:15px}
+[data-theme=EVA-UI] .timeRow{display:flex;align-items:center;gap:8px;font:12px monospace;color:var(--muted);margin:16px 0}
+.segments{flex:1;background:#482610;height:12px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.segments i{display:block;height:100%;background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ [data-theme=EVA-UI] .stateFlash{animation:evaPulse .32s steps(3,end) 1}
+ @keyframes evaPulse{from{box-shadow:inset 0 -4px #fff0c3}to{box-shadow:inset 0 0 transparent}}
+}
+@media(max-width:345px){.mediaDetails{padding:14px}.mediaTab{padding:0 3px}.player{gap:0;padding-inline:5px}.trackCopy .artist{font-size:11px}}

@@ -1,0 +1,176 @@
+package app.folio.home;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.media.MediaMetadata;
+import android.media.session.*;
+import android.os.*;
+import android.service.notification.StatusBarNotification;
+import org.json.*;
+import java.util.*;
+
+/** Only active while the launcher is visible. All callbacks run on the main looper. */
+final class NowPlaying {
+ private final Home home;
+ private final ComponentName listener;
+ private final MediaSessionManager sessions;
+ private final Handler handler=new Handler(Looper.getMainLooper());
+ private boolean visible,subscribed;
+ private int generation;
+ private MediaController selected;
+ private final Map<MediaSession.Token,MediaController> watching=new HashMap<>();
+ private final Runnable update=()->refresh(null,-1);
+ private final MediaSessionManager.OnActiveSessionsChangedListener changes=list->changed();
+ private final MediaController.Callback callbacks=new MediaController.Callback(){
+  @Override public void onPlaybackStateChanged(PlaybackState state){changed();}
+  @Override public void onMetadataChanged(MediaMetadata data){changed();}
+  @Override public void onSessionDestroyed(){clear("idle");changed();}
+ };
+ private final BroadcastReceiver screen=new BroadcastReceiver(){
+  public void onReceive(Context context,Intent i){
+   if(Intent.ACTION_SCREEN_OFF.equals(i.getAction()))disconnect();
+   else changed();
+  }
+ };
+ NowPlaying(Home activity){
+  home=activity;
+  listener=new ComponentName(home,MediaNotices.class);
+  sessions=home.getSystemService(MediaSessionManager.class);
+  IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+  filter.addAction(Intent.ACTION_USER_PRESENT);
+  filter.addAction(Intent.ACTION_SCREEN_ON);
+  if(Build.VERSION.SDK_INT>=33)home.registerReceiver(screen,filter,Context.RECEIVER_NOT_EXPORTED);
+  else home.registerReceiver(screen,filter);
+ }
+ void resume(){visible=true;MediaNotices.observer=this;changed();}
+ void pause(){
+  visible=false;
+  if(MediaNotices.observer==this)MediaNotices.observer=null;
+  disconnect();
+ }
+ void destroy(){pause();home.unregisterReceiver(screen);}
+ boolean hasSessions(){return !watching.isEmpty();}
+ void changed(){
+  if(!visible)return;
+  handler.removeCallbacks(update);handler.post(update);
+ }
+ private void send(JSONObject value){
+  // Only the current, allowlisted display fields enter the local UI.
+  home.js("window.receiveMedia?.(JSON.parse("+JSONObject.quote(value.toString())+"))");
+ }
+ private void clear(String reason){
+  selected=null;generation++;
+  home.js("window.receiveMedia?.({mode:'"+reason+"'})");
+ }
+ void disconnect(){reset("off");}
+ private void reset(String reason){
+  handler.removeCallbacks(update);
+  if(subscribed){
+   try{sessions.removeOnActiveSessionsChangedListener(changes);}catch(RuntimeException ignored){}
+   subscribed=false;
+  }
+  for(MediaController c:watching.values())try{c.unregisterCallback(callbacks);}catch(RuntimeException ignored){}
+  watching.clear();clear(reason);
+ }
+ private boolean granted(){
+  return home.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(listener);
+ }
+ private boolean allowed(){
+  if(Build.VERSION.SDK_INT<29||!visible)return false;
+  UserManager u=home.getSystemService(UserManager.class);
+  return MediaPolicy.allowed(u.isSystemUser()&&!u.isManagedProfile(),MediaNotices.connected!=null,granted(),
+    u.isUserUnlocked()&&!home.getSystemService(KeyguardManager.class).isDeviceLocked()
+    &&home.getSystemService(PowerManager.class).isInteractive(),visible);
+ }
+ private static String text(MediaMetadata m,String... keys){
+  if(m!=null)for(String key:keys){
+   String v=m.getString(key);
+   if(v!=null&&!v.trim().isEmpty())return v.trim().substring(0,Math.min(180,v.trim().length()));
+  }
+  return "";
+ }
+ private static boolean supports(PlaybackState state,String key){
+  long a=state.getActions();
+  return MediaPolicy.supported(key,state.getState()==PlaybackState.STATE_PLAYING,
+   (a&PlaybackState.ACTION_PLAY)!=0,(a&PlaybackState.ACTION_PAUSE)!=0,(a&PlaybackState.ACTION_PLAY_PAUSE)!=0,
+   (a&PlaybackState.ACTION_SKIP_TO_PREVIOUS)!=0,(a&PlaybackState.ACTION_SKIP_TO_NEXT)!=0);
+ }
+ private ApplicationInfo match(MediaController c,StatusBarNotification[] notices){
+  UserHandle me=android.os.Process.myUserHandle();
+  for(StatusBarNotification n:notices){
+   if(n==null||!me.equals(n.getUser())||n.getUid()<0||!me.equals(UserHandle.getUserHandleForUid(n.getUid())))continue;
+   if(!MediaNotices.isMedia(n))continue;
+   try{
+    MediaSession.Token token=n.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
+    if(token==null||!token.equals(c.getSessionToken()))continue;
+    ApplicationInfo app=home.getPackageManager().getApplicationInfo(n.getPackageName(),0);
+    PendingIntent launch=c.getSessionActivity();
+    boolean creator=launch==null||(launch.getCreatorUid()==app.uid&&me.equals(launch.getCreatorUserHandle()));
+    if(MediaPolicy.sameOrigin(me,n.getUser(),UserHandle.getUserHandleForUid(n.getUid()),n.getUid(),app.uid,
+       token,c.getSessionToken(),n.getPackageName(),c.getPackageName(),creator))return app;
+   }catch(PackageManager.NameNotFoundException|RuntimeException ignored){}
+  }
+  return null;
+ }
+ void control(String action,int id){refresh(action,id);}
+ private void refresh(String action,int id){
+  if(!visible)return;
+  try{
+   if(Build.VERSION.SDK_INT<29||!home.getSystemService(UserManager.class).isSystemUser()){
+    reset("unsupported");return;
+   }
+   if(!allowed()){reset(granted()?"waiting":"off");return;}
+   if(!subscribed){sessions.addOnActiveSessionsChangedListener(changes,listener,handler);subscribed=true;}
+   // getActiveSessions is scoped by Android to the calling user. Require the
+   // same token in that user's posted media notification before reading metadata.
+   List<MediaController> active=sessions.getActiveSessions(listener);
+   StatusBarNotification[] notices=MediaNotices.connected.getActiveNotifications();
+   if(notices==null){reset("waiting");return;}
+   Set<MediaSession.Token> keep=new HashSet<>();
+   MediaController best=null;PlaybackState state=null;ApplicationInfo player=null;
+   int priority=0;long last=0;
+   for(MediaController c:active){
+    ApplicationInfo app=match(c,notices);
+    if(app==null)continue;
+    MediaSession.Token token=c.getSessionToken();
+    keep.add(token);
+    if(!watching.containsKey(token)){c.registerCallback(callbacks,handler);watching.put(token,c);}
+    PlaybackState s=c.getPlaybackState();
+    if(s==null)continue;
+    int st=s.getState();
+    int score=MediaPolicy.score(st==PlaybackState.STATE_PLAYING,st==PlaybackState.STATE_BUFFERING||st==PlaybackState.STATE_CONNECTING,st==PlaybackState.STATE_PAUSED);
+    if(MediaPolicy.newer(score,s.getLastPositionUpdateTime(),priority,last)){
+     best=c;state=s;player=app;priority=score;last=s.getLastPositionUpdateTime();
+    }
+   }
+   for(MediaSession.Token token:new HashSet<>(watching.keySet()))if(!keep.contains(token))watching.remove(token).unregisterCallback(callbacks);
+   if(best==null){clear("idle");return;}
+   if(selected==null||!selected.getSessionToken().equals(best.getSessionToken()))generation++;
+   selected=best;
+   if(!allowed()){disconnect();return;}
+   if(action!=null){
+    if(id==generation&&supports(state,action)){
+     MediaController.TransportControls controls=best.getTransportControls();
+     if("next".equals(action))controls.skipToNext();
+     else if("previous".equals(action))controls.skipToPrevious();
+     else if(priority==3)controls.pause();else controls.play();
+    }else home.js("notice('Media control unavailable')");
+    return;
+   }
+   MediaMetadata m=best.getMetadata();
+   JSONObject data=new JSONObject().put("mode","session").put("id",generation)
+     .put("state",priority==3?"Playing":priority==2?"Buffering":"Paused")
+     .put("title",text(m,MediaMetadata.METADATA_KEY_TITLE,MediaMetadata.METADATA_KEY_DISPLAY_TITLE))
+     .put("artist",text(m,MediaMetadata.METADATA_KEY_ARTIST,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE,
+        MediaMetadata.METADATA_KEY_ALBUM_ARTIST,MediaMetadata.METADATA_KEY_ALBUM))
+     .put("player",home.getPackageManager().getApplicationLabel(player).toString());
+   for(String key:new String[]{"previous","toggle","next"})data.put(key,supports(state,key));
+   long duration=m==null?0:m.getLong(MediaMetadata.METADATA_KEY_DURATION);
+   long position=state.getPosition();
+   if(MediaPolicy.progress(position,duration)&&(state.getActions()&PlaybackState.ACTION_SEEK_TO)!=0)
+    data.put("duration",duration).put("position",position);
+   if(allowed())send(data);else disconnect();
+  }catch(Exception e){reset("waiting");}
+ }
+}

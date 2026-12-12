@@ -1,0 +1,27 @@
+package app.folio.home;
+
+/** Shared decision points for the Android adapter and local tests. */
+final class MediaPolicy {
+ static boolean allowed(boolean owner,boolean connected,boolean granted,boolean unlocked,boolean visible){
+  return owner&&connected&&granted&&unlocked&&visible;
+ }
+ static boolean sameOrigin(Object owner,Object postedUser,Object uidUser,int postedUid,int installedUid,
+                           Object token,Object activeUserToken,String postedPackage,String sessionPackage,
+                           boolean sessionCreatorMatches){
+  return owner!=null&&owner.equals(postedUser)&&owner.equals(uidUser)&&postedUid>=0&&postedUid==installedUid
+    &&token!=null&&token.equals(activeUserToken)&&postedPackage!=null&&postedPackage.equals(sessionPackage)&&sessionCreatorMatches;
+ }
+ static int score(boolean playing,boolean buffering,boolean paused){
+  return playing?3:buffering?2:paused?1:0;
+ }
+ static boolean newer(int score,long when,int best,long last){
+  return score>0&&(score>best||(score==best&&when>last));
+ }
+ static boolean supported(String command,boolean playing,boolean canPlay,boolean canPause,boolean toggle,
+                          boolean previous,boolean next){
+  if("previous".equals(command))return previous;
+  if("next".equals(command))return next;
+  return "toggle".equals(command)&&(toggle||(playing?canPause:canPlay));
+ }
+ static boolean progress(long position,long duration){return duration>0&&position>=0&&position<=duration;}
+}

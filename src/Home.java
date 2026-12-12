@@ -21,6 +21,7 @@ public class Home extends Activity {
  WebView view;
  ZeroHourHost zero;
  Torch torch;
+ NowPlaying playing;
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
@@ -29,6 +30,7 @@ public class Home extends Activity {
   super.onCreate(state);
   if(Build.VERSION.SDK_INT>=35)space=new PrivateSpace(this);
   view=new WebView(this);
+  playing=new NowPlaying(this);
   zero=new ZeroHourHost(this,state);
   android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
   frame.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -51,7 +53,7 @@ public class Home extends Activity {
   s.setBlockNetworkLoads(true);
   view.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
-   public void onPageFinished(WebView v,String url){refresh();zero.report();}
+   public void onPageFinished(WebView v,String url){refresh();zero.report();playing.changed();}
   });
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
@@ -63,9 +65,9 @@ public class Home extends Activity {
   if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
   else super.onActivityResult(request,result,data);
  }
- protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
- protected void onPause(){if(space!=null)space.pause();view.onPause();super.onPause();}
- protected void onDestroy(){if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
+ protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();playing.resume();refresh();js("window.resumeHome?.()");}
+ protected void onPause(){playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
+ protected void onDestroy(){playing.destroy();if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
  public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
  public void onBackPressed(){js("window.goBack?.()");}
@@ -144,7 +146,7 @@ public class Home extends Activity {
    JSONObject data=new JSONObject();
    try{
     AudioManager audio=getSystemService(AudioManager.class);
-    data.put("playing",audio.isMusicActive());
+
     data.put("volume",audio.getStreamVolume(AudioManager.STREAM_MUSIC));
     data.put("max",audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
     data.put("charge",getSystemService(BatteryManager.class).isCharging());
@@ -167,7 +169,7 @@ public class Home extends Activity {
    }catch(Exception ignored){}
    return data.toString();
   }
-  @JavascriptInterface public void media(String action){
+  @JavascriptInterface public void media(String action,int id){
    runOnUiThread(()->{
     try{
      AudioManager am=getSystemService(AudioManager.class);
@@ -175,15 +177,7 @@ public class Home extends Activity {
       am.adjustStreamVolume(AudioManager.STREAM_MUSIC,action.equals("up")?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,AudioManager.FLAG_SHOW_UI);
       return;
      }
-     int key;
-     switch(action){
-      case "previous":key=KeyEvent.KEYCODE_MEDIA_PREVIOUS;break;
-      case "toggle":key=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;break;
-      case "next":key=KeyEvent.KEYCODE_MEDIA_NEXT;break;
-      default:return;
-     }
-     am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));
-     am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));
+     playing.control(action,id);
     }catch(Exception e){js("notice('Media control unavailable')");}
    });
   }
@@ -218,6 +212,7 @@ public class Home extends Activity {
      if(id.equals("permission")){requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},1);return;}
      Intent i;
      switch(id){
+      case "mediaAccess":i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);break;
       case "permissions":i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));break;
       case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
       case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroHourHost.PACKAGE,ZeroHourHost.PACKAGE+".Main"));break;
