@@ -13,7 +13,7 @@ const {resolve}=require('node:path')
   await p.clock.install({time:at(410)})
   await p.goto(pathToFileURL(resolve('assets/index.html')).href)
   const sky=()=>p.locator('.landscape').getAttribute('data-sky')
-  const position=()=>p.locator('.landscape g').getAttribute('transform')
+  const position=()=>p.locator('main .landscape').getAttribute('data-phase')
   assert.equal(await sky(),'moon') // 20:50 on the device
   await p.evaluate(start=>{
    const days=[-1,0,1,2].map(n=>start+n*86400)

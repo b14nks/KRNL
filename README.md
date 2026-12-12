@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.9.3](https://github.com/b14nks/KRNL/releases/download/v1.9.3/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.10](https://github.com/b14nks/KRNL/releases/download/v1.10/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -16,9 +16,17 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, or a latitude and longitude pair such as 42.36, -71.06. Verify the resolved city. Coordinates skip geocoding. Open-Meteo provides model estimates for the requested location. Check KRNL’s Network permission on GrapheneOS if requests fail.
 
-## Landscape
+## Themes and landscapes
 
-The sun travels across the hills between sunrise and sunset at your Open-Meteo location. A crescent and stars mark nighttime. The moon is decorative and does not represent the actual lunar phase or moonrise. The position updates with the visible clock every minute. Sunrise and sunset are included in the existing 30-minute weather refresh. Without usable forecast times, the landscape uses 6 AM to 6 PM daylight on the device clock. Toggle it in Settings → Appearance → Landscape.
+Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 17 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. Native ZeroHour widgets use ZeroHour’s own settings.
+
+| Vapor · Synthwave grid | Gameboy · Pixel-art castle | Bonsai · Pine forest |
+| --- | --- | --- |
+| ![Vapor](previews/Terminal-Vapor.png) | ![Gameboy](previews/Terminal-Gameboy.png) | ![Bonsai](previews/Terminal-Bonsai.png) |
+
+Adapted from [ZeroHour 2.3](https://github.com/b14nks/Zero-Hour/tree/2ef903ee24d785c2cecef56883248099fe3459c5).
+
+The sun travels across the landscape between sunrise and sunset at your Open-Meteo location. A crescent and stars mark nighttime. The moon is decorative and does not represent the actual lunar phase or moonrise. The position updates with the visible clock every minute. Sunrise and sunset are included in the existing 30-minute weather refresh. Without usable forecast times, the landscape uses 6 AM to 6 PM daylight on the device clock. Toggle it in Settings → Appearance → Landscape.
 
 ## Today
 
@@ -100,7 +108,7 @@ In Obtainium, choose Add App and paste https://github.com/b14nks/KRNL as the sou
 3. Swipe up or tap All apps to search. Tap stars to pin up to four favorites. Tap the clock to open alarms if supported.
 4. Swipe sideways to change pages. Tap the current page name to edit the playlist. Each page has one to four panels. Tap panels to interact. Panel data is shared across pages.
 5. In Settings → Rotation & sleep, select a duration to enable automatic cycling. Time windows and weekdays control automatic selection. Manual navigation can reach every page. If no page qualifies the current page remains. Sleep displays a dark clock while KRNL is visible. Tap to wake temporarily. It does not override the Android lock screen or power settings.
-6. Under Appearance select Paper, Nothing or EVA-UI, choose a clock format and toggle the landscape.
+6. Under Appearance select a theme and landscape, tap Apply, and choose a clock format.
 
 ## Data
 Calendar is optional and reads visible events for the next seven days. Notes, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.

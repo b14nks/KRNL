@@ -145,7 +145,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.9.3 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.10 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -231,8 +231,9 @@ public class Home extends Activity {
   }
   @JavascriptInterface public void theme(String name){
    runOnUiThread(()->{
-    boolean light=name.equals("Paper");
-    int color=android.graphics.Color.parseColor(light?"#f6f5ed":name.equals("Nothing")?"#101010":"#060405");
+    SurfaceColors colors=SurfaceColors.forTheme(name);
+    boolean light=colors.light;
+    int color=colors.bg;
     Window w=getWindow();
     w.setStatusBarColor(color);w.setNavigationBarColor(color);
     w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));

@@ -21,7 +21,7 @@ const {resolve}=require('node:path')
  assert((await p.innerText('aside')).includes('Nothing playing'))
  await click('close')
  for(let i=0;i<3;i++){
-  await click('settings');await click('appearance');await click('theme:'+i);await click('close')
+  await click('settings');await click('appearance');await click('colors');await click('theme:'+i);await click('applyLook');await click('close')
   await send(song)
   await p.locator('main .track').click()
   assert.equal(await p.locator('aside .segments').count(),i===2?1:0)

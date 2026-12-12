@@ -208,10 +208,9 @@ final class PrivateSpace {
   entries.sort(Comparator.comparing(a->a.getLabel().toString(),String.CASE_INSENSITIVE_ORDER));
   for(LauncherActivityInfo app:entries)names.add(app.getLabel().toString());
   if(!ready(user)){clear();return;}
-  boolean light="Paper".equals(theme),eva="EVA-UI".equals(theme);
-  bg=Color.parseColor(light?"#f6f5ed":eva?"#060405":"#101010");
-  fg=Color.parseColor(light?"#20221e":eva?"#f4e8dc":"#f6f6f6");
-  accent=Color.parseColor(light?"#495143":eva?"#f08724":"#ff493e");
+  SurfaceColors colors=SurfaceColors.forTheme(theme);
+  boolean light=colors.light;
+  bg=colors.bg;fg=colors.fg;accent=colors.accent;
   dialog=new Dialog(home,light?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar){
    @Override public boolean dispatchTouchEvent(MotionEvent event){input();return super.dispatchTouchEvent(event);}
    @Override public boolean dispatchKeyEvent(KeyEvent event){input();return super.dispatchKeyEvent(event);}

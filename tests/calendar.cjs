@@ -28,7 +28,7 @@ const {resolve}=require('node:path')
  assert((await p.innerText('aside')).includes('Proton Calendar'))
  await click('close')
  for(let i=0;i<3;i++){
-  await click('settings');await click('appearance');await click('theme:'+i);await click('close')
+  await click('settings');await click('appearance');await click('colors');await click('theme:'+i);await click('applyLook');await click('close')
   const content=await p.innerText('.w-agenda')
   assert(content.includes('Bike ride')&&!content.includes('Standup'))
   assert.equal(await p.evaluate(()=>document.body.dataset.theme),['Paper','Nothing','EVA-UI'][i])

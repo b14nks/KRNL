@@ -48,7 +48,7 @@ const assert=require('node:assert')
   assert(await p.evaluate(()=>$('.month').getBoundingClientRect().bottom<=$('[data-action="tile:agenda"]').getBoundingClientRect().top))
  }
  for(let i=0;i<3;i++){
- await click('settings');await click('appearance');await click('theme:'+i);await click('close')
+ await click('settings');await click('appearance');await click('colors');await click('theme:'+i);await click('applyLook');await click('close')
  await p.evaluate(()=>homePage());await p.screenshot({path:'build/theme'+i+'.png'})
  }
 await click('playlist');await click('addpage');await p.selectOption('#slot1','world');await p.selectOption('#slot2','weather');await p.selectOption('#slot3','rss');await click('savepage')

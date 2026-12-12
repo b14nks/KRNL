@@ -178,20 +178,7 @@ function tile(k,d){
  return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub((w===0?'Clear':w<4?'Cloudy':w<50?'Fog':w<70?'Rain':w<80?'Snow':w<85?'Showers':w<90?'Snow':'Storm')+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
  }
 }
-const themes=['Paper','Nothing','EVA-UI']
-function mountains(){
- let paths=''
- for(let j=0;j<3;j++){
-  let points='M0 72'
-  for(let x=0;x<=360;x+=2){
-   let y=33+j*13+Math.sin(x/36+j*2)*10+Math.sin(x/14+j)*4+Math.sin(x*17+j)*1.6+Math.cos(x/7+j)*2
-   points+='V'+Math.round(y)+'h2'
-  }
-  paths+='<path d="'+points+'V72Z" fill="currentColor" opacity="'+[.24,.5,1][j]+'"/>'
- }
- return paths
-}
-const terrain=mountains()
+if(!Object.prototype.hasOwnProperty.call(scenes,state.scene)||state.scene==='NONE')state.scene='MOUNTAINS'
 function forecastDay(d,data){
  const times=data?.daily?.time
  if(!Array.isArray(times))return 0
@@ -221,16 +208,6 @@ function skyAt(d,data){
  // Offline without a forecast, use a 6 AM to 6 PM local day.
  const minutes=d.getHours()*60+d.getMinutes()
  return {night:minutes<360||minutes>=1080,phase:((minutes+360)%720)/720}
-}
-function landscape(d){
- const {night,phase}=skyAt(d,state.weather?cache.weather?.data:null)
- const x=(26+308*phase).toFixed(2),y=(40-20*Math.sin(Math.PI*phase)).toFixed(2)
- const stars=night?[[16,17],[55,8],[85,25],[129,14],[162,7],[202,20],[229,9],[271,21],[305,11],[343,23]]
-  .filter(([sx])=>Math.abs(sx-x)>23)
-  .map(([sx,sy],i)=>'<path transform="translate('+sx+' '+sy+')" d="M-2 0h4M0 -2v4" stroke="currentColor" opacity="'+(i%3===0 ? .85 : .45)+'"/>').join(''):''
- const orb=night?'<path d="M 6 -17 A 18 18 0 1 0 17 6 A 16 16 0 0 1 6 -17 Z"/>':'<circle r="19"/>'
- return '<svg class="landscape" data-sky="'+(night?'moon':'sun')+'" aria-hidden="true" viewBox="0 0 360 72" preserveAspectRatio="none">'+stars+
-  '<g transform="translate('+x+' '+y+')" fill="var(--accent)">'+orb+'</g>'+terrain+'</svg>'
 }
 const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 state.widgets??=['media','weather','calendar','agenda','power','system']
@@ -500,13 +477,14 @@ function render(){
  if(document.body.dataset.theme!==state.theme){document.body.dataset.theme=state.theme;phone.theme?.(state.theme)}
  main.className=sleeping()?'sleep':index===-1?state.cards?'homepage':'homepage terminal':''
  phone.widgetBar?.(index===-1&&!screen&&!sleeping())
- if(sleeping()){main.innerHTML=btn('wake','<h1>'+time+'</h1>Tap to wake');return}
+ if(sleeping()){main.innerHTML=btn('wake','<h1>'+digits(time,state.theme)+'</h1>Tap to wake');return}
  main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+btn('settings','Settings ⚙')+'</header>'+
- (index===-1&&zero.clock?'':btn('alarm','<h1>'+time+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
+ (index===-1&&zero.clock?'':btn('alarm','<h1>'+digits(time,state.theme)+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
- (state.plain?'':landscape(d))+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
+ (state.plain?'':banner(state.scene))+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
  '<nav>'+btn('prev','‹')+btn('page:-1',index===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(index+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===index?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(index===-1?btn('command','<b>›_</b> Type a command or app <span>↵</span>','prompt'):'')
+ paintSky(main.querySelector('canvas.landscape'),d)
  if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
 }
 function show(s,title,html){
@@ -518,7 +496,7 @@ function goHome(){if(screen==='media'||screen==='protonEvents')sheet.replaceChil
 function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
- return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,
+ return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
   fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.tiles)})
 }
 function layoutTransfer(){
@@ -542,7 +520,7 @@ function applyLayout(){
    if(state.pages[n])state.pages[n].tiles=tiles
    else state.pages.push({name:'Page '+(n+1),tiles})
   })
-  Object.assign(state,{theme:data.theme,cards:!!data.cards,twelve:!!data.twelve,plain:!!data.plain,f:!!data.fahrenheit,widgets:data.widgets})
+  Object.assign(state,{theme:data.theme,cards:!!data.cards,twelve:!!data.twelve,plain:!!data.plain,scene:Object.keys(scenes).slice(1).includes(data.scene)?data.scene:'MOUNTAINS',f:!!data.fahrenheit,widgets:data.widgets})
   save();sendSpaceConfig();goHome();notice('Layout applied')
  }catch{notice('Invalid KRNL layout code')}
 }
@@ -575,6 +553,7 @@ function editTile(k){
  show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',count:field('event','Event',state.event)+field('target','Date',state.target,'date'),world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
 }
 const modal=$('dialog')
+modal.addEventListener('close',()=>modal.classList.remove('gallery'))
 modal.addEventListener('close',()=>{if(!modal.open&&$('#protonLink'))modal.replaceChildren()})
 const sourceTitles={weather:'Weather city',units:'Temperature',rss:'RSS or Atom',custom:'Custom JSON',calendar:'Agenda calendars'}
 const feedLabel=k=>state[k]?'Connected':'Set up'
@@ -630,8 +609,34 @@ function commitSource(k,value){
  }
  modal.close();sources()
 }
-function appearance(){
- show('appearance','Appearance',row('layout','Home layout',state.cards?'Dashboard':'Terminal')+'<p>Color scheme</p>'+themes.map((t,i)=>btn('theme:'+i,'<div data-theme="'+t+'" class="sample"><b>'+t+'</b><span>09:41</span><i>'+(t===state.theme?'✓':'')+'</i></div>','choice')).join('')+row('format','Clock',state.twelve?'12 hour':'24 hour')+row('art','Landscape',state.plain?'Hidden':'Visible')+'<p class="explain">The sun and moon follow sunrise and sunset at your weather location. Without a forecast, daylight runs from 6 AM to 6 PM on the device clock.</p>')
+let look
+function appearance(reset=false){
+ if(reset||!look)look={theme:state.theme,scene:state.plain?'NONE':state.scene}
+ const {theme,scene}=look
+ show('appearance','Appearance',
+  '<div class="face" data-theme="'+theme+'"><div class="date">KRNL <span>'+theme+'</span></div>'+
+  '<div class="readout">'+digits('09:41',theme)+'</div>'+banner(scene)+'</div>'+
+  row('colors','Theme',theme+' ›')+row('art','Landscape',scenes[scene]+' ›')+
+  '<div class="lookButtons">'+btn('cancelLook','Cancel')+btn('applyLook','Apply','primary')+'</div>'+
+  '<p>Home</p>'+row('layout','Home layout',state.cards?'Dashboard':'Terminal')+
+  row('format','Clock',state.twelve?'12 hour':'24 hour')+
+  '<p class="explain">The sun and moon follow your weather location. Without a forecast, daylight runs from 6 AM to 6 PM on the device clock.</p>')
+ paintSky(sheet.querySelector('canvas'),new Date())
+}
+function gallery(colors){
+ modal.classList.add('gallery')
+ const entries=colors?themes:Object.keys(scenes)
+ modal.innerHTML='<h2 id="dialogTitle">'+(colors?'Theme':'Landscape')+'</h2>'+entries.map((value,i)=>{
+  const theme=colors?value:look.theme
+  const selected=value===(colors?look.theme:look.scene)
+  return '<button class="face lookChoice" aria-pressed="'+selected+'" data-theme="'+theme+'" data-action="'+(colors?'theme:'+i:'scene:'+value)+'">'+
+   '<span><b class="swatch">'+(selected?'✓':'●')+'</b> '+(colors?theme:scenes[value])+'</span>'+
+   (colors?'<span class="readout">'+digits('09:41',theme)+'</span>':banner(value))+'</button>'
+ }).join('')+btn('dismiss','Cancel','cancel')
+ modal.showModal()
+ const d=new Date()
+ modal.querySelectorAll('canvas').forEach(c=>paintSky(c,d))
+ modal.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})
 }
 function move(dir,auto=false){
  if(!auto){index=(index+1+dir+state.pages.length+1)%(state.pages.length+1)-1;main.scrollTop=0;last=Date.now();render();return}
@@ -723,9 +728,16 @@ function act(action){
  case 'tile':return editTile(k)
  case 'back':return goBack()
  case 'playlist':return playlist()
- case 'appearance':return appearance()
- case 'theme':state.theme=themes[i];save();sendSpaceConfig();return appearance()
- case 'art':state.plain=!state.plain;save();return appearance()
+ case 'appearance':return appearance(true)
+ case 'colors':return gallery(true)
+ case 'art':return gallery(false)
+ case 'theme':look.theme=themes[i];modal.close();return appearance()
+ case 'scene':look.scene=k;modal.close();return appearance()
+ case 'cancelLook':return settings()
+ case 'applyLook':
+  state.theme=look.theme;state.plain=look.scene==='NONE'
+  if(!state.plain)state.scene=look.scene
+  save();sendSpaceConfig();notice('Appearance applied');return appearance(true)
  case 'format':state.twelve=!state.twelve;save();return appearance()
  case 'feeds':return sources()
  case 'timing':return show('timing','Rotation',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+row('apply','Save schedule','✓')+row('clear','Disable sleep'))
