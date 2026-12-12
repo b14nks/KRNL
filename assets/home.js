@@ -208,11 +208,11 @@ function zeroState(hasClock,hasAlarm,clock,alarm){
 }
 function zeroSettings(){
  const available=zero.hasClock||zero.hasAlarm
- let content='<p class="explain">Show Zero Hour’s native widgets at the top of Home. Tap a widget to open Zero Hour.</p>'
+ let content='<p class="explain">Enable each widget here after switching to ZeroHour 2.1. Approve Android’s widget prompt if shown. Tap a widget on Home to open ZeroHour.</p>'
  if(zero.hasClock)content+=row('zeroWidget:clock','Clock',zero.clock?'On ✓':'Off')
  if(zero.hasAlarm)content+=row('zeroWidget:alarm','Next alarm',zero.alarm?'On ✓':'Off')
  if(available)content+=row('open:zeroApp','Open Zero Hour','↗')
- if(!zero.hasClock||!zero.hasAlarm)content+='<p class="explain">Install or update Zero Hour to version 2.0 or newer for both widgets, then return to KRNL.</p>'+row('open:zeroDownload','Get Zero Hour','GitHub ↗')
+ if(!zero.hasClock||!zero.hasAlarm)content+='<p class="explain">Install ZeroHour 2.1 or newer, then return here and enable your widgets. The previous app cannot supply these widgets.</p>'+row('open:zeroDownload','Get Zero Hour','GitHub ↗')
  if(zero.clock||zero.alarm)content+=row('page:-1','View Home','→')
  show('zero','Zero Hour',content)
 }

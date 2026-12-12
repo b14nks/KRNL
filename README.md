@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.9](https://github.com/b14nks/KRNL/releases/download/v1.9/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.9.1](https://github.com/b14nks/KRNL/releases/download/v1.9.1/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **New installation required.** KRNL 1.9 uses `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -76,7 +76,7 @@ The UI tests simulate gestures and launcher actions. The Java policy tests cover
 
 ## New in 1.4
 
-- Install [Zero Hour 2.0 or newer](https://github.com/b14nks/Zero-Hour/releases/latest). In KRNL open **Settings → Home widgets → Zero Hour** or enter **zero** in the command bar. Enable Clock, Next alarm, or both and approve Android’s widget prompt if shown. Select View Home. Turn a widget off in the same menu to remove it.
+- Install [ZeroHour 2.1 or newer](https://github.com/b14nks/Zero-Hour/releases/latest). KRNL 1.9.1 uses only `app.zerohour.android`. After switching, enable each widget again. In KRNL open **Settings → Home widgets → Zero Hour** or enter **zero** in the command bar. Enable Clock, Next alarm, or both and approve Android’s widget prompt if shown. Select View Home. Turn a widget off in the same menu to remove it.
 - The native Zero Hour clock replaces KRNL’s clock on Home. Next alarm shows the next scheduled alarm, snooze status, or OFF. Tap a widget to open Zero Hour. Zero Hour handles the widget display and alarms. KRNL does not need access to alarm records.
 - **Settings → Data sources** now has themed dialogs for city, temperature, RSS/Atom, JSON and calendar access. Tap °C or °F to apply it immediately. Cancel keeps your current value.
 

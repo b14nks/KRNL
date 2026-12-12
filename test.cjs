@@ -68,10 +68,15 @@ await click('playlist');await click('addpage');await p.selectOption('#slot1','wo
  await click('settings');await click('widgets');await click('zero')
  assert.equal(await p.locator('[data-action="open:zeroDownload"]').count(),1)
  await p.evaluate(()=>{
+  window.originalOpen=phone.open
+  phone.open=id=>window.zeroLaunch=id
   phone.zeroWidget=kind=>zeroState(true,true,kind==='clock'?!zero.clock:zero.clock,kind==='alarm'?!zero.alarm:zero.alarm)
   phone.widgetBar=visible=>window.visibleBar=visible
   zeroState(true,true,false,false)
  })
+ await click('open:zeroApp')
+ assert.equal(await p.evaluate(()=>window.zeroLaunch),'zeroApp')
+ await p.evaluate(()=>{phone.open=window.originalOpen;zeroSettings()})
  await click('zeroWidget:alarm');await click('zeroWidget:clock')
  await p.locator('aside [data-action="page:-1"]').click()
  assert(await p.evaluate(()=>window.visibleBar&&zero.clock&&zero.alarm))

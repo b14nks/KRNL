@@ -1,11 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="10" android:versionName="1.9">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="11" android:versionName="1.9.1">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.READ_CALENDAR"/>
  <uses-permission android:name="android.permission.BIND_APPWIDGET"/>
  <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES"/>
- <queries><package android:name="app.pulseclock.android"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+ <queries><package android:name="app.zerohour.android"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
  <application android:label="KRNL" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
  <service android:name=".MediaNotices" android:label="KRNL Now Playing" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
   <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>

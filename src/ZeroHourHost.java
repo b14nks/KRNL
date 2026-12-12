@@ -11,7 +11,6 @@ import java.util.*;
 
 /** Android owns the bindings. Zero Hour supplies all displayed times and tap actions. */
 final class ZeroHourHost {
- static final String PACKAGE="app.pulseclock.android";
  static final int REQUEST=610;
  private final Home home;
  private final AppWidgetHost host;
@@ -37,8 +36,10 @@ final class ZeroHourHost {
  }
  private int dp(int n){return Math.round(n*home.getResources().getDisplayMetrics().density);}
  private void message(String text){Toast.makeText(home,text,Toast.LENGTH_SHORT).show();}
- private ComponentName component(String name){
-  return new ComponentName(PACKAGE,PACKAGE+("clock".equals(name)?".ClockWidget":".AlarmWidget"));
+ private String typeOf(AppWidgetProviderInfo info){
+  if(info==null||info.provider==null)return null;
+  return ZeroTarget.type(info.provider.getPackageName(),info.provider.getClassName(),
+    android.os.Process.myUserHandle().equals(info.getProfile()));
  }
  void save(Bundle out){out.putInt("bindingId",pending);out.putString("bindingType",requested);}
  void start(){
@@ -60,18 +61,19 @@ final class ZeroHourHost {
   try{
    providers.clear();
    for(AppWidgetProviderInfo info:manager.getInstalledProviders()){
-    for(String type:new String[]{"clock","alarm"}){
-     if(component(type).equals(info.provider))providers.put(type,info.provider);
-    }
+    String type=typeOf(info);
+    if(type!=null)providers.put(type,info.provider);
    }
    Map<String,Integer> next=new LinkedHashMap<>();
    for(int id:host.getAppWidgetIds()){
     if(id==pending)continue;
     AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
-    if(info==null){host.deleteAppWidgetId(id);continue;}
-    for(String type:providers.keySet()){
-     if(providers.get(type).equals(info.provider))next.put(type,id);
+    String type=typeOf(info);
+    // This dedicated host owns only the two ZeroHour widgets. Never reuse a stale ID.
+    if(type==null||!providers.containsKey(type)||next.containsKey(type)){
+     host.deleteAppWidgetId(id);continue;
     }
+    next.put(type,id);
    }
    if(!next.equals(active)){
     strip.removeAllViews();active.clear();
@@ -79,7 +81,7 @@ final class ZeroHourHost {
      Integer id=next.get(type);
      if(id==null)continue;
      AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
-     if(info==null)continue;
+     if(!type.equals(typeOf(info)))continue;
      AppWidgetHostView widget=host.createView(home,id,info);
      widget.setPadding(dp(3),dp(4),dp(3),dp(4));
      widget.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -98,7 +100,7 @@ final class ZeroHourHost {
  void toggle(String type){
   if(pending!=0)return;
   sync();
-  if(!providers.containsKey(type)){message("Install or update Zero Hour first");return;}
+  if(!providers.containsKey(type)){message("Install ZeroHour 2.1 or newer, then enable the widget again");return;}
   try{
    if(active.containsKey(type)){
     host.deleteAppWidgetId(active.get(type));sync();return;
@@ -119,7 +121,7 @@ final class ZeroHourHost {
   pending=0;
   try{
    AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
-   if(!accepted||info==null||!component(requested).equals(info.provider)){
+   if(!accepted||requested==null||!requested.equals(typeOf(info))){
     host.deleteAppWidgetId(id);message("Widget was not added");
    }
   }catch(RuntimeException e){message("Widget unavailable");}

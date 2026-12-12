@@ -145,7 +145,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.9 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.9.1 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -269,7 +269,7 @@ public class Home extends Activity {
       case "mediaAccess":i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);break;
       case "permissions":i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));break;
       case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
-      case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroHourHost.PACKAGE,ZeroHourHost.PACKAGE+".Main"));break;
+      case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.MAIN));break;
       case "music":i=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MUSIC);break;
       case "wifi":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_WIFI:Settings.ACTION_WIFI_SETTINGS);break;
       case "internet":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_INTERNET_CONNECTIVITY:Settings.ACTION_WIRELESS_SETTINGS);break;
