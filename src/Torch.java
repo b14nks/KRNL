@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 import android.content.Context;
 import android.hardware.camera2.*;

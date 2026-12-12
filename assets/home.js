@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('aside')
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
 const panels={agenda:'Agenda',tasks:'Tasks',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',progress:'Year progress',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
-const state=JSON.parse(localStorage.folio||'null')||{
+const state=JSON.parse(localStorage.krnl||'null')||{
  pages:[{name:'Today',tiles:['month','tasks']},{name:'Overview',tiles:['agenda','progress']},{name:'Desk',tiles:['note','focus']}],
  fav:[],tasks:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
 }
@@ -17,16 +17,109 @@ const pad=n=>String(n).padStart(2,'0')
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
-const save=()=>{localStorage.folio=JSON.stringify(state);render()}
+const save=()=>{localStorage.krnl=JSON.stringify(state);render()}
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
 function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));render();if(screen==='apps')filterApps()}
 let calendars=[],calendarSource='all',agendaIssue=''
+const proton={active:!!phone.protonEnabled?.(),rows:[],job:0,worker:null,timer:0,attempt:0,last:0,error:'',replace:false}
+function protonLabel(){
+ if(proton.job)return 'Checking…'
+ if(proton.error)return 'Check link'
+ return proton.active?'Connected':'Set up'
+}
+function protonDisplay(){
+ if(!proton.active)return
+ calendarSource='proton';calendars=[]
+ const now=Date.now()
+ agenda=proton.rows.filter(r=>r[3]>now).slice(0,20)
+ agendaIssue=proton.last?'':proton.error?'Check Proton link':'Loading Proton…'
+}
+function protonChanged(){
+ protonDisplay()
+ render()
+ if(screen==='feeds'){
+  if(!modal.open)sources()
+  else if($('#protonDialog')&&!$('#protonLink'))protonDialog()
+ }
+ if(screen==='protonEvents')protonEvents()
+}
+function protonDialog(replace=false){
+ const editing=!proton.job&&(!proton.active||replace)
+ let html='<h2 id="dialogTitle">Proton Calendar</h2><div id="protonDialog">'
+ if(proton.error)html+='<p role="alert" class="explain">'+esc(proton.error)+'</p>'
+ if(proton.job)html+='<p class="explain">Checking the calendar…</p>'+row('protonCancel','Cancel refresh','×')
+ else if(editing){
+  html+='<p class="explain">Paste the ICS link from Proton Calendar → Settings → Calendars → Share with anyone. Use Full view to show event names.</p>'+
+   '<label>Private ICS link<input type="password" id="protonLink" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="8192" placeholder="https://calendar.proton.me/…"></label>'+
+   '<p class="explain">Anyone with the link can read the shared details. KRNL encrypts the link on this device. Connecting replaces the Android calendar view in Agenda.</p>'+
+   '<div class="dialogButtons">'+btn('protonConnect',replace?'Check and replace':'Connect calendar','primary')+'</div>'
+ }else{
+  html+='<p class="explain">Read-only · Next seven days<br>'+ (proton.last?'Last synced '+esc(new Date(proton.last).toLocaleString()):'Waiting for first sync')+'</p>'+
+   row('protonRefresh','Refresh now','↻')+row('protonReplace','Replace link')+row('protonConfirm','Disconnect')
+ }
+ modal.innerHTML=html+'</div>'+btn('dismiss',editing?'Cancel':'Done','cancel')
+ if(!modal.open)modal.showModal()
+}
+function protonEvents(){
+ show('protonEvents','Proton Calendar','<p class="explain">'+esc(proton.error||'Next seven days')+'</p><article>'+tile('agenda',new Date)+'</article>'+row('protonSettings','Manage subscription'))
+}
+function stopProton(){
+ clearTimeout(proton.timer)
+ proton.worker?.terminate();proton.worker=null
+ if(proton.job)phone.protonFinish?.(proton.job,false)
+ proton.job=0
+}
+function syncProton(link=''){
+ if(proton.job||(!link&&!proton.active))return
+ proton.replace=!!link;proton.error='';proton.attempt=Date.now()
+ if(!phone.protonFetch)return notice('Open KRNL on Android')
+ proton.job=phone.protonFetch(link)
+ const id=proton.job
+ proton.timer=setTimeout(()=>protonResult(id,'network'),35000)
+ protonChanged()
+}
+function protonResult(id,status){
+ if(!id||id!==proton.job)return
+ if(status==='ready'){
+  try{
+   const worker=proton.worker=agendaWorker()
+   worker.onerror=e=>{e.preventDefault();protonResult(id,'format')}
+   worker.onmessage=e=>{
+    if(id!==proton.job)return
+    if(!Array.isArray(e.data))return protonResult(id,'format')
+    if(!phone.protonFinish(id,true))return protonResult(id,'key')
+    proton.job=0;stopProton()
+    proton.rows=e.data;proton.active=true;proton.last=Date.now()
+    protonChanged();notice('Proton Calendar updated')
+   }
+   clearTimeout(proton.timer)
+   proton.timer=setTimeout(()=>protonResult(id,'format'),8000)
+   worker.postMessage({text:phone.protonBody(id),now:Date.now()})
+   return
+  }catch{status='format'}
+ }
+ stopProton()
+ if(!proton.replace&&['expired','key'].includes(status)){proton.last=0;proton.rows=[]}
+ const messages={invalid:'Use the HTTPS or webcal ICS sharing link from Proton Calendar.',key:'Link unavailable. Reconnect this calendar.',format:'Could not read this calendar. Check the ICS link.',expired:'Proton rejected this link. Replace it or disconnect.',size:'Calendar exceeds the 5 MB limit.',network:'Could not reach Proton. Try again later.'}
+ proton.error=messages[status]||messages.network
+ if(proton.active&&proton.replace)proton.error+=' Your previous subscription is unchanged.'
+ else if(proton.last)proton.error+=' Showing the last successful sync.'
+ protonChanged();notice('Proton sync failed')
+}
+function checkProton(){
+ if(!proton.active||document.hidden||sleeping())return
+ protonDisplay()
+ if(Date.now()-proton.attempt>=1800000)syncProton()
+}
+
 function calendarName(){
+ if(proton.active)return 'Proton selected'
  if(agenda===null)return 'Allow access'
  if(calendarSource==='all')return 'All visible'
  return calendars.find(c=>c[0]===calendarSource)?.[1]||'Unavailable'
 }
 function receiveAgenda(a,list=[],selected='all',issue=''){
+ if(proton.active)return
  agenda=a;calendars=list;calendarSource=selected;agendaIssue=issue
  render()
  if(screen==='feeds'){
@@ -37,9 +130,11 @@ function receiveAgenda(a,list=[],selected='all',issue=''){
 }
 const feeds=['weather','rss','custom']
 let pending={}
+let weatherError='',retryWeather=0
 function update(force=false){
  if(sleeping())return
  for(const k of feeds){
+  if(k==='weather'&&!force&&Date.now()<retryWeather)continue
   if(state[k]&&!pending[k]&&(force||!cache[k]||Date.now()-cache[k].time>1800000)){
    pending[k]=true;phone.fetch(k,state[k])
   }
@@ -48,18 +143,25 @@ function update(force=false){
 function receiveData(k,source,data){
  pending[k]=false
  if(state[k]!==source){update();return}
+ if(k==='weather'){
+  weatherError=data?.error||(!data?'Weather request failed. Check network.':'')
+  retryWeather=weatherError?Date.now()+300000:0
+  if(weatherError)data=null
+ }
  if(data)cache[k]={time:Date.now(),data}
- else{if(cache[k])cache[k].failed=true;notice(panels[k]+' unavailable')}
+ else{if(cache[k])cache[k].failed=true;notice(k==='weather'?weatherError:panels[k]+' unavailable')}
  try{localStorage.cache=JSON.stringify(cache)}catch{notice('Feed too large to cache')}
  render()
+ if(k==='weather'&&screen==='feeds'&&!modal.open)sources()
 }
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
  const item=(a,b)=>'<div class="item"><b>'+esc(a)+'</b>'+esc(b)+'</div>'
  const c=cache[k],v=c?.data
+ if(k==='weather'&&!v&&weatherError)return sub(weatherError)
  if(feeds.includes(k)&&!v)return sub(state[k]?'Waiting for data · Tap to edit':'Connect '+panels[k].toLowerCase()+' ↗')
- const stamp=c?sub((c.failed?'Offline · ':'')+hm(new Date(c.time))+(k==='weather'?' · Open-Meteo':'')):''
+ const stamp=c?sub((c.failed?'Cached '+new Date(c.time).toLocaleDateString()+' · ':'')+hm(new Date(c.time))+(k==='weather'?' · Open-Meteo':'')):''
  switch(k){
  case 'agenda':return agendaIssue?big(agendaIssue)+sub('Choose a calendar ↗'):agenda===null?big('Connect calendar')+sub('Show the next seven days ↗'):agenda.map(([t,n,all])=>{
  let x=new Date(n);return item(date(x,{weekday:'short',timeZone:all?'UTC':undefined})+' '+(all?'All day':hm(x)),t)
@@ -196,7 +298,7 @@ function dashboard(d){
    return card(k,'open:power','Battery','<strong>'+(level<0?'—':level+'%')+'</strong>'+meter(Math.max(0,level))+'<small>'+(s.charge?'Charging':s.saver?'Power saver':'On battery')+'</small>')
   }
   if(k==='system')return card(k,'system','System','<strong>'+esc(s.network||'Details')+'</strong><small>'+gb(s.space)+' free</small><small>RAM · '+pct(s.ram-s.free,s.ram)+'% used</small>')
-  if(k==='weather'&&!cache.weather)return card(k,'feeds','Weather','<strong>'+(state.weather?esc(state.weather):'Set city')+'</strong><small>'+(state.weather?'Check data source':'Local forecast +')+'</small>')
+  if(k==='weather'&&!cache.weather)return card(k,'feeds','Weather','<strong>'+(state.weather?esc(state.weather):'Set city')+'</strong><small>'+(state.weather?esc(weatherError||'Looking up weather…'):'Local forecast +')+'</small>')
   if(k==='agenda'&&!agenda)return card(k,'tile:agenda','Agenda','<b>Connect calendar</b><small>Show upcoming events</small>')
   return card(k,'tile:'+k,widgets[k],tile(k,d))
  }).join('')+'</div>'
@@ -355,10 +457,38 @@ function show(s,title,html){
  sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2>'+esc(title)+'</h2>'+btn('close','×')+'</header>'+html
  sheet.scrollTop=0
 }
-function goHome(){if(screen==='media')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets'].includes(screen))settings();else goHome()}
+function goHome(){if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer'].includes(screen))settings();else goHome()}
+// Transfer visual preferences only. No text fields, links, app IDs, or permissions.
+function layoutCode(){
+ return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,
+  fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.tiles)})
+}
+function layoutTransfer(){
+ show('layoutTransfer','KRNL layout','<p class="explain">This code contains your theme, display preferences, widget order and panel choices. Copy it to another KRNL installation, or paste a saved code below. Applying a layout keeps your existing page names and schedules. Additional pages are appended.</p>'+
+  '<label>Layout code<textarea id="layoutCode" spellcheck="false" style="height:24vh">'+esc(layoutCode())+'</textarea></label>'+
+  row('selectLayout','Select code to copy')+row('applyLayout','Apply pasted layout','✓'))
+}
+function applyLayout(){
+ try{
+  const raw=$('#layoutCode').value.trim()
+  if(raw.length>32000)throw Error()
+  const data=JSON.parse(raw)
+  const valid=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
+  if(data.version!==1||!themes.includes(data.theme)||!Array.isArray(data.widgets)||
+    !data.widgets.every(k=>valid(k,widgets))||new Set(data.widgets).size!==data.widgets.length||
+    !Array.isArray(data.pages)||!data.pages.length||data.pages.length>100||
+    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>valid(k,panels))))throw Error()
+  data.pages.forEach((tiles,n)=>{
+   if(state.pages[n])state.pages[n].tiles=tiles
+   else state.pages.push({name:'Page '+(n+1),tiles})
+  })
+  Object.assign(state,{theme:data.theme,cards:!!data.cards,twelve:!!data.twelve,plain:!!data.plain,f:!!data.fahrenheit,widgets:data.widgets})
+  save();sendSpaceConfig();goHome();notice('Layout applied')
+ }catch{notice('Invalid KRNL layout code')}
+}
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -383,22 +513,27 @@ function editTile(k){
  return show('detail',panels[k],'<article>'+tile(k,new Date)+'</article>'+row('refresh','Refresh feeds')+row('feeds','Edit sources'))
 }
  if(k==='tasks')return tasks()
+ if(k==='agenda'&&proton.active)return protonEvents()
  if(k==='agenda'&&agendaIssue){sources();return editSource('calendar')}
  if(k==='agenda'||k==='month')return phone.open(k==='agenda'&&!agenda?'permission':'calendar')
  if(k==='battery'||k==='progress')return settings()
  show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',count:field('event','Event',state.event)+field('target','Date',state.target,'date'),world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
 }
 const modal=$('dialog')
+modal.addEventListener('close',()=>{if(!modal.open&&$('#protonLink'))modal.replaceChildren()})
 const sourceTitles={weather:'Weather city',units:'Temperature',rss:'RSS or Atom',custom:'Custom JSON',calendar:'Agenda calendars'}
 const feedLabel=k=>state[k]?'Connected':'Set up'
 function sources(){
  show('feeds','Data sources','<p>Weather · Open-Meteo</p>'+
-  row('source:weather','City',state.weather||'Set city')+row('source:units','Temperature',state.f?'°F  Fahrenheit':'°C  Celsius')+
+  row('source:weather','City',state.weather||'Set city')+
+  (state.weather?'<div class="explain">'+esc(weatherError||cache.weather?.data.city||'Looking up weather…')+'</div>':'')+
+  (weatherError?row('retryWeather','Retry weather'):'')+row('source:units','Temperature',state.f?'°F  Fahrenheit':'°C  Celsius')+
   '<p>Feeds</p>'+row('source:rss','RSS or Atom',feedLabel('rss'))+row('source:custom','Custom JSON',feedLabel('custom'))+
-  '<p>On this phone</p>'+row('source:calendar','Calendar',calendarName())+
+  '<p>Agenda</p>'+row('protonSettings','Proton Calendar',protonLabel())+row('source:calendar','Calendar',calendarName())+
   '<p class="explain">Feeds refresh every 30 minutes while active. Add a widget in Home widgets or a panel in Playlist to display it.</p>')
 }
 function editSource(k){
+ if(k==='calendar'&&proton.active)return protonDialog()
  let body=''
  if(k==='units'){
   body='<div class="unitOptions">'+['Celsius','Fahrenheit'].map((name,i)=>{
@@ -412,11 +547,11 @@ function editSource(k){
     row('selectCalendar:all','All visible calendars',calendarSource==='all'?'✓':'○')+
     calendars.map(([id,name])=>row('selectCalendar:'+id,name||'Calendar '+id,id===calendarSource?'✓':'○')).join('')+
     row('refreshCalendars','Refresh from Android','↻')+
-    '<p class="explain">Using Proton? Add your subscription in ICSx⁵ and enable that calendar in Android. KRNL never needs your sharing link.</p>'+
+    '<p class="explain">For a direct ICS subscription, use Proton Calendar under Data sources.</p>'+
     row('calendarManage','Manage app permissions','↗')+'</div>')
  }else{
   const city=k==='weather'
-  const hint=city?'Open-Meteo looks up your city by name. GPS is not required.':k==='rss'?'Use a public HTTPS link to an RSS or Atom feed.':'Use a public HTTPS link to a JSON object with title and message fields.'
+  const hint=city?'Try Boston MA, Boston, MA or a ZIP code. Enter latitude, longitude (42.36, -71.06) to skip city lookup. Open-Meteo receives the location. No GPS required.':k==='rss'?'Use a public HTTPS link to an RSS or Atom feed.':'Use a public HTTPS link to a JSON object with title and message fields.'
   body='<p class="explain">'+hint+'</p>'+field('sourceInput',city?'City name':'Feed URL',state[k],city?'text':'url')+
    '<div id="invalid" role="alert"></div><div class="dialogButtons">'+(state[k]?btn('disconnect:'+k,city?'Clear city':'Disconnect'):'')+btn('sourceSave:'+k,'Save','primary')+'</div>'
  }
@@ -433,6 +568,7 @@ function commitSource(k,value){
   }catch{return $('#invalid').textContent='Enter an HTTPS URL without a username or password.'}
  }
  if(value!==state[k]){
+  if(k==='weather'){weatherError='';retryWeather=0}
   state[k]=value;delete cache[k]
   localStorage.cache=JSON.stringify(cache)
   save();update()
@@ -474,6 +610,23 @@ function act(action){
  case 'sourceSave':return commitSource(k,val('sourceInput'))
  case 'disconnect':return commitSource(k,'')
  case 'dismiss':return modal.close()
+ case 'protonSettings':sources();return protonDialog()
+ case 'protonConnect':{
+  const link=val('protonLink')
+  if(!link)return notice('Paste a Proton ICS link')
+  $('#protonLink').value='';modal.replaceChildren()
+  syncProton(link);return protonDialog()
+ }
+ case 'protonReplace':return protonDialog(true)
+ case 'protonRefresh':return syncProton()
+ case 'protonCancel':stopProton();proton.error='';proton.attempt=0;return protonChanged()
+ case 'protonConfirm':
+  modal.innerHTML='<h2 id="dialogTitle">Disconnect Proton?</h2><p class="explain">Remove the saved link and events from KRNL and return to Android calendars. To revoke the link itself, delete it in Proton Calendar.</p>'+row('protonRemove','Disconnect','×')+btn('protonSettings','Cancel','cancel')
+  return
+ case 'protonRemove':
+  stopProton()
+  Object.assign(proton,{active:false,rows:[],last:0,attempt:0,error:''})
+  modal.close();modal.replaceChildren();receiveAgenda(null);phone.protonRemove();return
  case 'selectCalendar':
   modal.close();agenda=[];calendarSource=k;agendaIssue='';render();sources()
   phone.selectCalendar?.(k);return
@@ -503,6 +656,9 @@ function act(action){
   save();customize();sheet.scrollTop=y;return
  }
  case 'defaults':state.widgets=['media','weather','calendar','power','system','agenda'];save();return customize()
+ case 'layoutTransfer':return layoutTransfer()
+ case 'selectLayout':$('#layoutCode').focus();$('#layoutCode').select();return
+ case 'applyLayout':return applyLayout()
  case 'settings':return settings()
  case 'apps':show('apps','All apps','<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>'+(canSpace&&!spacePrefs.stealth?row('space:open','Private Space','↗'):''));$('#search').oninput=filterApps;filterApps();return
  case 'open':phone.open(k);if(screen==='apps'||screen==='command')goHome();return
@@ -521,7 +677,8 @@ function act(action){
  case 'feeds':return sources()
  case 'timing':return show('timing','Rotation',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+row('apply','Save schedule','✓')+row('clear','Disable sleep'))
  case 'clear':state.sleep=state.until='';break
- case 'refresh':update(true);notice('Requested feed refresh');break
+ case 'retryWeather':retryWeather=0;if(!pending.weather){pending.weather=true;phone.fetch('weather',state.weather);notice('Retrying weather')}return
+ case 'refresh':syncProton();update(true);notice('Requested feed refresh');break
  case 'next':return move(1)
  case 'prev':return move(-1)
  case 'page':index=i;main.scrollTop=0;break
@@ -549,7 +706,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click();if(e.key==='Enter'&&e.target.id==='task')act('addtask')}
+document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click();if(e.key==='Enter'&&e.target.id==='task')act('addtask')}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')
@@ -597,14 +754,14 @@ main.addEventListener('touchend',e=>{
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
-function resumeHome(){stopGesture();render();update()}
+function resumeHome(){stopGesture();checkProton();render();update()}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return
  let now=new Date
  if(!range(state.sleep,state.until)||Date.now()-last>300000)wake=false
  if(!screen&&!sleeping()&&!paused&&state.interval&&Date.now()-last>=state.interval*1000)move(1,true)
- if(now.getMinutes()!==minute){minute=now.getMinutes();render();update();if(agenda&&minute%5===0)phone.reloadCalendar?.()}
+ if(now.getMinutes()!==minute){minute=now.getMinutes();checkProton();render();update();if(!proton.active&&agenda&&minute%5===0)phone.reloadCalendar?.()}
  else if(state.end&&state.end>=Date.now()-1500&&!screen&&(state.pages[index]?.tiles||state.widgets).includes('focus'))render()
 },1000)
 resumeHome()

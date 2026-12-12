@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 /** Lock decisions use monotonic time. No private app names or identifiers are stored. */
 final class SpacePolicy {

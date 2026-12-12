@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 import android.app.*;
 import android.app.role.RoleManager;

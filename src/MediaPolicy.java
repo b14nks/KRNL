@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 /** Shared decision points for the Android adapter and local tests. */
 final class MediaPolicy {

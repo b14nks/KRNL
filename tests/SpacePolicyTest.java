@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 public class SpacePolicyTest {
  public static void main(String[] args) {

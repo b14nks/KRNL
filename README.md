@@ -8,15 +8,25 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.8](https://github.com/b14nks/KRNL/releases/download/v1.8/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.9](https://github.com/b14nks/KRNL/releases/download/v1.9/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
-## Agenda calendars in 1.8
+**New installation required.** KRNL 1.9 uses `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
+
+## Weather
+
+Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, or a latitude and longitude pair such as 42.36, -71.06. Verify the resolved city. Coordinates skip geocoding. Open-Meteo provides model estimates for the requested location. Check KRNL’s Network permission on GrapheneOS if requests fail.
+
+## Agenda calendars
 
 Open **Settings → Data sources → Calendar**, allow calendar access, then select one visible Android calendar or all visible calendars. The same choice applies to Home and playlist Agenda panels in every theme. KRNL reads the next seven days in this profile. Refresh from Android reloads the local store. If your selection is missing, re-enable it in Android or select another calendar.
 
 ### Proton Calendar
 
-KRNL does not log in to Proton. For recurring read-only updates, [create a Proton sharing link](https://proton.me/support/share-calendar-via-link) on a paid plan and subscribe to it in [ICSx⁵](https://icsx5.bitfire.at/) in the same Android profile as KRNL. Name the calendar, sync it, then select it in KRNL. Full view exposes event titles and details to anyone with the URL. Use a dedicated calendar and keep the URL private. Other apps with calendar access may read the imported events.
+Under **Settings → Data sources → Proton Calendar**, paste a [Proton calendar sharing link](https://proton.me/support/share-calendar-via-link) from a paid plan. Choose Full view for titles. This replaces Android Agenda while connected and preserves the selected theme. KRNL stores the link encrypted using Android Keystore, reads the ICS feed directly from Proton and processes events in memory. No Android calendar permission is needed for this mode. Refresh runs about every 30 minutes while active. Disconnect to return to Android calendars. Revoke the link in Proton to invalidate it for everyone. Anyone with a Full view link can see event details.
+
+The local parser bundles [ical.js 2.2.1](https://github.com/kewisch/ical.js/tree/v2.2.1) under the [Mozilla Public License 2.0](assets/ical-LICENSE.txt).
+
+Alternatively, to share events through the Android calendar store, [create a Proton sharing link](https://proton.me/support/share-calendar-via-link) on a paid plan and subscribe to it in [ICSx⁵](https://icsx5.bitfire.at/) in the same Android profile as KRNL. Name the calendar, sync it, then select it in KRNL. Full view exposes event titles and details to anyone with the URL. Use a dedicated calendar and keep the URL private. Other apps with calendar access may read the imported events.
 
 For a snapshot without a sharing URL, [export an ICS file](https://proton.me/support/protoncalendar-calendars) and open the local file with ICSx⁵. Replace the file to update it. Protect the exported file and the locally imported event data.
 
@@ -85,10 +95,10 @@ In Obtainium, choose Add App and paste https://github.com/b14nks/KRNL as the sou
 6. Under Appearance select Paper, Nothing or EVA-UI, choose a clock format and toggle the landscape.
 
 ## Data
-Calendar is optional and reads visible events for the next seven days. Notes, tasks, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
+Calendar is optional and reads visible events for the next seven days. Notes, tasks, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
 
 ## Build and checks
-On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Supply your own Android debug keystore as .tools/debug.jks for an independent build, then run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
+On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Supply your own Android debug keystore as .tools/krnl.jks for an independent build, then run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
 
 For UI checks install playwright-core using npm install --prefix .tools playwright-core and run node test.cjs and node tests/space.cjs with Chrome installed and a build folder present. These checks use simulated Android data. Native Android integration needs device testing.
 

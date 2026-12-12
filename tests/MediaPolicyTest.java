@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 public class MediaPolicyTest {
  public static void main(String[] args){
   assert MediaPolicy.allowed(true,true,true,true,true);

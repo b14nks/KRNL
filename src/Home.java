@@ -1,4 +1,4 @@
-package app.folio.home;
+package app.krnl.home;
 
 import android.app.*;
 import android.content.*;
@@ -18,9 +18,11 @@ import org.json.*;
 import org.xmlpull.v1.XmlPullParser;
 
 public class Home extends Activity {
+ final Weather weather=new Weather();
  WebView view;
  ZeroHourHost zero;
  Torch torch;
+ ProtonFeed proton;
  NowPlaying playing;
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
@@ -30,6 +32,7 @@ public class Home extends Activity {
   super.onCreate(state);
   if(Build.VERSION.SDK_INT>=35)space=new PrivateSpace(this);
   view=new WebView(this);
+  proton=new ProtonFeed(this);
   playing=new NowPlaying(this);
   zero=new ZeroHourHost(this,state);
   android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
@@ -67,7 +70,7 @@ public class Home extends Activity {
  }
  protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();playing.resume();refresh();js("window.resumeHome?.()");}
  protected void onPause(){playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
- protected void onDestroy(){playing.destroy();if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
+ protected void onDestroy(){proton.cancel();playing.destroy();if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
  public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
  public void onBackPressed(){js("window.goBack?.()");}
@@ -95,6 +98,7 @@ public class Home extends Activity {
   });
  }
  void agenda(){
+  if(proton.enabled())return;
   int version=calendarVersion.incrementAndGet();
   if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
   String chosen=getSharedPreferences("agenda",MODE_PRIVATE).getString("source","all");
@@ -140,6 +144,11 @@ public class Home extends Activity {
   if(!"https".equals(u.getProtocol()))throw new IOException();
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
+  if(u.getHost().endsWith(".open-meteo.com")){
+   h.setRequestProperty("User-Agent","KRNL/1.9 (https://github.com/b14nks/KRNL)");
+   try{if(h.getResponseCode()==429)throw new IOException("429");}
+   catch(IOException err){h.disconnect();throw err;}
+  }
   try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
    byte[] buf=new byte[8192];int n;
    while((n=in.read(buf))!=-1){if(out.size()+n>2000000)throw new IOException();out.write(buf,0,n);}
@@ -160,6 +169,11 @@ public class Home extends Activity {
   return a;
  }
  public class Bridge {
+  @JavascriptInterface public boolean protonEnabled(){return proton.enabled();}
+  @JavascriptInterface public int protonFetch(String input){return proton.fetch(input);}
+  @JavascriptInterface public String protonBody(int id){return proton.take(id);}
+  @JavascriptInterface public boolean protonFinish(int id,boolean ok){return proton.finish(id,ok);}
+  @JavascriptInterface public void protonRemove(){proton.disconnect();calendarVersion.incrementAndGet();pool.execute(Home.this::agenda);}
   @JavascriptInterface public void flashlight(String action){
    runOnUiThread(()->{
     if(isDestroyed()||isFinishing()||!hasWindowFocus())return;
@@ -286,9 +300,7 @@ public class Home extends Activity {
     Object data;
     try{
      if(kind.equals("weather")){
-      JSONObject city=new JSONObject(read("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+Uri.encode(source))).getJSONArray("results").getJSONObject(0);
-      JSONObject weather=new JSONObject(read("https://api.open-meteo.com/v1/forecast?latitude="+city.getDouble("latitude")+"&longitude="+city.getDouble("longitude")+"&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto"));
-      data=weather.put("city",city.getString("name"));
+     data=weather.load(source,Home.this::read);
      }else if(kind.equals("rss"))data=headlines(read(source));
      else if(kind.equals("custom"))data=new JSONObject(read(source));
      else return;

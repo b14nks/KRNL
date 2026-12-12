@@ -11,16 +11,16 @@ function Invoke-CheckedTool {
 $out="build/"+[guid]::NewGuid().ToString()
 New-Item -ItemType Directory "$out/classes" | Out-Null
 Invoke-CheckedTool node --check assets/home.js
-Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java src/MediaPolicy.java src/MediaNotices.java src/NowPlaying.java src/Torch.java src/ZeroHourHost.java src/SpacePolicy.java src/PrivateSpace.java
+Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java src/Weather.java src/ProtonFeed.java src/ProtonLink.java src/MediaPolicy.java src/MediaNotices.java src/NowPlaying.java src/Torch.java src/ZeroHourHost.java src/SpacePolicy.java src/PrivateSpace.java
 Invoke-CheckedTool jar cf "$out/code.jar" -C "$out/classes" .
 Invoke-CheckedTool d8.bat --min-api 26 --lib $platform --output $out "$out/code.jar"
 Invoke-CheckedTool aapt package -f -M AndroidManifest.xml -A assets -S res -I $platform -F "$out/base.apk"
 Push-Location $out
 try {Invoke-CheckedTool aapt add base.apk classes.dex} finally {Pop-Location}
 Invoke-CheckedTool zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
-if (!(Test-Path .tools/debug.jks)) {
+if (!(Test-Path .tools/krnl.jks)) {
  throw "Missing signing key. Refusing to create a replacement."
 }
-Invoke-CheckedTool apksigner.bat sign --ks .tools/debug.jks --ks-pass pass:android --out "$out/KRNL.apk" "$out/aligned.apk"
+Invoke-CheckedTool apksigner.bat sign --ks .tools/krnl.jks --ks-pass pass:android --out "$out/KRNL.apk" "$out/aligned.apk"
 Invoke-CheckedTool apksigner.bat verify --verbose "$out/KRNL.apk"
 Copy-Item "$out/KRNL.apk" KRNL.apk -Force
