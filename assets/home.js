@@ -192,6 +192,44 @@ function calculate(q){
  let result=sum()
  if(i===parts.length&&Number.isFinite(result))return String(+result.toPrecision(12))
 }
+const canSpace=!!phone.supportsSpace?.()
+const spacePrefs=state.space??={stealth:true,swipe:true,hold:true,double:false,leave:false,timeout:0}
+const privateActions=new Map([['private','open'],['private apps','open'],['private status','status'],['lock','lock']])
+const lockTimes={0:'Off',30:'30 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes'}
+function sendSpaceConfig(){
+ if(canSpace)phone.spaceConfig(spacePrefs.leave,spacePrefs.timeout,state.theme)
+}
+function privateSettings(){
+ const toggle=(key,label)=>row('spaceToggle:'+key,label,spacePrefs[key]?'On ✓':'Off')
+ show('privacy','Private Space',!canSpace?'<p class="explain">Private Space requires Android 15 or newer.</p>':
+  '<p class="explain">Choose KRNL as your default Home app and set up Private Space in Android security settings. Android handles authentication.</p>'+
+  row('space:open','Open private apps','↗')+row('space:status','Check status')+row('space:lock','Lock now')+
+  '<p>Visibility</p>'+toggle('stealth','Stealth Mode')+
+  '<p class="explain">Stealth Mode hides the All apps entry and command suggestions. Type private, private apps, private status or lock. Private apps stay out of normal search and favorites.</p>'+
+  '<p>Gestures</p>'+toggle('swipe','Two-finger swipe up')+toggle('hold','Hold command bar')+toggle('double','Double-tap clock to lock')+
+  '<p class="explain">Swipe or hold to open. Double-tap the date instead when Zero Hour replaces the clock.</p>'+
+  '<p>Automatic locking</p>'+toggle('leave','Lock when leaving KRNL')+
+  row('spaceTime','Idle in KRNL',lockTimes[spacePrefs.timeout])+
+  '<p class="explain">Locking stops all private apps. If you launch a private app, KRNL waits until you return to Home before locking. Either option also requests a lock on screen off while KRNL is running. Configure Android’s own automatic lock for protection outside KRNL.</p>'+
+  row('open:settings','Default Home app','↗')+row('open:system','Android settings','↗'))
+}
+function spaceAction(action){
+ if(!canSpace)return notice('Requires Android 15 or newer')
+ if(screen==='command'){
+  $('#query').value=''
+  $('#answers').replaceChildren()
+ }
+ goHome()
+ phone.spaceAction(action)
+}
+function privacyAnswer(q){
+ if(!canSpace)return ''
+ const result=privateActions.get(q)
+ if(result)return row('space:'+result,q,'Private Space')
+ if(/^private\s/.test(q))return row('space:open','Open private search','↗')
+ return ''
+}
+sendSpaceConfig()
 function command(){
  show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div id="answers"></div>')
  const input=$('#query')
@@ -199,6 +237,8 @@ function command(){
 }
 function answers(){
  let original=$('#query').value.trim(),q=original.toLowerCase()
+ const privateMatch=privacyAnswer(q)
+ if(privateMatch){$('#answers').innerHTML=privateMatch;return}
  const alias=state.aliases.find(a=>a[0]===q)
  if(alias)q=alias[1]
  let html='',res=calculate(q)
@@ -215,6 +255,7 @@ function answers(){
   if(Object.prototype.hasOwnProperty.call(cmds,q))html+=row('run:'+q,q,'command')
   html+=matches.map(([id,name])=>row('open:'+id,name,'app')).join('')
  }
+ if(canSpace&&!spacePrefs.stealth)for(const [name,action] of privateActions)if(name.startsWith(q))html+=row('space:'+action,name,'Private Space')
  html+=Object.keys(cmds).filter(c=>c.startsWith(q)&&c!==q).map(c=>row('run:'+c,c,'command')).join('')
  if(q&&!special&&res===undefined)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
@@ -254,9 +295,9 @@ function show(s,title,html){
  sheet.scrollTop=0
 }
 function goHome(){if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets'].includes(screen))settings();else goHome()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets'].includes(screen))settings();else goHome()}
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -345,6 +386,19 @@ function act(action){
  last=Date.now()
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
+ case 'privacy':return privateSettings()
+ case 'space':return spaceAction(k)
+ case 'spaceToggle':{
+  const top=sheet.scrollTop
+  spacePrefs[k]=!spacePrefs[k];save();sendSpaceConfig();privateSettings();sheet.scrollTop=top;return
+ }
+ case 'spaceTime':
+  modal.innerHTML='<h2 id="dialogTitle">Idle in KRNL</h2>'+Object.entries(lockTimes).map(([s,t])=>row('spaceSeconds:'+s,t,+s===spacePrefs.timeout?'✓':'')).join('')+btn('dismiss','Cancel','cancel')
+  return modal.showModal()
+ case 'spaceSeconds':{
+  const top=sheet.scrollTop
+  modal.close();spacePrefs.timeout=i;save();sendSpaceConfig();privateSettings();sheet.scrollTop=top;return
+ }
  case 'zero':return zeroSettings()
  case 'zeroWidget':return phone.zeroWidget?.(k)
  case 'source':return editSource(k)
@@ -372,10 +426,10 @@ function act(action){
  }
  case 'defaults':state.widgets=['media','weather','calendar','power','system','agenda'];save();return customize()
  case 'settings':return settings()
- case 'apps':show('apps','All apps','<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>');$('#search').oninput=filterApps;filterApps();return
+ case 'apps':show('apps','All apps','<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>'+(canSpace&&!spacePrefs.stealth?row('space:open','Private Space','↗'):''));$('#search').oninput=filterApps;filterApps();return
  case 'open':phone.open(k);if(screen==='apps'||screen==='command')goHome();return
  case 'pin':if(state.fav.includes(k))state.fav=state.fav.filter(x=>x!==k);else if(state.fav.length<4)state.fav.push(k);else return notice('Four favorites already pinned');save();return filterApps()
- case 'alarm':return phone.open('alarm')
+ case 'alarm':return clockTap()
  case 'tile':return editTile(k)
  case 'addtask':if(val('task'))state.tasks.push({text:val('task')});save();return tasks()
  case 'check':state.tasks[i].done=!state.tasks[i].done;save();return tasks()
@@ -383,7 +437,7 @@ function act(action){
  case 'back':return goBack()
  case 'playlist':return playlist()
  case 'appearance':return appearance()
- case 'theme':state.theme=themes[i];save();return appearance()
+ case 'theme':state.theme=themes[i];save();sendSpaceConfig();return appearance()
  case 'art':state.plain=!state.plain;save();return appearance()
  case 'format':state.twelve=!state.twelve;save();return appearance()
  case 'feeds':return sources()
@@ -410,17 +464,62 @@ function act(action){
  }
  save();goHome()
 }
-document.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.action)}
+document.onclick=e=>{
+ if(Date.now()<suppressUntil&&main.contains(e.target))return
+ if(canSpace&&zero.clock&&index===-1&&spacePrefs.double&&e.target.closest('.date')){
+  if(clockTimer){clearTimeout(clockTimer);clockTimer=null;return spaceAction('lock')}
+  clockTimer=setTimeout(()=>clockTimer=null,340);return
+ }
+ const b=e.target.closest('button');if(b)act(b.dataset.action)}
 document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click();if(e.key==='Enter'&&e.target.id==='task')act('addtask')}
-let start
-main.ontouchstart=e=>start=e.touches[0]
+let start,pair,holdTimer,suppressUntil=0,clockTimer
+function clockTap(){
+ if(!canSpace||!spacePrefs.double)return phone.open('alarm')
+ if(clockTimer){clearTimeout(clockTimer);clockTimer=null;return spaceAction('lock')}
+ clockTimer=setTimeout(()=>{clockTimer=null;if(!screen&&!document.hidden)phone.open('alarm')},340)
+}
+function stopGesture(){
+ start=pair=null
+ clearTimeout(holdTimer)
+}
+main.addEventListener('touchstart',e=>{
+ clearTimeout(holdTimer)
+ if(sleeping())return
+ if(e.touches.length===2&&canSpace&&spacePrefs.swipe){
+  pair=Array.from(e.touches,t=>[t.identifier,t.clientX,t.clientY])
+  start=null;e.preventDefault();return
+ }
+ if(e.touches.length!==1)return stopGesture()
+ start=e.touches[0]
+ if(canSpace&&spacePrefs.hold&&e.target.closest('.prompt')){
+  holdTimer=setTimeout(()=>{
+   if(screen||document.hidden||!start)return
+   suppressUntil=Date.now()+850;stopGesture();spaceAction('open')
+  },600)
+ }
+},{passive:false})
+main.addEventListener('touchmove',e=>{
+ if(pair&&e.touches.length===2){
+  e.preventDefault()
+  if(pair.every(([id,x,y])=>Array.from(e.touches).some(t=>t.identifier===id&&y-t.clientY>65&&Math.abs(t.clientX-x)<70))){
+   suppressUntil=Date.now()+850;stopGesture();spaceAction('open')
+  }
+ }else if(start&&e.touches.length&&Math.hypot(start.clientX-e.touches[0].clientX,start.clientY-e.touches[0].clientY)>12)clearTimeout(holdTimer)
+},{passive:false})
+main.ontouchcancel=stopGesture
 main.addEventListener('touchend',e=>{
+ clearTimeout(holdTimer)
+ if(pair||Date.now()<suppressUntil){e.preventDefault();stopGesture();return}
  if(!start||sleeping())return
  let x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
+ stopGesture()
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)){e.preventDefault();move(x<0?1:-1)}
  else if(y< -85&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
-function resumeHome(){render();update()}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stopGesture();clearTimeout(clockTimer);clockTimer=null}
+})
+function resumeHome(){stopGesture();render();update()}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return

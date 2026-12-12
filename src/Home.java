@@ -20,11 +20,13 @@ import org.xmlpull.v1.XmlPullParser;
 public class Home extends Activity {
  WebView view;
  ZeroHourHost zero;
+ PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
  void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
  protected void onCreate(Bundle state){
   super.onCreate(state);
+  if(Build.VERSION.SDK_INT>=35)space=new PrivateSpace(this);
   view=new WebView(this);
   zero=new ZeroHourHost(this,state);
   android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
@@ -54,16 +56,17 @@ public class Home extends Activity {
   view.loadUrl("file:///android_asset/index.html");
  }
  protected void onStart(){super.onStart();zero.start();}
- protected void onStop(){zero.stop();super.onStop();}
+ protected void onStop(){if(space!=null)space.stop();zero.stop();super.onStop();}
  protected void onSaveInstanceState(Bundle out){zero.save(out);super.onSaveInstanceState(out);}
  protected void onActivityResult(int request,int result,Intent data){
   if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
   else super.onActivityResult(request,result,data);
  }
- protected void onResume(){super.onResume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
- protected void onPause(){view.onPause();super.onPause();}
- protected void onDestroy(){pool.shutdownNow();view.destroy();super.onDestroy();}
- protected void onNewIntent(Intent i){super.onNewIntent(i);js("window.homePage?.()");}
+ protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();refresh();js("window.resumeHome?.()");}
+ protected void onPause(){if(space!=null)space.pause();view.onPause();super.onPause();}
+ protected void onDestroy(){if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
+ public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
  public void onBackPressed(){js("window.goBack?.()");}
  void refresh(){
   pool.execute(()->{
@@ -120,6 +123,13 @@ public class Home extends Activity {
   return a;
  }
  public class Bridge {
+  @JavascriptInterface public boolean supportsSpace(){return space!=null;}
+  @JavascriptInterface public void spaceAction(String action){
+   runOnUiThread(()->{if(space!=null)space.command(action);});
+  }
+  @JavascriptInterface public void spaceConfig(boolean leave,int seconds,String theme){
+   runOnUiThread(()->{if(space!=null)space.configure(leave,seconds,theme);});
+  }
   @JavascriptInterface public void widgetBar(boolean visible){runOnUiThread(()->zero.display(visible));}
   @JavascriptInterface public void zeroWidget(String kind){runOnUiThread(()->zero.toggle(kind));}
   @JavascriptInterface public String status(){

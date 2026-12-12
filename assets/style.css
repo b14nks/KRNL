@@ -159,3 +159,4 @@ dialog button:focus-visible,dialog input:focus-visible{outline:2px solid var(--a
 .unitOptions [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 #invalid{font-size:14px;color:var(--accent)}
 .row b{max-width:56%;overflow:hidden;text-overflow:ellipsis}
+.prompt,.clock,.homepage .date{touch-action:manipulation;-webkit-touch-callout:none}

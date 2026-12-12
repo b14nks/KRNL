@@ -8,7 +8,33 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.4](https://github.com/b14nks/KRNL/releases/download/v1.4/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.5](https://github.com/b14nks/KRNL/releases/download/v1.5/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+
+## Private Space in 1.5
+
+Requires Android 15 or newer with Private Space configured and KRNL selected as the default Home app. On GrapheneOS, set up Private Space in the device security settings first. On Android 8–14 the rest of the launcher remains usable.
+
+**Settings → Private Space** controls visibility, gestures and automatic locking. Stealth Mode starts on. It hides the All apps entry and command suggestions. The settings page remains available whether or not you have created a private profile. Hiding the entry does not lock the profile.
+
+| Action | Command or gesture |
+| --- | --- |
+| Open the separate private drawer | Type `private` or `private apps`, swipe up with two fingers on Home, or hold the command bar |
+| Search and launch | Use the private drawer’s search box after Android unlocks the profile |
+| Check state | Type `private status` |
+| Lock | Type `lock` or tap Lock in the drawer. Optional double-tap on the clock, or the date with Zero Hour |
+
+The OS decides when credentials are required. KRNL checks the profile type and unlock state through [Android’s launcher APIs](https://developer.android.com/about/versions/15/behavior-changes-all#private-space). Private app listings and searches stay in a separate native window that requests screenshot protection. KRNL clears the list and query when the drawer closes, the profile locks or KRNL pauses. It does not save them to the ordinary app list, history, favorites or WebView. Use a keyboard you trust. The request to disable keyboard learning is advisory.
+
+**Automatic locking is optional and off by default.** A lock request stops apps in the profile. Choose 30 seconds, 1, 5 or 15 minutes of inactivity in KRNL, or lock when leaving the launcher. After KRNL starts a private app, the latter option waits until the launcher resumes. Either option requests a lock on screen off while KRNL can receive the event. Android can stop or suspend KRNL, so keep your system’s own Private Space locking policy enabled. KRNL cannot measure activity inside other apps.
+
+### Verification
+
+The UI tests simulate gestures and launcher actions. The Java policy tests cover profile access and lock timing. Neither substitutes for testing Android authentication on a phone. Before relying on this build, use a non-sensitive test app to check the following on your device.
+
+1. Open Private Space, cancel the OS prompt, and confirm the drawer remains closed.
+2. Unlock and search for the test app. Confirm it opens in the private profile and only the regular copy, if present, appears in ordinary search.
+3. Lock with a private search open. Confirm the results disappear, including after returning to Home. Check the actual state in Android settings.
+4. Test screen off, app switching and each enabled timer. Check the behavior again after restarting the launcher.
 
 ## New in 1.4
 
@@ -36,7 +62,7 @@ Calendar is optional and reads visible events for the next seven days. Notes, ta
 ## Build and checks
 On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
 
-For UI checks install playwright-core using npm install --prefix .tools playwright-core and run node test.cjs with Chrome installed and a build folder present. These checks use simulated Android data. Native Android integration needs device testing.
+For UI checks install playwright-core using npm install --prefix .tools playwright-core and run node test.cjs and node tests/space.cjs with Chrome installed and a build folder present. These checks use simulated Android data. Native Android integration needs device testing.
 
 ## Additional references
 - [TRMNL e-paper playlists and multi-panel layouts](https://help.trmnl.com/en/articles/17434699-playlists)
