@@ -20,6 +20,11 @@ public class MediaPolicyTest {
   assert !MediaPolicy.supported("toggle",false,false,true,false,false,false);
   assert !MediaPolicy.supported("next",true,true,true,true,true,false);
   assert MediaPolicy.supported("previous",true,false,false,false,true,false);
+  assert MediaPolicy.artCurrent(3,3,5,5,true);
+  assert !MediaPolicy.artCurrent(2,3,5,5,true);
+  assert !MediaPolicy.artCurrent(3,3,4,5,true);
+  assert !MediaPolicy.artCurrent(3,3,0,0,true);
+  assert !MediaPolicy.artCurrent(3,3,5,5,false);
   assert MediaPolicy.progress(45000,120000);
   assert !MediaPolicy.progress(-1,120000);
   assert !MediaPolicy.progress(0,0);

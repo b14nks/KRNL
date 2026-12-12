@@ -23,5 +23,8 @@ final class MediaPolicy {
   if("next".equals(command))return next;
   return "toggle".equals(command)&&(toggle||(playing?canPause:canPlay));
  }
+ static boolean artCurrent(int id,int selected,int revision,int current,boolean visible){
+  return visible&&id==selected&&revision>0&&revision==current;
+ }
  static boolean progress(long position,long duration){return duration>0&&position>=0&&position<=duration;}
 }

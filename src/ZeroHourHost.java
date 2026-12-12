@@ -24,7 +24,11 @@ final class ZeroHourHost {
 
  ZeroHourHost(Home home,Bundle saved){
   this.home=home;
-  host=new AppWidgetHost(home,1401);
+  host=new AppWidgetHost(home,1401){
+   @Override protected AppWidgetHostView onCreateView(Context context,int id,AppWidgetProviderInfo info){
+    return new ThemedWidget(context);
+   }
+  };
   manager=AppWidgetManager.getInstance(home);
   strip=new LinearLayout(home);
   strip.setVisibility(View.GONE);
@@ -32,6 +36,78 @@ final class ZeroHourHost {
   if(saved!=null){
    pending=saved.getInt("bindingId");
    requested=saved.getString("bindingType");
+  }
+ }
+ private SurfaceColors colors=SurfaceColors.forTheme("Paper");
+ void theme(SurfaceColors palette){
+  colors=palette;
+  strip.setBackgroundColor(colors.bg);
+  for(int i=0;i<strip.getChildCount();i++){
+   View child=strip.getChildAt(i);
+   if(child instanceof ThemedWidget)((ThemedWidget)child).style();
+  }
+ }
+
+ // Style the local RemoteViews instance only. Keep the provider's time, alarm
+ // state, accessibility and PendingIntents intact. Unknown layouts stay native.
+ private final class ThemedWidget extends AppWidgetHostView {
+  private android.content.res.Resources resources;
+  private android.graphics.drawable.GradientDrawable frame;
+  private SurfaceColors applied;
+  ThemedWidget(Context context){
+   super(context);
+   try{resources=context.getPackageManager().getResourcesForApplication(ZeroTarget.PACKAGE);}
+   catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ignored){}
+  }
+  private View part(String name){
+   int id=resources.getIdentifier(name,"id",ZeroTarget.PACKAGE);
+   return id==0?null:findViewById(id);
+  }
+  private void textColor(String name,int color){
+   View v=part(name);
+   if(v instanceof android.widget.TextView){
+    android.widget.TextView text=(android.widget.TextView)v;
+    if(text.getCurrentTextColor()!=color)text.setTextColor(color);
+   }
+  }
+  void style(){
+   if(resources==null||getChildCount()==0)return;
+   try{
+    String type=typeOf(getAppWidgetInfo());
+    if(type==null)return;
+    boolean clock="clock".equals(type);
+    View root=part(clock?"widget_root":"alarm_root");
+    if(root==null)return;
+    if(frame==null||applied!=colors||root.getBackground()!=frame){
+     frame=new android.graphics.drawable.GradientDrawable();
+     frame.setColor(colors.bg);
+     frame.setCornerRadius(dp(colors.radius));
+     root.setBackground(frame);
+    }
+    if(clock){
+     View stripe=part("widget_stripe");
+     if(stripe!=null)stripe.setBackgroundColor(colors.accent);
+     textColor("widget_time",colors.fg);
+    }else{
+     textColor("next_time",colors.fg);
+     textColor("state",colors.secondary);
+     View field=part("field");
+     if(field instanceof android.widget.ImageView){
+      android.widget.ImageView image=(android.widget.ImageView)field;
+      android.content.res.ColorStateList tint=android.content.res.ColorStateList.valueOf(colors.accent);
+      if(!tint.equals(image.getImageTintList()))image.setImageTintList(tint);
+     }
+    }
+    applied=colors;
+   }catch(RuntimeException ignored){/* Provider layout changed. Leave its native rendering. */}
+  }
+  @Override public void updateAppWidget(android.widget.RemoteViews views){
+   super.updateAppWidget(views);
+   style();
+  }
+  @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+   super.onLayout(changed,l,t,r,b);
+   if(applied!=colors||frame==null||getChildCount()>0&&getChildAt(0).getBackground()!=frame)style();
   }
  }
  private int dp(int n){return Math.round(n*home.getResources().getDisplayMetrics().density);}

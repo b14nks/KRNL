@@ -297,9 +297,28 @@ function transport(full=false){
  if(full)return '<div class="player fullPlayer">'+controls+'</div>'
  return '<div class="player">'+btn('music','<span class="record">♫</span>'+info,'track')+(controls||btn('music','↗','openMedia'))+'</div>'
 }
+function receiveArt(id,revision,jpeg){
+ if(screen!=='media'||document.hidden||playback.mode!=='session'||playback.id!==id||
+    !revision||playback.art!==revision||typeof jpeg!=='string'||jpeg.length>349528||
+    !jpeg.startsWith('/9j/')||!/^[A-Za-z0-9+/]+=*$/.test(jpeg))return
+ const card=sheet.querySelector('.mediaDetails')
+ if(!card||card.querySelector('img'))return
+ const image=new Image()
+ image.className='albumArt'
+ image.alt=''
+ image.dataset.key=id+':'+revision
+ image.hidden=true
+ image.onload=()=>{if(image.isConnected)image.hidden=false}
+ image.onerror=()=>image.remove()
+ image.src='data:image/jpeg;base64,'+jpeg
+ card.prepend(image)
+}
 function mediaPanel(selected=true){
  readStatus()
  const m=playback,active=m.mode==='session'
+ const cover=active&&Number.isInteger(m.art)&&m.art>0
+ const previous=cover&&sheet.querySelector('.albumArt')
+ const key=m.id+':'+m.art
  const time=ms=>Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)
  const progress=isEva()&&m.duration>0&&m.position>=0&&m.position<=m.duration?
  '<div class="timeRow">'+time(m.position)+'<div class="segments"><i style="width:'+(100*m.position/m.duration)+'%"></i></div>'+time(m.duration)+'</div>':''
@@ -310,7 +329,11 @@ function mediaPanel(selected=true){
  show('media',isEva()?'02 / MEDIA':'Media','<div class="mediaDetails">'+detail+'</div>'+
  '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div>'+
  row('open:music','Open music app')+row('apps','Choose from all apps')+
- (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. KRNL uses only media session information from this profile. It does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
+ (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. KRNL uses only media session information from this profile, including embedded artwork. It does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
+ if(cover){
+  if(previous&&previous.dataset.key===key)sheet.querySelector('.mediaDetails').prepend(previous)
+  else phone.mediaArt?.(m.id,m.art)
+ }
  if(selected)pulse(sheet.querySelector('header'))
 }
 function dashboard(d){

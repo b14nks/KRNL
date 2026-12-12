@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.media.MediaMetadata;
+import android.graphics.Bitmap;
+import java.io.ByteArrayOutputStream;
 import android.media.session.*;
 import android.os.*;
 import android.service.notification.StatusBarNotification;
@@ -17,14 +19,16 @@ final class NowPlaying {
  private final MediaSessionManager sessions;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private boolean visible,subscribed;
- private int generation;
+ private int generation,artRevision=1;
+ private volatile int pendingArt;
+ private Bitmap artwork;
  private MediaController selected;
  private final Map<MediaSession.Token,MediaController> watching=new HashMap<>();
  private final Runnable update=()->refresh(null,-1);
  private final MediaSessionManager.OnActiveSessionsChangedListener changes=list->changed();
  private final MediaController.Callback callbacks=new MediaController.Callback(){
   @Override public void onPlaybackStateChanged(PlaybackState state){changed();}
-  @Override public void onMetadataChanged(MediaMetadata data){changed();}
+  @Override public void onMetadataChanged(MediaMetadata data){dropArt();changed();}
   @Override public void onSessionDestroyed(){clear("idle");changed();}
  };
  private final BroadcastReceiver screen=new BroadcastReceiver(){
@@ -60,7 +64,7 @@ final class NowPlaying {
   home.js("window.receiveMedia?.(JSON.parse("+JSONObject.quote(value.toString())+"))");
  }
  private void clear(String reason){
-  selected=null;generation++;
+  selected=null;generation++;dropArt();
   home.js("window.receiveMedia?.({mode:'"+reason+"'})");
  }
  void disconnect(){reset("off");}
@@ -82,6 +86,63 @@ final class NowPlaying {
   return MediaPolicy.allowed(u.isSystemUser()&&!u.isManagedProfile(),MediaNotices.connected!=null,granted(),
     u.isUserUnlocked()&&!home.getSystemService(KeyguardManager.class).isDeviceLocked()
     &&home.getSystemService(PowerManager.class).isInteractive(),visible);
+ }
+ // Only embedded session bitmaps. Never dereference artwork URIs or notification icons.
+ private static Bitmap cover(MediaMetadata m){
+  if(m==null)return null;
+  for(String key:new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART,MediaMetadata.METADATA_KEY_ART,
+       MediaMetadata.METADATA_KEY_DISPLAY_ICON}){
+   try{
+    Bitmap b=m.getBitmap(key);
+    if(b!=null&&!b.isRecycled()&&b.getWidth()>0&&b.getHeight()>0)return b;
+   }catch(RuntimeException ignored){}
+  }
+  return null;
+ }
+ private static String thumbnail(Bitmap source){
+  Bitmap scaled=null;
+  try{
+   int w=source.getWidth(),h=source.getHeight();
+   float factor=Math.min(1f,480f/Math.max(w,h));
+   scaled=Bitmap.createScaledBitmap(source,Math.max(1,Math.round(w*factor)),Math.max(1,Math.round(h*factor)),true);
+   ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+   if(!scaled.compress(Bitmap.CompressFormat.JPEG,86,bytes)||bytes.size()>262144)return null;
+   return android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);
+  }catch(RuntimeException ignored){return null;}
+  finally{if(scaled!=null&&scaled!=source)scaled.recycle();}
+ }
+ private boolean currentCover(int id,int revision){
+  return selected!=null&&artwork!=null&&MediaPolicy.artCurrent(id,generation,revision,artRevision,visible);
+ }
+ void requestArt(int id,int revision){
+  if(!currentCover(id,revision)||pendingArt==revision)return;
+  try{
+   if(!allowed()){disconnect();return;}
+   Bitmap source=artwork;
+   pendingArt=revision;
+   home.pool.execute(()->{
+    String jpeg=pendingArt==revision?thumbnail(source):null;
+    handler.post(()->{
+     if(pendingArt!=revision)return;
+     pendingArt=0;
+     if(jpeg==null||!currentCover(id,revision))return;
+     try{
+      if(!allowed()){disconnect();return;}
+      StatusBarNotification[] notices=MediaNotices.connected.getActiveNotifications();
+      if(notices==null||match(selected,notices)==null){clear("idle");changed();return;}
+      boolean active=false;
+      for(MediaController c:sessions.getActiveSessions(listener)){
+       if(c.getSessionToken().equals(selected.getSessionToken())){active=true;break;}
+      }
+      if(!active){clear("idle");changed();return;}
+      home.js("window.receiveArt?.("+id+","+revision+",'"+jpeg+"')");
+     }catch(RuntimeException denied){disconnect();}
+    });
+   });
+  }catch(RuntimeException denied){disconnect();}
+ }
+ private void dropArt(){
+  artwork=null;pendingArt=0;artRevision++;
  }
  private static String text(MediaMetadata m,String... keys){
   if(m!=null)for(String key:keys){
@@ -146,7 +207,7 @@ final class NowPlaying {
    }
    for(MediaSession.Token token:new HashSet<>(watching.keySet()))if(!keep.contains(token))watching.remove(token).unregisterCallback(callbacks);
    if(best==null){clear("idle");return;}
-   if(selected==null||!selected.getSessionToken().equals(best.getSessionToken()))generation++;
+   if(selected==null||!selected.getSessionToken().equals(best.getSessionToken())){generation++;dropArt();}
    selected=best;
    if(!allowed()){disconnect();return;}
    if(action!=null){
@@ -165,6 +226,9 @@ final class NowPlaying {
      .put("artist",text(m,MediaMetadata.METADATA_KEY_ARTIST,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE,
         MediaMetadata.METADATA_KEY_ALBUM_ARTIST,MediaMetadata.METADATA_KEY_ALBUM))
      .put("player",home.getPackageManager().getApplicationLabel(player).toString());
+   Bitmap embedded=cover(m);
+   if(embedded!=artwork){dropArt();artwork=embedded;}
+   if(artwork!=null)data.put("art",artRevision);
    for(String key:new String[]{"previous","toggle","next"})data.put(key,supports(state,key));
    long duration=m==null?0:m.getLong(MediaMetadata.METADATA_KEY_DURATION);
    long position=state.getPosition();

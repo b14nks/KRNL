@@ -145,7 +145,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.10 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.10.1 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -217,6 +217,9 @@ public class Home extends Activity {
    }catch(Exception ignored){}
    return data.toString();
   }
+  @JavascriptInterface public void mediaArt(int id,int revision){
+   runOnUiThread(()->playing.requestArt(id,revision));
+  }
   @JavascriptInterface public void media(String action,int id){
    runOnUiThread(()->{
     try{
@@ -232,6 +235,7 @@ public class Home extends Activity {
   @JavascriptInterface public void theme(String name){
    runOnUiThread(()->{
     SurfaceColors colors=SurfaceColors.forTheme(name);
+    zero.theme(colors);
     boolean light=colors.light;
     int color=colors.bg;
     Window w=getWindow();

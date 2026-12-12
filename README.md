@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.10](https://github.com/b14nks/KRNL/releases/download/v1.10/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.10.1](https://github.com/b14nks/KRNL/releases/download/v1.10.1/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -18,7 +18,7 @@ Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, o
 
 ## Themes and landscapes
 
-Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 17 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. Native ZeroHour widgets use ZeroHour’s own settings.
+Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 17 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. The hosted ZeroHour Clock and Next Alarm widgets follow the selected KRNL colors and corners. This styles the widget views inside KRNL only. ZeroHour supplies their live text, typography, alarm state and taps. The integration targets ZeroHour 2.3. Unknown widget layouts keep their own appearance.
 
 | Vapor · Synthwave grid | Gameboy · Pixel-art castle | Bonsai · Pine forest |
 | --- | --- | --- |
@@ -48,7 +48,9 @@ For a snapshot without a sharing URL, [export an ICS file](https://proton.me/sup
 
 Run node tests/calendar.cjs for simulated selection, theme, removal and permission checks. Live sync requires an Android device with the subscription configured.
 
-## Now Playing in 1.7
+## Now Playing
+
+The Media tab displays artwork embedded in a verified session when the player supplies it. KRNL scales the image in memory and clears it when access or the session ends. It ignores artwork URLs, so players that supply only a link show the text and controls alone.
 
 Tap **Media** beside the page selector or type `media`. Android 10 and newer can show the owner profile’s current track, artist or show, player and supported controls. To opt in, review the disclosure and choose KRNL Now Playing in Android’s notification access settings. Android grants broad access to notifications, including personal messages. You can revoke it there at any time.
 
