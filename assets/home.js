@@ -162,7 +162,7 @@ function privateSettings(){
   '<p class="explain">Choose KRNL as your default Home app and set up Private Space in Android security settings. Android handles authentication.</p>'+
   row('space:open','Unlock and view private apps','↗')+row('space:status','Check status')+row('space:lock','Lock now')+
   '<p>Visibility</p>'+toggle('stealth','Stealth Mode')+
-  '<p class="explain">Stealth Mode hides the All apps entry and command suggestions. Type unlock to authenticate and browse private apps. Use private status to check or lock to close the profile. Private apps stay out of normal search and favorites.</p>'+
+  '<p class="explain">Stealth Mode hides the All apps entry and suggestions until you type priv. Select Private Space or type unlock to authenticate. Use private status to check or lock to close the profile. Private apps stay out of normal search and favorites.</p>'+
   '<p>Gestures</p>'+toggle('swipe','Two-finger swipe up')+toggle('hold','Hold command bar')+toggle('double','Double-tap clock to lock')+
   '<p class="explain">Swipe or hold to open. Double-tap the date instead when Zero Hour replaces the clock.</p>'+
   '<p>Automatic locking</p>'+toggle('leave','Lock when leaving KRNL')+
@@ -194,6 +194,43 @@ function command(){
  const input=$('#query')
  input.oninput=answers;input.focus();answers()
 }
+// One ordering for tap and Enter. A direct app name still beats a partial command.
+function appRank(name,q){
+ const n=name.toLowerCase()
+ if(n===q)return 0
+ if(n.startsWith(q))return 1
+ if(n.includes(' '+q))return 2
+ if(n.includes(q))return 3
+ let j=0
+ for(const c of n)if(c===q[j]&&++j===q.length)return 4
+ return Infinity
+}
+function searchResults(q){
+ const results=[]
+ const privatePrefix=canSpace&&q.length>=4&&'private'.startsWith(q)
+ // Suggest only the drawer action. Never query or enumerate the private profile here.
+ if(privatePrefix)results.push([1,'space:open','Private Space','Unlock / Open ↗'])
+ else if(canSpace&&!spacePrefs.stealth){
+  for(const [name,action] of privateActions){
+   if(name.startsWith(q))results.push([1,'space:'+action,name,'Private Space'])
+  }
+ }
+ for(const name of Object.keys(cmds)){
+  if(name.startsWith(q))results.push([name===q?0:1,'run:'+name,name,commandLabel(name)])
+ }
+ if(q){
+  const matches=[]
+  for(const [id,name] of apps){
+   const rank=appRank(name,q)
+   if(Number.isFinite(rank))matches.push([rank,'open:'+id,name,'app'])
+  }
+  matches.sort((a,b)=>a[0]-b[0])
+  results.push(...matches.slice(0,8))
+ }
+ // Stable ties keep command suggestions ahead of same-rank app names.
+ results.sort((a,b)=>a[0]-b[0])
+ return {privatePrefix,html:results.map(([,action,name,label])=>row(action,name,label)).join('')}
+}
 function answers(){
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
  const privateMatch=privacyAnswer(q)
@@ -204,20 +241,9 @@ function answers(){
  if(res!==undefined)html+='<h2>= '+esc(res)+'</h2>'
  const special=original.match(/^(call|sms|search|alias|unalias) +(.+)/i)
  if(special)html+=row('special',special[1]+' '+special[2],'↗')
- if(q){
-  const matches=apps.map(([id,name])=>{
-   const n=name.toLowerCase()
-   let j=0
-   for(let c of n)if(c===q[j])j++
-   return [id,name,n===q?0:n.startsWith(q)?1:n.includes(q)?2:j===q.length?3:4]
-  }).filter(x=>x[2]<4).sort((a,b)=>a[2]-b[2]).slice(0,8)
-  if(canSpace&&!spacePrefs.stealth&&'unlock'.startsWith(q))html+=row('space:open','unlock','Private Space')
-  if(Object.prototype.hasOwnProperty.call(cmds,q))html+=row('run:'+q,q,commandLabel(q))
-  html+=matches.map(([id,name])=>row('open:'+id,name,'app')).join('')
- }
- if(canSpace&&!spacePrefs.stealth)for(const [name,action] of privateActions)if(name.startsWith(q)&&!(q&&name==='unlock'))html+=row('space:'+action,name,'Private Space')
- html+=Object.keys(cmds).filter(c=>c.startsWith(q)&&c!==q).map(c=>row('run:'+c,c,commandLabel(c))).join('')
- if(q&&!special&&res===undefined)html+=row('web','Search the web','↗')
+ const results=searchResults(q)
+ html+=results.html
+ if(q&&!special&&res===undefined&&!results.privatePrefix)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
 }
 function specialCommand(web){
@@ -452,7 +478,7 @@ function act(action){
  case 'command':return command()
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
- case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
+ case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type priv and choose Private Space, or type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
  case 'run':goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()

@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.11](https://github.com/b14nks/KRNL/releases/download/v1.11/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.11.1](https://github.com/b14nks/KRNL/releases/download/v1.11.1/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -76,9 +76,9 @@ Use `volume up` and `volume down` for media volume. Open Android controls with `
 
 Requires Android 15 or newer with Private Space configured and KRNL selected as the default Home app. On GrapheneOS, set up Private Space in the device security settings first. On Android 8–14 the rest of the launcher remains usable.
 
-Type **unlock** in the Home command bar and press Enter. Complete Android’s authentication prompt if asked. KRNL opens the dedicated drawer, where you can search and tap an app. If you prefer a visible shortcut, turn off **Settings → Private Space → Stealth Mode**, then choose **Private Space** at the top of All apps.
+Type **priv** in the Home command bar and choose **Private Space**, or type **unlock** and press Enter. Complete Android’s authentication prompt if asked. KRNL opens the dedicated drawer, where you can search and tap an app. If you prefer a visible shortcut, turn off **Settings → Private Space → Stealth Mode**, then choose **Private Space** at the top of All apps.
 
-**Settings → Private Space** controls visibility, gestures and automatic locking. Stealth Mode starts on. It hides the All apps entry and command suggestions. The settings page remains available whether or not you have created a private profile. Hiding the entry does not lock the profile.
+**Settings → Private Space** controls visibility, gestures and automatic locking. Stealth Mode starts on. It hides the All apps entry and private suggestions until you type at least **priv**. This shortcut opens the authentication flow. It never lists apps in command results. The settings page remains available whether or not you have created a private profile. Hiding the entry does not lock the profile.
 
 | Action | Command or gesture |
 | --- | --- |
@@ -150,4 +150,4 @@ Install KRNL.apk over the previous build. Press Home to return to the widget pag
 - The previews use example data. Device readings refresh while the homepage is visible.
 
 ## Terminal in 1.2
-Home defaults to a text layout inspired by [Maetryx TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl). Switch under Settings → Appearance → Home layout. The command bar is available in both layouts. Enter help for examples. Commands include app search, arithmetic, conversions, web search, and phone numbers for the dialer or SMS composer. They do not execute shell commands. Use alias w weather to save a shortcut and unalias w to remove it.
+Home defaults to a text layout inspired by [Maetryx TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl). Switch under Settings → Appearance → Home layout. The command bar is available in both layouts. Exact names rank first, followed by prefixes, word starts, substrings and loose app matches. Commands win ties. Enter help for examples. Commands include app search, arithmetic, conversions, web search, and phone numbers for the dialer or SMS composer. They do not execute shell commands. Use alias w weather to save a shortcut and unalias w to remove it.
