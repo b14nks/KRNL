@@ -26,7 +26,10 @@ public class Home extends Activity {
  NowPlaying playing;
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
- final Map<String,ComponentName> apps=new ConcurrentHashMap<>();
+ // Only the main thread publishes and consumes a complete launcher snapshot.
+ private Map<String,ComponentName> apps=Collections.emptyMap();
+ private int appVersion;
+ private boolean pageReady;
  void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
  protected void onCreate(Bundle state){
   super.onCreate(state);
@@ -56,7 +59,7 @@ public class Home extends Activity {
   s.setBlockNetworkLoads(true);
   view.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
-   public void onPageFinished(WebView v,String url){refresh();zero.report();playing.changed();}
+   public void onPageFinished(WebView v,String url){pageReady=true;refresh();zero.report();playing.changed();}
   });
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
@@ -75,24 +78,32 @@ public class Home extends Activity {
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
  public void onBackPressed(){js("window.goBack?.()");}
  void refresh(){
+  if(!pageReady)return;
+  int version=++appVersion;
   pool.execute(()->{
    PackageManager pm=getPackageManager();
+   Map<String,ComponentName> snapshot=new HashMap<>();
    JSONArray list=new JSONArray();
    for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
     if(getPackageName().equals(r.activityInfo.packageName))continue;
     ComponentName c=new ComponentName(r.activityInfo.packageName,r.activityInfo.name);
     String id=c.flattenToString();
-    apps.put(id,c);
-    list.put(new JSONArray().put(id).put(r.loadLabel(pm).toString()));
+    CharSequence label=r.loadLabel(pm);
+    snapshot.put(id,c);
+    list.put(new JSONArray().put(id).put(label==null?c.getPackageName():label.toString()));
    }
-   js("window.receiveApps?.("+list+")");
-   agenda();
+   runOnUiThread(()->{
+    if(isDestroyed()||version!=appVersion)return;
+    apps=snapshot;
+    js("window.receiveApps?.("+list+")");
+   });
   });
+  pool.execute(this::agenda);
  }
  private final java.util.concurrent.atomic.AtomicInteger calendarVersion=new java.util.concurrent.atomic.AtomicInteger();
  private void sendAgenda(int version,JSONArray events,JSONArray sources,String chosen,String issue){
   runOnUiThread(()->{
-   if(version!=calendarVersion.get()||isDestroyed())return;
+   if(version!=calendarVersion.get()||isDestroyed()||proton.enabled())return;
    if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){js("window.receiveAgenda?.(null)");return;}
    js("window.receiveAgenda?.("+events+","+sources+","+JSONObject.quote(chosen)+","+JSONObject.quote(issue)+")");
   });
@@ -104,7 +115,7 @@ public class Home extends Activity {
   String chosen=getSharedPreferences("agenda",MODE_PRIVATE).getString("source","all");
   JSONArray sources=new JSONArray(),events=new JSONArray();
   Set<String> allowed=new HashSet<>();
-  long now=System.currentTimeMillis();
+  AgendaWindow window=new AgendaWindow(System.currentTimeMillis(),java.time.ZoneId.systemDefault());
   try{
    try(Cursor c=getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
     new String[]{CalendarContract.Calendars._ID,CalendarContract.Calendars.CALENDAR_DISPLAY_NAME},
@@ -121,13 +132,13 @@ public class Home extends Activity {
     return;
    }
    Uri.Builder uri=CalendarContract.Instances.CONTENT_URI.buildUpon();
-   ContentUris.appendId(uri,now);ContentUris.appendId(uri,now+604800000L);
+   ContentUris.appendId(uri,window.queryStart());ContentUris.appendId(uri,window.queryEnd());
    boolean all=chosen.equals("all");
    try(Cursor c=getContentResolver().query(uri.build(),new String[]{"title","begin","allDay","end","calendar_id"},
     "visible=1"+(all?"":" AND calendar_id=?"),all?null:new String[]{chosen},"begin ASC")){
     if(c==null)throw new IllegalStateException();
     while(c.moveToNext()&&events.length()<20){
-     if(c.getLong(3)>now&&allowed.contains(c.getString(4)))
+     if(allowed.contains(c.getString(4))&&window.includes(c.getLong(1),c.getLong(3),c.getInt(2)!=0))
       events.put(new JSONArray().put(c.getString(0)).put(c.getLong(1)).put(c.getInt(2)));
     }
    }
@@ -135,7 +146,8 @@ public class Home extends Activity {
   }catch(RuntimeException e){sendAgenda(version,new JSONArray(),sources,chosen,"Calendar unavailable");}
  }
 
- public void onRequestPermissionsResult(int code,String[] p,int[] result){
+ @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+  if(code!=1){super.onRequestPermissionsResult(code,p,result);return;}
   if(result.length>0&&result[0]==0)pool.execute(this::agenda);
   else js("window.notice?.('Calendar access declined')");
  }
@@ -145,7 +157,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.10.1 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.11 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -294,7 +306,10 @@ public class Home extends Activity {
       case "system":i=new Intent(Settings.ACTION_SETTINGS);break;
       case "alarm":i=new Intent(AlarmClock.ACTION_SHOW_ALARMS);break;
       case "calendar":i=new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()));break;
-      default:if(!apps.containsKey(id))return;i=Intent.makeMainActivity(apps.get(id));
+      default:
+       ComponentName target=apps.get(id);
+       if(target==null)return;
+       i=Intent.makeMainActivity(target);
      }
      startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
     }catch(Exception e){js("notice('Unable to open on this device')");}
@@ -304,11 +319,12 @@ public class Home extends Activity {
    pool.execute(()->{
     Object data;
     try{
-     if(kind.equals("weather")){
-     data=weather.load(source,Home.this::read);
-     }else if(kind.equals("rss"))data=headlines(read(source));
-     else if(kind.equals("custom"))data=new JSONObject(read(source));
-     else return;
+     switch(kind){
+      case "weather":data=weather.load(source,Home.this::read);break;
+      case "rss":data=headlines(read(source));break;
+      case "custom":data=new JSONObject(read(source));break;
+      default:return;
+     }
     }catch(Exception e){data=null;}
     js("receiveData("+JSONObject.quote(kind)+","+JSONObject.quote(source)+","+data+")");
    });

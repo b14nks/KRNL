@@ -1,0 +1,67 @@
+'use strict'
+const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
+const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
+const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
+const defaultWidgets=['media','weather','calendar','agenda','power','system']
+const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
+const known=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
+
+function readRecord(key){
+ try{
+  const value=JSON.parse(localStorage.getItem(key))
+  if(isRecord(value))return value
+ }catch{} // Preferences and replaceable feed data must fail independently.
+ return {}
+}
+function loadPreferences(){
+ const saved=readRecord('krnl')
+ const defaults={
+  pages:[{name:'Today',tiles:['month','agenda']},{name:'Desk',tiles:['note','focus']}],
+  fav:[],widgets:[...defaultWidgets],aliases:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
+ }
+ const prefs={...defaults,...saved}
+ if(!themes.includes(prefs.theme))prefs.theme=defaults.theme
+ if(!known(prefs.scene,scenes)||prefs.scene==='NONE')prefs.scene='MOUNTAINS'
+ if(!isRecord(prefs.space))delete prefs.space
+ for(const key of ['fav','widgets','aliases','pages']){
+  if(!Array.isArray(prefs[key]))prefs[key]=defaults[key]
+ }
+ prefs.fav=prefs.fav.filter(id=>typeof id==='string').slice(0,4)
+ prefs.aliases=prefs.aliases.filter(pair=>Array.isArray(pair)&&typeof pair[0]==='string'&&typeof pair[1]==='string'&&pair[1]!=='tasks')
+ prefs.pages=prefs.pages.filter(page=>isRecord(page)&&Array.isArray(page.tiles))
+ if(!prefs.pages.length)prefs.pages=defaults.pages
+ try{new Intl.DateTimeFormat('en',{timeZone:prefs.zone})}catch{prefs.zone=defaults.zone}
+ upgradeLayout(prefs)
+ return prefs
+}
+function save(){
+ try{
+  localStorage.setItem('krnl',JSON.stringify(state))
+ }catch{
+  // A large cached feed should never prevent saving a layout or note.
+  try{
+   localStorage.removeItem('cache')
+   localStorage.setItem('krnl',JSON.stringify(state))
+  }catch{notice('Changes are temporary. Check device storage.')}
+ }
+ render()
+}
+const state=loadPreferences()
+
+// Upgrade the old two-page layout while retaining unrelated pages and stored task text.
+function upgradeLayout(layout){
+ layout.widgets=[...new Set(layout.widgets.filter(k=>known(k,widgets)))]
+ if(layout.widgets.includes('calendar')&&layout.widgets.includes('agenda')){
+  layout.widgets=layout.widgets.filter(k=>k!=='agenda')
+  layout.widgets.splice(layout.widgets.indexOf('calendar')+1,0,'agenda')
+ }
+ const today=layout.pages.find(p=>p.tiles.join(',')==='month,tasks')
+ const overview=layout.pages.find(p=>p.tiles.join(',')==='agenda,progress')
+ if(today&&overview){
+  today.tiles=['month','agenda']
+  layout.pages.splice(layout.pages.indexOf(overview),1)
+ }
+ for(const page of layout.pages)page.tiles=page.tiles.filter(k=>known(k,panels)).slice(0,4)
+ layout.pages=layout.pages.filter(p=>p.tiles.length)
+ if(!layout.pages.length)layout.pages.push({name:'Today',tiles:['month','agenda']})
+}

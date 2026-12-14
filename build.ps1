@@ -1,3 +1,4 @@
+param([switch]$VerifyOnly)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $env:JAVA_HOME=(Get-Item .tools/jdk*/bin/java.exe).Directory.Parent.FullName
@@ -10,14 +11,22 @@ function Invoke-CheckedTool {
 }
 $out="build/"+[guid]::NewGuid().ToString()
 New-Item -ItemType Directory "$out/classes" | Out-Null
-Invoke-CheckedTool node --check assets/home.js
-Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" src/Home.java src/SurfaceColors.java src/Weather.java src/ProtonFeed.java src/ProtonLink.java src/MediaPolicy.java src/MediaNotices.java src/NowPlaying.java src/Torch.java src/ZeroHourHost.java src/ZeroTarget.java src/SpacePolicy.java src/PrivateSpace.java
+foreach($script in (Get-ChildItem assets/*.js)){
+  Invoke-CheckedTool node --check $script.FullName
+}
+$sources=(Get-ChildItem -File src/*.java).FullName
+Invoke-CheckedTool javac -encoding UTF-8 --release 8 -classpath $platform -d "$out/classes" @sources
 Invoke-CheckedTool jar cf "$out/code.jar" -C "$out/classes" .
 Invoke-CheckedTool d8.bat --min-api 26 --lib $platform --output $out "$out/code.jar"
 Invoke-CheckedTool aapt package -f -M AndroidManifest.xml -A assets -S res -I $platform -F "$out/base.apk"
 Push-Location $out
 try {Invoke-CheckedTool aapt add base.apk classes.dex} finally {Pop-Location}
 Invoke-CheckedTool zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
+if ($VerifyOnly) {
+ Invoke-CheckedTool zipalign -c 4 "$out/aligned.apk"
+ Write-Host "Verified unsigned build in $out"
+ return
+}
 if (!(Test-Path .tools/krnl.jks)) {
  throw "Missing signing key. Refusing to create a replacement."
 }

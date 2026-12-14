@@ -18,7 +18,7 @@ public class WidgetColorsTest {
    assert line.contains("--radius:"+c.radius+"px;"):m.group(1);
    checked++;
   }
-  assert checked==17:checked;
-  System.out.println("All 17 native widget palettes match launcher background, foreground, accents and corners");
+  assert checked==19:checked;
+  System.out.println("All 19 native widget palettes match launcher background, foreground, accents and corners");
  }
 }

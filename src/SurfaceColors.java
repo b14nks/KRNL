@@ -25,6 +25,8 @@ final class SurfaceColors {
    case "Bonsai":return new SurfaceColors(0xffecf0dd,0xff1a392d,0xff336147,0xff284d40,9,true);
    case "Vapor":return new SurfaceColors(0xff190c32,0xfffff1ff,0xffff61ca,0xff57f4ff,7,false);
    case "Oxide":return new SurfaceColors(0xff241913,0xfff4dec0,0xffef905d,0xffe5c498,2,false);
+   case "EVA-UI Modern":return new SurfaceColors(0xff09090b,0xfffafafa,0xffd5b465,0xff8f9bdc,0,false);
+   case "EVA-UI Mono":return new SurfaceColors(0xff0a0a0a,0xffffffff,0xffe9e9e9,0xffb4b4b4,0,false);
    case "Gameboy":return new SurfaceColors(0xff9bbc0f,0xff0f380f,0xff0f380f,0xff306230,0,true);
   }
  }

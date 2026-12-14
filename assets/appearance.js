@@ -1,6 +1,6 @@
 'use strict'
 // Adapted from b14nks/Zero-Hour 2.3, Landscape.Artist and ThemedDigits.
-const themes=["Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy"]
+const themes=["Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono"]
 const scenes={"NONE":"None","MOUNTAINS":"Mountain sunset","CITY":"City skyline","FOREST":"Pine forest","WAVES":"Ocean waves","DUNES":"Desert dunes","TORII":"Japanese torii gate","LUNAR":"Lunar surface","SYNTH":"Synthwave grid","CASTLE":"Pixel-art castle"}
 function banner(scene){
  return scene==='NONE'?'':'<canvas class="landscape" width="240" height="60" aria-hidden="true" data-scene="'+scene+'"></canvas>'

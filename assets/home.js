@@ -1,12 +1,6 @@
 'use strict'
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('aside')
-const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
-const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
-const state=JSON.parse(localStorage.krnl||'null')||{
- pages:[{name:'Today',tiles:['month','agenda']},{name:'Desk',tiles:['note','focus']}],
- fav:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
-}
-let apps=[],agenda=null,index=-1,screen='',last=Date.now(),wake=false,paused=false,toast,cache=JSON.parse(localStorage.cache||'{}')
+let apps=[],index=-1,screen='',last=Date.now(),wake=false,paused=false,toast,lastPage=-1
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
 const btn=(a,t,c='')=>'<button class="'+c+'" data-action="'+esc(a)+'">'+t+'</button>'
 const row=(a,t,r='›')=>btn(a,'<span>'+esc(t)+'</span><b>'+esc(r)+'</b>','row')
@@ -17,143 +11,8 @@ const pad=n=>String(n).padStart(2,'0')
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
-const save=()=>{localStorage.krnl=JSON.stringify(state);render()}
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
 function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));render();if(screen==='apps')filterApps()}
-let calendars=[],calendarSource='all',agendaIssue=''
-const proton={active:!!phone.protonEnabled?.(),rows:[],job:0,worker:null,timer:0,attempt:0,last:0,error:'',replace:false}
-function protonLabel(){
- if(proton.job)return 'Checking…'
- if(proton.error)return 'Check link'
- return proton.active?'Connected':'Set up'
-}
-function protonDisplay(){
- if(!proton.active)return
- calendarSource='proton';calendars=[]
- const now=Date.now()
- agenda=proton.rows.filter(r=>r[3]>now).slice(0,20)
- agendaIssue=proton.last?'':proton.error?'Check Proton link':'Loading Proton…'
-}
-function protonChanged(){
- protonDisplay()
- render()
- if(screen==='feeds'){
-  if(!modal.open)sources()
-  else if($('#protonDialog')&&!$('#protonLink'))protonDialog()
- }
- if(screen==='protonEvents')protonEvents()
-}
-function protonDialog(replace=false){
- const editing=!proton.job&&(!proton.active||replace)
- let html='<h2 id="dialogTitle">Proton Calendar</h2><div id="protonDialog">'
- if(proton.error)html+='<p role="alert" class="explain">'+esc(proton.error)+'</p>'
- if(proton.job)html+='<p class="explain">Checking the calendar…</p>'+row('protonCancel','Cancel refresh','×')
- else if(editing){
-  html+='<p class="explain">Paste the ICS link from Proton Calendar → Settings → Calendars → Share with anyone. Use Full view to show event names.</p>'+
-   '<label>Private ICS link<input type="password" id="protonLink" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="8192" placeholder="https://calendar.proton.me/…"></label>'+
-   '<p class="explain">Anyone with the link can read the shared details. KRNL encrypts the link on this device. Connecting replaces the Android calendar view in Agenda.</p>'+
-   '<div class="dialogButtons">'+btn('protonConnect',replace?'Check and replace':'Connect calendar','primary')+'</div>'
- }else{
-  html+='<p class="explain">Read-only · Next seven days<br>'+ (proton.last?'Last synced '+esc(new Date(proton.last).toLocaleString()):'Waiting for first sync')+'</p>'+
-   row('protonRefresh','Refresh now','↻')+row('protonReplace','Replace link')+row('protonConfirm','Disconnect')
- }
- modal.innerHTML=html+'</div>'+btn('dismiss',editing?'Cancel':'Done','cancel')
- if(!modal.open)modal.showModal()
-}
-function protonEvents(){
- show('protonEvents','Proton Calendar','<p class="explain">'+esc(proton.error||'Next seven days')+'</p><article>'+tile('agenda',new Date)+'</article>'+row('protonSettings','Manage subscription'))
-}
-function stopProton(){
- clearTimeout(proton.timer)
- proton.worker?.terminate();proton.worker=null
- if(proton.job)phone.protonFinish?.(proton.job,false)
- proton.job=0
-}
-function syncProton(link=''){
- if(proton.job||(!link&&!proton.active))return
- proton.replace=!!link;proton.error='';proton.attempt=Date.now()
- if(!phone.protonFetch)return notice('Open KRNL on Android')
- proton.job=phone.protonFetch(link)
- const id=proton.job
- proton.timer=setTimeout(()=>protonResult(id,'network'),35000)
- protonChanged()
-}
-function protonResult(id,status){
- if(!id||id!==proton.job)return
- if(status==='ready'){
-  try{
-   const worker=proton.worker=agendaWorker()
-   worker.onerror=e=>{e.preventDefault();protonResult(id,'format')}
-   worker.onmessage=e=>{
-    if(id!==proton.job)return
-    if(!Array.isArray(e.data))return protonResult(id,'format')
-    if(!phone.protonFinish(id,true))return protonResult(id,'key')
-    proton.job=0;stopProton()
-    proton.rows=e.data;proton.active=true;proton.last=Date.now()
-    protonChanged();notice('Proton Calendar updated')
-   }
-   clearTimeout(proton.timer)
-   proton.timer=setTimeout(()=>protonResult(id,'format'),8000)
-   worker.postMessage({text:phone.protonBody(id),now:Date.now()})
-   return
-  }catch{status='format'}
- }
- stopProton()
- if(!proton.replace&&['expired','key'].includes(status)){proton.last=0;proton.rows=[]}
- const messages={invalid:'Use the HTTPS or webcal ICS sharing link from Proton Calendar.',key:'Link unavailable. Reconnect this calendar.',format:'Could not read this calendar. Check the ICS link.',expired:'Proton rejected this link. Replace it or disconnect.',size:'Calendar exceeds the 5 MB limit.',network:'Could not reach Proton. Try again later.'}
- proton.error=messages[status]||messages.network
- if(proton.active&&proton.replace)proton.error+=' Your previous subscription is unchanged.'
- else if(proton.last)proton.error+=' Showing the last successful sync.'
- protonChanged();notice('Proton sync failed')
-}
-function checkProton(){
- if(!proton.active||document.hidden||sleeping())return
- protonDisplay()
- if(Date.now()-proton.attempt>=1800000)syncProton()
-}
-
-function calendarName(){
- if(proton.active)return 'Proton selected'
- if(agenda===null)return 'Allow access'
- if(calendarSource==='all')return 'All visible'
- return calendars.find(c=>c[0]===calendarSource)?.[1]||'Unavailable'
-}
-function receiveAgenda(a,list=[],selected='all',issue=''){
- if(proton.active)return
- agenda=a;calendars=list;calendarSource=selected;agendaIssue=issue
- render()
- if(screen==='feeds'){
-  if(a===null&&modal.querySelector('.calendarList')){modal.close();modal.replaceChildren()}
-  if(!modal.open)sources()
-  else if(modal.querySelector('.calendarList'))editSource('calendar')
- }
-}
-const feeds=['weather','rss','custom']
-let pending={}
-let weatherError='',retryWeather=0
-function update(force=false){
- if(sleeping())return
- for(const k of feeds){
-  if(k==='weather'&&!force&&Date.now()<retryWeather)continue
-  if(state[k]&&!pending[k]&&(force||!cache[k]||Date.now()-cache[k].time>1800000)){
-   pending[k]=true;phone.fetch(k,state[k])
-  }
- }
-}
-function receiveData(k,source,data){
- pending[k]=false
- if(state[k]!==source){update();return}
- if(k==='weather'){
-  weatherError=data?.error||(!data?'Weather request failed. Check network.':'')
-  retryWeather=weatherError?Date.now()+300000:0
-  if(weatherError)data=null
- }
- if(data)cache[k]={time:Date.now(),data}
- else{if(cache[k])cache[k].failed=true;notice(k==='weather'?weatherError:panels[k]+' unavailable')}
- try{localStorage.cache=JSON.stringify(cache)}catch{notice('Feed too large to cache')}
- render()
- if(k==='weather'&&screen==='feeds'&&!modal.open)sources()
-}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -173,66 +32,14 @@ function tile(k,d){
  case 'month':{let y=d.getFullYear(),m=d.getMonth();return '<div class="month">'+[...'SMTWTFS',...Array(new Date(y,m,1).getDay()).fill(''),...Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>i+1)].map(n=>'<i class="'+(n===d.getDate()?'today':'')+'">'+n+'</i>').join('')+'</div>'}
  case 'battery':{let p=phone.battery();return big(p+'%')+'<div class="meter"><div style="width:'+p+'%"></div></div>'}
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
- case 'custom':return big(v.title||'')+sub(v.message??v.value??JSON.stringify(v).slice(0,400))+stamp
+ case 'custom':return big(feedText(v.title??'',180))+sub(feedText(v.message??v.value??v,400))+stamp
  case 'weather':{const day=forecastDay(d,v);let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
  return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub((w===0?'Clear':w<4?'Cloudy':w<50?'Fog':w<70?'Rain':w<80?'Snow':w<85?'Showers':w<90?'Snow':'Storm')+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
  }
 }
-if(!Object.prototype.hasOwnProperty.call(scenes,state.scene)||state.scene==='NONE')state.scene='MOUNTAINS'
-function forecastDay(d,data){
- const times=data?.daily?.time
- if(!Array.isArray(times))return 0
- let i=0
- while(i+1<times.length&&times[i+1]<=d.getTime()/1000)i++
- return i
-}
-function skyAt(d,data){
- const now=Math.floor(d.getTime()/60000)*60
- const day=data?.daily,i=forecastDay(d,data)
- const start=day?.time?.[i],rise=day?.sunrise?.[i],set=day?.sunset?.[i]
- const arc=(night,a,b)=>({night,phase:Math.max(0,Math.min(1,(now-a)/(b-a)))})
- if(Number.isFinite(start)&&now>=start&&now<start+90000&&Number.isFinite(rise)&&Number.isFinite(set)){
-  if(rise===set&&(data.current?.is_day===0||data.current?.is_day===1)){
-   return arc(data.current.is_day===0,start,start+86400)
-  }
-  if(rise<set){
-   if(now<rise){
-    const prev=day.sunset[i-1]
-    return arc(true,Number.isFinite(prev)&&prev<rise?prev:set-86400,rise)
-   }
-   if(now<set)return arc(false,rise,set)
-   const next=day.sunrise[i+1]
-   return arc(true,set,Number.isFinite(next)&&next>set?next:rise+86400)
-  }
- }
- // Offline without a forecast, use a 6 AM to 6 PM local day.
- const minutes=d.getHours()*60+d.getMinutes()
- return {night:minutes<360||minutes>=1080,phase:((minutes+360)%720)/720}
-}
-const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
-state.widgets??=['media','weather','calendar','agenda','power','system']
-// Upgrade the old two-page layout while retaining unrelated pages and stored task text.
-function upgradeLayout(layout){
- const keep=k=>k!=='tasks'&&k!=='progress'
- layout.widgets=layout.widgets.filter(keep)
- if(layout.widgets.includes('calendar')&&layout.widgets.includes('agenda')){
-  layout.widgets=layout.widgets.filter(k=>k!=='agenda')
-  layout.widgets.splice(layout.widgets.indexOf('calendar')+1,0,'agenda')
- }
- const today=layout.pages.find(p=>p.tiles.join(',')==='month,tasks')
- const overview=layout.pages.find(p=>p.tiles.join(',')==='agenda,progress')
- if(today&&overview){
-  today.tiles=['month','agenda']
-  layout.pages.splice(layout.pages.indexOf(overview),1)
- }
- for(const page of layout.pages)page.tiles=page.tiles.filter(keep)
- layout.pages=layout.pages.filter(p=>p.tiles.length)
- if(!layout.pages.length)layout.pages.push({name:'Today',tiles:['month','agenda']})
-}
-upgradeLayout(state)
 let statusData={}
 function readStatus(){
- statusData=JSON.parse(phone.status?.()||'{}')
+ try{statusData=JSON.parse(phone.status?.()||'{}')||{}}catch{statusData={}}
 }
 function homePage(){index=-1;goHome();main.scrollTop=0}
 const zero={clock:false,alarm:false,hasClock:false,hasAlarm:false}
@@ -267,75 +74,6 @@ function systemInfo(){
  row('system','Uptime',s.uptime==null?'—':Math.floor(s.uptime/60)+'h '+s.uptime%60+'m')+
  row('system','Refresh','↻'))
 }
-let playback={mode:'off'},lastPage=-1
-const isEva=()=>state.theme==='EVA-UI'
-function pulse(el){
- if(el&&isEva()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('stateFlash')
-}
-function receiveMedia(value){
- const old=playback
- playback=document.hidden?{mode:'off'}:value
- const changed=old.mode==='session'&&playback.mode==='session'&&old.state!==playback.state
- const player=main.querySelector('.player')
- if(player)player.outerHTML=transport()
- if(screen==='media'){
-  const position=sheet.scrollTop
-  mediaPanel(false)
-  sheet.scrollTop=position
- }
- if(changed)pulse(document.querySelector((screen==='media'?'aside':'main')+' .statePlate'))
-}
-function transport(full=false){
- const m=playback,live=m.mode==='session',playing=m.state==='Playing'
- const label=live?m.state:'Media'
- const fallback={off:'Set up Now Playing',waiting:'Waiting for access',idle:'Nothing playing',unsupported:'Music apps'}
- const icon=(key,title,path)=>'<button '+(m[key]?'':'disabled ')+'aria-label="'+title+'" data-action="media:'+key+'"><svg viewBox="0 0 24 24"><path fill="currentColor" d="'+path+'"/></svg></button>'
- const info='<span class="trackCopy"><small class="statePlate">'+esc(label)+'</small><b>'+esc(live?m.title||m.player||'Title unavailable':fallback[m.mode])+'</b>'+(live?'<span class="artist">'+esc(m.artist||m.player)+'</span>':'')+'</span>'
- const controls=live?icon('previous','Previous track','M4 5h3v14H4zM19 5v14L8 12Z')+
- icon('toggle',playing?'Pause':'Play',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+
- icon('next','Next track','M17 5h3v14h-3zM5 5v14l11-7Z'):''
- if(full)return '<div class="player fullPlayer">'+controls+'</div>'
- return '<div class="player">'+btn('music','<span class="record">♫</span>'+info,'track')+(controls||btn('music','↗','openMedia'))+'</div>'
-}
-function receiveArt(id,revision,jpeg){
- if(screen!=='media'||document.hidden||playback.mode!=='session'||playback.id!==id||
-    !revision||playback.art!==revision||typeof jpeg!=='string'||jpeg.length>349528||
-    !jpeg.startsWith('/9j/')||!/^[A-Za-z0-9+/]+=*$/.test(jpeg))return
- const card=sheet.querySelector('.mediaDetails')
- if(!card||card.querySelector('img'))return
- const image=new Image()
- image.className='albumArt'
- image.alt=''
- image.dataset.key=id+':'+revision
- image.hidden=true
- image.onload=()=>{if(image.isConnected)image.hidden=false}
- image.onerror=()=>image.remove()
- image.src='data:image/jpeg;base64,'+jpeg
- card.prepend(image)
-}
-function mediaPanel(selected=true){
- readStatus()
- const m=playback,active=m.mode==='session'
- const cover=active&&Number.isInteger(m.art)&&m.art>0
- const previous=cover&&sheet.querySelector('.albumArt')
- const key=m.id+':'+m.art
- const time=ms=>Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)
- const progress=isEva()&&m.duration>0&&m.position>=0&&m.position<=m.duration?
- '<div class="timeRow">'+time(m.position)+'<div class="segments"><i style="width:'+(100*m.position/m.duration)+'%"></i></div>'+time(m.duration)+'</div>':''
- const empty={off:'Now Playing is off',unsupported:'Now Playing unavailable',waiting:'Waiting for a connection',idle:'Nothing playing'}
- const guide={off:'Enable notification access below to see tracks and playback controls.',unsupported:'Available in the owner profile on Android 10 or newer.',waiting:'Check notification access and return to KRNL.',idle:'Start playback in a supported app with a media notification.'}
- const detail=active?'<small class="statePlate">'+esc(m.state)+'</small><h2>'+esc(m.title||'Title unavailable')+'</h2><div>'+esc(m.artist||'Artist or show unavailable')+'</div><p>'+esc(m.player||'Player unavailable')+'</p>'+progress+transport(true):
- '<h2>'+empty[m.mode]+'</h2><div class="explain">'+guide[m.mode]+'</div>'
- show('media',isEva()?'02 / MEDIA':'Media','<div class="mediaDetails">'+detail+'</div>'+
- '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div>'+
- row('open:music','Open music app')+row('apps','Choose from all apps')+
- (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. KRNL uses only media session information from this profile, including embedded artwork. It does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
- if(cover){
-  if(previous&&previous.dataset.key===key)sheet.querySelector('.mediaDetails').prepend(previous)
-  else phone.mediaArt?.(m.id,m.art)
- }
- if(selected)pulse(sheet.querySelector('header'))
-}
 function dashboard(d){
  readStatus()
  const s=statusData
@@ -353,7 +91,7 @@ function dashboard(d){
   }
   if(k==='power'){
    const level=phone.battery()
-   return card(k,'open:power','Battery','<strong>'+(level<0?'—':level+'%')+'</strong>'+meter(Math.max(0,level))+'<small>'+(s.charge?'Charging':s.saver?'Power saver':'On battery')+'</small>')
+   return card(k,'open:power','Battery','<strong'+(level>=0&&level<=15&&!s.charge?' class="lowBattery"':'')+'>'+(level<0?'—':level+'%')+'</strong>'+meter(Math.max(0,level))+'<small>'+(s.charge?'Charging':s.saver?'Power saver':'On battery')+'</small>')
   }
   if(k==='system')return card(k,'system','System','<strong>'+esc(s.network||'Details')+'</strong><small>'+gb(s.space)+' free</small><small>RAM · '+pct(s.ram-s.free,s.ram)+'% used</small>')
   if(k==='weather'&&!cache.weather)return card(k,'feeds','Weather','<strong>'+(state.weather?esc(state.weather):'Set city')+'</strong><small>'+(state.weather?esc(weatherError||'Looking up weather…'):'Local forecast +')+'</small>')
@@ -363,8 +101,7 @@ function dashboard(d){
 }
 function refreshWidgets(){
  if(document.hidden||sleeping())return
- if(screen==='media')return
- else if(index===-1&&!screen)render()
+ if(index===-1&&!screen)render()
 }
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
@@ -380,7 +117,6 @@ function commandLabel(name){
  if(systemPanels.includes(name)||name==='brightness'||name==='wi-fi')return 'Android controls'
  return 'command'
 }
-state.aliases=(state.aliases||[]).filter(a=>a[1]!=='tasks')
 function calculate(q){
  if(!q||q.length>100)return
  const unit=q.match(/^(-?\d+(?:\.\d+)?)\s*(km|mi|kg|lb|c|f|cm|in)\s+(?:in|to)\s+(km|mi|kg|lb|c|f|cm|in)$/)
@@ -414,7 +150,8 @@ function calculate(q){
 }
 const canSpace=!!phone.supportsSpace?.()
 const spacePrefs=state.space??={stealth:true,swipe:true,hold:true,double:false,leave:false,timeout:0}
-const privateActions=new Map([['private','open'],['private apps','open'],['private status','status'],['lock','lock']])
+const privateActions=new Map([['unlock','open'],['private','open'],['private apps','open'],['private status','status'],['lock','lock']])
+const privateCommand=/^(?:unlock(?: private(?: space| apps)?)?|private (?:space )?unlock|private space)$/
 const lockTimes={0:'Off',30:'30 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes'}
 function sendSpaceConfig(){
  if(canSpace)phone.spaceConfig(spacePrefs.leave,spacePrefs.timeout,state.theme)
@@ -423,9 +160,9 @@ function privateSettings(){
  const toggle=(key,label)=>row('spaceToggle:'+key,label,spacePrefs[key]?'On ✓':'Off')
  show('privacy','Private Space',!canSpace?'<p class="explain">Private Space requires Android 15 or newer.</p>':
   '<p class="explain">Choose KRNL as your default Home app and set up Private Space in Android security settings. Android handles authentication.</p>'+
-  row('space:open','Open private apps','↗')+row('space:status','Check status')+row('space:lock','Lock now')+
+  row('space:open','Unlock and view private apps','↗')+row('space:status','Check status')+row('space:lock','Lock now')+
   '<p>Visibility</p>'+toggle('stealth','Stealth Mode')+
-  '<p class="explain">Stealth Mode hides the All apps entry and command suggestions. Type private, private apps, private status or lock. Private apps stay out of normal search and favorites.</p>'+
+  '<p class="explain">Stealth Mode hides the All apps entry and command suggestions. Type unlock to authenticate and browse private apps. Use private status to check or lock to close the profile. Private apps stay out of normal search and favorites.</p>'+
   '<p>Gestures</p>'+toggle('swipe','Two-finger swipe up')+toggle('hold','Hold command bar')+toggle('double','Double-tap clock to lock')+
   '<p class="explain">Swipe or hold to open. Double-tap the date instead when Zero Hour replaces the clock.</p>'+
   '<p>Automatic locking</p>'+toggle('leave','Lock when leaving KRNL')+
@@ -434,19 +171,21 @@ function privateSettings(){
   row('open:settings','Default Home app','↗')+row('open:system','Android settings','↗'))
 }
 function spaceAction(action){
- if(!canSpace)return notice('Requires Android 15 or newer')
  if(screen==='command'){
   $('#query').value=''
   $('#answers').replaceChildren()
  }
  goHome()
+ if(!canSpace)return notice('Private Space requires Android 15 or newer')
  phone.spaceAction(action)
 }
 function privacyAnswer(q){
- if(!canSpace)return ''
+ // Resolve private requests before aliases, public app matching or web search.
+ if(privateCommand.test(q))return row('space:open','Unlock Private Space','View apps ↗')
+ if(q==='lock private space')return row('space:lock','Lock Private Space')
  const result=privateActions.get(q)
  if(result)return row('space:'+result,q,'Private Space')
- if(/^private\s/.test(q))return row('space:open','Open private search','↗')
+ if(/^(private|unlock)\s/.test(q))return row('space:open','Open private search','↗')
  return ''
 }
 sendSpaceConfig()
@@ -472,10 +211,11 @@ function answers(){
    for(let c of n)if(c===q[j])j++
    return [id,name,n===q?0:n.startsWith(q)?1:n.includes(q)?2:j===q.length?3:4]
   }).filter(x=>x[2]<4).sort((a,b)=>a[2]-b[2]).slice(0,8)
+  if(canSpace&&!spacePrefs.stealth&&'unlock'.startsWith(q))html+=row('space:open','unlock','Private Space')
   if(Object.prototype.hasOwnProperty.call(cmds,q))html+=row('run:'+q,q,commandLabel(q))
   html+=matches.map(([id,name])=>row('open:'+id,name,'app')).join('')
  }
- if(canSpace&&!spacePrefs.stealth)for(const [name,action] of privateActions)if(name.startsWith(q))html+=row('space:'+action,name,'Private Space')
+ if(canSpace&&!spacePrefs.stealth)for(const [name,action] of privateActions)if(name.startsWith(q)&&!(q&&name==='unlock'))html+=row('space:'+action,name,'Private Space')
  html+=Object.keys(cmds).filter(c=>c.startsWith(q)&&c!==q).map(c=>row('run:'+c,c,commandLabel(c))).join('')
  if(q&&!special&&res===undefined)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
@@ -532,11 +272,10 @@ function applyLayout(){
   const raw=$('#layoutCode').value.trim()
   if(raw.length>32000)throw Error()
   const data=JSON.parse(raw)
-  const valid=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
   if(data.version!==1||!themes.includes(data.theme)||!Array.isArray(data.widgets)||
-    !data.widgets.every(k=>valid(k,widgets)||k==='tasks'||k==='progress')||new Set(data.widgets).size!==data.widgets.length||
+    !data.widgets.every(k=>known(k,widgets)||k==='tasks'||k==='progress')||new Set(data.widgets).size!==data.widgets.length||
     !Array.isArray(data.pages)||!data.pages.length||data.pages.length>100||
-    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>valid(k,panels)||k==='tasks'||k==='progress')))throw Error()
+    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>known(k,panels)||k==='tasks'||k==='progress')))throw Error()
   data.pages=data.pages.map(tiles=>({tiles}))
   upgradeLayout(data)
   data.pages.forEach(({tiles},n)=>{
@@ -616,20 +355,12 @@ function editSource(k){
  if(!modal.open)modal.showModal()
  $('#sourceInput')?.focus()
 }
-function commitSource(k,value){
- if(value&&k!=='weather'){
-  try{
-   const url=new URL(value)
-   if(url.protocol!=='https:'||url.username||url.password)throw Error()
-   value=url.href
-  }catch{return $('#invalid').textContent='Enter an HTTPS URL without a username or password.'}
- }
- if(value!==state[k]){
-  if(k==='weather'){weatherError='';retryWeather=0}
-  state[k]=value;delete cache[k]
-  localStorage.cache=JSON.stringify(cache)
-  save();update()
- }
+function commitSource(kind,input){
+ if(!feeds.includes(kind))return
+ let value
+ try{value=normalizeSource(kind,input)}
+ catch(error){$('#invalid').textContent=error.message;return}
+ if(value!==state[kind])changeSource(kind,value)
  modal.close();sources()
 }
 let look
@@ -721,7 +452,7 @@ function act(action){
  case 'command':return command()
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
- case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p><p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
+ case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
  case 'run':goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
@@ -739,12 +470,15 @@ function act(action){
   upgradeLayout(state)
   save();customize();sheet.scrollTop=y;return
  }
- case 'defaults':state.widgets=['media','weather','calendar','agenda','power','system'];save();return customize()
+ case 'defaults':state.widgets=[...defaultWidgets];save();return customize()
  case 'layoutTransfer':return layoutTransfer()
  case 'selectLayout':$('#layoutCode').focus();$('#layoutCode').select();return
  case 'applyLayout':return applyLayout()
  case 'settings':return settings()
- case 'apps':show('apps','All apps','<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>'+(canSpace&&!spacePrefs.stealth?row('space:open','Private Space','↗'):''));$('#search').oninput=filterApps;filterApps();return
+ case 'apps':
+  show('apps','All apps',(canSpace&&!spacePrefs.stealth?row('space:open','Private Space','Unlock / Open ↗'):'')+
+   '<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>')
+  $('#search').oninput=filterApps;filterApps();return
  case 'open':phone.open(k);if(screen==='apps'||screen==='command')goHome();return
  case 'pin':if(state.fav.includes(k))state.fav=state.fav.filter(x=>x!==k);else if(state.fav.length<4)state.fav.push(k);else return notice('Four favorites already pinned');save();return filterApps()
  case 'alarm':return clockTap()
@@ -765,7 +499,7 @@ function act(action){
  case 'feeds':return sources()
  case 'timing':return show('timing','Rotation',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+row('apply','Save schedule','✓')+row('clear','Disable sleep'))
  case 'clear':state.sleep=state.until='';break
- case 'retryWeather':retryWeather=0;if(!pending.weather){pending.weather=true;phone.fetch('weather',state.weather);notice('Retrying weather')}return
+ case 'retryWeather':fetchFeed('weather',true);notice('Retrying weather');return
  case 'refresh':syncProton();update(true);notice('Requested feed refresh');break
  case 'next':return move(1)
  case 'prev':return move(-1)

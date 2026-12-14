@@ -83,7 +83,7 @@ final class PrivateSpace {
   foreground=true;
   if(lockFailed){lockFailed=false;say("Lock not confirmed. Check Android settings.");}
   if(policy.resumed(now()))lock(false);
-  if(opening!=null)deadline=Math.min(deadline,now()+5000);
+  if(opening!=null)deadline=Math.min(deadline,now()+10000);
   check();
  }
  void pause(){foreground=false;clear();handler.removeCallbacks(tick);}
@@ -104,7 +104,12 @@ final class PrivateSpace {
     say(locking!=null?"Lock requested":users.isQuietModeEnabled(user)?"Private Space locked":
      ready(user)?"Private Space unlocked":"Private Space unavailable");return;
    }
-   if(!"open".equals(action)||dialog!=null||opening!=null)return;
+   if(!"open".equals(action)||dialog!=null)return;
+   if(opening!=null){
+    check();
+    if(opening!=null)say("Waiting for Android to unlock Private Space");
+    return;
+   }
    if(locking!=null){say("Wait for Private Space to lock");return;}
    if(ready(user)){show(user);return;}
    opening=user;deadline=now()+60000;
@@ -148,13 +153,25 @@ final class PrivateSpace {
    }
    if(shown!=null&&!ready(shown))clear();
    if(opening!=null){
-    if(now()>=deadline||!opening.equals(profile()))opening=null;
-    else if(ready(opening)){
-     UserHandle target=opening;opening=null;show(target);
+    UserHandle target=opening;
+    UserHandle current=profile();
+    boolean accessible=target.equals(current)&&ready(target);
+    switch(SpacePolicy.unlockStep(target,current,accessible,now(),deadline)){
+     case CANCEL: opening=null;break;
+     case EXPIRED:
+      opening=null;
+      say("Private Space did not unlock. Type unlock to try again.");
+      break;
+     case SHOW: opening=null;show(target);break;
+     case WAIT: break;
     }
    }
    if(policy.expired(now())&&opening==null)lock(false);
-  }catch(RuntimeException e){clear();opening=locking=null;input();}
+  }catch(RuntimeException e){
+   boolean requested=opening!=null||shown!=null;
+   clear();opening=locking=null;input();
+   if(requested)say("Cannot access Private Space. Check the default Home app and profile.");
+  }
   schedule();
  }
  private void clear(){
@@ -190,9 +207,9 @@ final class PrivateSpace {
  }
  private void launch(int i){
   try{
-   if(!ready(shown)){clear();return;}
+   if(i<0||i>=entries.size()){clear();return;}
    LauncherActivityInfo target=entries.get(i);
-   if(!shown.equals(target.getUser())){clear();return;}
+   if(!SpacePolicy.canLaunch(ready(shown),shown,target.getUser())){clear();return;}
    clear();
    policy.privateLaunch=true;
    launcher.startMainActivity(target.getComponentName(),target.getUser(),null,null);
@@ -245,7 +262,7 @@ final class PrivateSpace {
   panel.addView(query);
   list=new ListView(home);list.setSaveEnabled(false);
   panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-  TextView empty=text("No matching apps",fg);panel.addView(empty);list.setEmptyView(empty);
+  TextView empty=text(entries.isEmpty()?"No launchable apps in Private Space":"No matching apps",fg);panel.addView(empty);list.setEmptyView(empty);
   list.setOnItemClickListener((p,v,pos,id)->launch((Integer)p.getItemAtPosition(pos)));
   filter();
   if(dialog==null)return;

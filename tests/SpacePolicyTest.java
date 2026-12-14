@@ -12,6 +12,16 @@ public class SpacePolicyTest {
   assert !SpacePolicy.accessible(true,user,user,false,true,true);
   assert !SpacePolicy.accessible(true,user,user,false,false,false);
   assert !SpacePolicy.accessible(false,user,user,false,false,true);
+  assert SpacePolicy.unlockStep(user,user,false,10,20)==SpacePolicy.UnlockStep.WAIT;
+  assert SpacePolicy.unlockStep(user,user,true,19,20)==SpacePolicy.UnlockStep.SHOW;
+  assert SpacePolicy.unlockStep(user,user,true,20,20)==SpacePolicy.UnlockStep.EXPIRED;
+  assert SpacePolicy.unlockStep(user,"work",true,10,20)==SpacePolicy.UnlockStep.CANCEL;
+  assert SpacePolicy.unlockStep(user,null,false,10,20)==SpacePolicy.UnlockStep.CANCEL;
+  assert SpacePolicy.canLaunch(true,user,user);
+  assert !SpacePolicy.canLaunch(true,user,"work");
+  assert !SpacePolicy.canLaunch(true,user,"owner");
+  assert !SpacePolicy.canLaunch(false,user,user);
+  assert !SpacePolicy.canLaunch(true,null,null);
   SpacePolicy policy=new SpacePolicy();
   policy.configure(false,0,1);
   assert !policy.expired(Long.MAX_VALUE);

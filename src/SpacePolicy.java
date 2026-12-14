@@ -7,6 +7,17 @@ final class SpacePolicy {
                            boolean quiet,boolean unlocked){
   return foreground&&expected!=null&&expected.equals(current)&&!locking&&!quiet&&unlocked;
  }
+ enum UnlockStep { WAIT, SHOW, CANCEL, EXPIRED }
+ // A system unlock request can pause Home. Keep waiting for the same profile
+ // until Android confirms it is accessible or the request expires.
+ static UnlockStep unlockStep(Object requested,Object current,boolean accessible,long now,long deadline){
+  if(requested==null||!requested.equals(current))return UnlockStep.CANCEL;
+  if(now>=deadline)return UnlockStep.EXPIRED;
+  return accessible?UnlockStep.SHOW:UnlockStep.WAIT;
+ }
+ static boolean canLaunch(boolean accessible,Object drawer,Object target){
+  return accessible&&drawer!=null&&drawer.equals(target);
+ }
  boolean leave, privateLaunch, lockOnReturn;
  long timeout, lastInput;
  void configure(boolean leave,int seconds,long now){

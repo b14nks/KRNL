@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.10.1](https://github.com/b14nks/KRNL/releases/download/v1.10.1/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.11](https://github.com/b14nks/KRNL/releases/download/v1.11/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -18,7 +18,13 @@ Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, o
 
 ## Themes and landscapes
 
-Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 17 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. The hosted ZeroHour Clock and Next Alarm widgets follow the selected KRNL colors and corners. This styles the widget views inside KRNL only. ZeroHour supplies their live text, typography, alarm state and taps. The integration targets ZeroHour 2.3. Unknown widget layouts keep their own appearance.
+**EVA-UI Modern** uses zinc surfaces with amber values and blue details. **EVA-UI Mono** uses neutral grays and no glow. Both adapt the [EVA-UI theme reference](https://github.com/kernelzeroday/evangelion-ui/blob/8d019f794d772e7cb9b0f4c54e66a608b25b7b6e/components/evangelion/styles/evangelion-themes.css) using system fonts. Original EVA-UI remains available.
+
+| EVA-UI Modern | EVA-UI Mono |
+| --- | --- |
+| ![Modern](previews/EVA-Modern.png) | ![Mono](previews/EVA-Mono.png) |
+
+Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 19 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. The hosted ZeroHour Clock and Next Alarm widgets follow the selected KRNL colors and corners. This styles the widget views inside KRNL only. ZeroHour supplies their live text, typography, alarm state and taps. The integration targets ZeroHour 2.3. Unknown widget layouts keep their own appearance.
 
 | Vapor · Synthwave grid | Gameboy · Pixel-art castle | Bonsai · Pine forest |
 | --- | --- | --- |
@@ -70,11 +76,13 @@ Use `volume up` and `volume down` for media volume. Open Android controls with `
 
 Requires Android 15 or newer with Private Space configured and KRNL selected as the default Home app. On GrapheneOS, set up Private Space in the device security settings first. On Android 8–14 the rest of the launcher remains usable.
 
+Type **unlock** in the Home command bar and press Enter. Complete Android’s authentication prompt if asked. KRNL opens the dedicated drawer, where you can search and tap an app. If you prefer a visible shortcut, turn off **Settings → Private Space → Stealth Mode**, then choose **Private Space** at the top of All apps.
+
 **Settings → Private Space** controls visibility, gestures and automatic locking. Stealth Mode starts on. It hides the All apps entry and command suggestions. The settings page remains available whether or not you have created a private profile. Hiding the entry does not lock the profile.
 
 | Action | Command or gesture |
 | --- | --- |
-| Open the separate private drawer | Type `private` or `private apps`, swipe up with two fingers on Home, or hold the command bar |
+| Open the separate private drawer | Type `unlock`, `unlock private space`, `private` or `private apps`, swipe up with two fingers on Home, or hold the command bar |
 | Search and launch | Use the private drawer’s search box after Android unlocks the profile |
 | Check state | Type `private status` |
 | Lock | Type `lock` or tap Lock in the drawer. Optional double-tap on the clock, or the date with Zero Hour |
@@ -113,12 +121,16 @@ In Obtainium, choose Add App and paste https://github.com/b14nks/KRNL as the sou
 6. Under Appearance select a theme and landscape, tap Apply, and choose a clock format.
 
 ## Data
-Calendar is optional and reads visible events for the next seven days. Notes, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
+Calendar is optional and reads visible events for the next seven days. Notes, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Failed public feeds wait five minutes before automatic retries. Refresh feeds bypasses this delay. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
 
 ## Build and checks
 On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Supply your own Android debug keystore as .tools/krnl.jks for an independent build, then run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
 
-For UI checks install playwright-core using npm install --prefix .tools playwright-core and run node test.cjs and node tests/space.cjs with Chrome installed and a build folder present. These checks use simulated Android data. Native Android integration needs device testing.
+### Verification
+
+- Run `./build.ps1 -VerifyOnly` to syntax-check the launcher scripts, compile Java, assemble the Android package and check alignment. This leaves the signed APK untouched.
+- For the offline suite, install Chrome, use `npm install --prefix .tools playwright-core` and place [org.json 20240303](https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar) at `.tools/json.jar` for the JVM weather tests. Run `./test.ps1` with the JDK above. It discovers Java tests in `tests/*Test.java` and browser tests in `tests/*.cjs` and `test.cjs`.
+- Browser tests open the launcher entry point with simulated Android data. Native Android integration still needs device testing.
 
 ## Additional references
 - [TRMNL e-paper playlists and multi-panel layouts](https://help.trmnl.com/en/articles/17434699-playlists)
