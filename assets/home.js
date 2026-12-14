@@ -12,7 +12,7 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
-function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));render();if(screen==='apps')filterApps()}
+function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));pruneUsage();render();if(screen==='apps')filterApps()}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -224,11 +224,11 @@ function searchResults(q){
    const rank=appRank(name,q)
    if(Number.isFinite(rank))matches.push([rank,'open:'+id,name,'app'])
   }
-  matches.sort((a,b)=>a[0]-b[0])
+  matches.sort(compareSuggestions)
   results.push(...matches.slice(0,8))
  }
- // Stable ties keep command suggestions ahead of same-rank app names.
- results.sort((a,b)=>a[0]-b[0])
+ // Keep the default order for an empty query and for equal scores.
+ if(q)results.sort(compareSuggestions)
  return {privatePrefix,html:results.map(([,action,name,label])=>row(action,name,label)).join('')}
 }
 function answers(){
@@ -282,7 +282,7 @@ function show(s,title,html){
  sheet.scrollTop=0
 }
 function goHome(){if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer'].includes(screen))settings();else goHome()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -313,7 +313,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('learning','Search learning',learningEnabled()?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -479,7 +479,7 @@ function act(action){
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
  case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type priv and choose Private Space, or type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
- case 'run':goHome();return act(cmds[k])
+ case 'run':commandChosen(k);goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
  case 'media':
@@ -501,6 +501,16 @@ function act(action){
  case 'selectLayout':$('#layoutCode').focus();$('#layoutCode').select();return
  case 'applyLayout':return applyLayout()
  case 'settings':return settings()
+ case 'learning':return learningSettings()
+ case 'toggleLearning':state.learning=!learningEnabled();save();return learningSettings()
+ case 'confirmClearUsage':
+  modal.innerHTML='<h2 id="dialogTitle">Clear learned scores?</h2><p class="explain">Reset app and command rankings. Favorites and aliases stay unchanged.</p><div class="dialogButtons">'+btn('dismiss','Cancel')+btn('clearUsage','Clear','primary')+'</div>'
+  return modal.showModal()
+ case 'clearUsage':
+  modal.close()
+  usage.clear()
+  notice(storeUsage()?'Learned scores cleared':'Could not clear saved scores')
+  return learningSettings()
  case 'apps':
   show('apps','All apps',(canSpace&&!spacePrefs.stealth?row('space:open','Private Space','Unlock / Open ↗'):'')+
    '<input id="search" type="search" placeholder="Search apps"><p>Star up to four favorites</p><div id="list"></div>')
