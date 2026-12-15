@@ -18,9 +18,10 @@ function protonChanged(){
  protonDisplay()
  refreshEvents()
  render()
- if(screen==='feeds'){
-  if(!modal.open)sources()
-  else if($('#protonDialog')&&!$('#protonLink'))protonDialog()
+ if(screen==='feeds'&&!modal.open)sources()
+ if(screen==='connections'){
+  appConnections()
+  if(modal.open&&$('#protonDialog')&&!$('#protonLink'))protonDialog()
  }
  if(screen==='protonEvents')protonEvents()
 }

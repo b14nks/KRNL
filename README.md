@@ -42,9 +42,19 @@ The Today tab puts the monthly calendar above Agenda. On Home, Agenda follows Ca
 
 Open **Settings → Data sources → Calendar**, allow calendar access, then select one visible Android calendar or all visible calendars. The same choice applies to Home and playlist Agenda panels in every theme. KRNL reads the next seven days in this profile. Refresh from Android reloads the local store. If your selection is missing, re-enable it in Android or select another calendar.
 
+### ODMT mileage widget
+
+Install [ODMT 1.3 or newer](https://github.com/b14nks/ODMT/releases/latest) in the same Android profile as KRNL. In KRNL, open **Settings → App connections → ODMT**, enable the trip widget and accept the Android widget binding prompt if shown. The widget uses KRNL’s active palette without changing ODMT’s theme.
+
+Tap **Start trip** before driving. ODMT handles precise location and notification permissions. Wait for Tracking before departure. Tap **Stop trip** when parked, then **Review trip** to enter the route and purpose and save or discard the draft. The idle total covers the current month’s saved trips. Tap the mileage area to open ODMT. Removing the widget does not stop an active trip. Use ODMT or the trip notification to end it.
+
+<img src="previews/ODMT-EVA.png" width="700" alt="ODMT idle and tracking below Zero Hour in the EVA-UI theme">
+
+*Preview with simulated widgets and sample mileage.*
+
 ### Proton Calendar
 
-Under **Settings → Data sources → Proton Calendar**, paste a [Proton calendar sharing link](https://proton.me/support/share-calendar-via-link) from a paid plan. Choose Full view for titles. This replaces Android Agenda while connected and preserves the selected theme. KRNL stores the link encrypted using Android Keystore, reads the ICS feed directly from Proton and processes events in memory. No Android calendar permission is needed for this mode. Refresh runs about every 30 minutes while active. Disconnect to return to Android calendars. Revoke the link in Proton to invalidate it for everyone. Anyone with a Full view link can see event details.
+Under **Settings → App connections → Proton Calendar**, paste a [Proton calendar sharing link](https://proton.me/support/share-calendar-via-link) from a paid plan. Choose Full view for titles. This replaces Android Agenda while connected and preserves the selected theme. KRNL stores the link encrypted using Android Keystore, reads the ICS feed directly from Proton and processes events in memory. No Android calendar permission is needed for this mode. Refresh runs about every 30 minutes while active. Disconnect to return to Android calendars. Revoke the link in Proton to invalidate it for everyone. Anyone with a Full view link can see event details.
 
 The local parser bundles [ical.js 2.2.1](https://github.com/kewisch/ical.js/tree/v2.2.1) under the [Mozilla Public License 2.0](assets/ical-LICENSE.txt).
 
@@ -102,7 +112,7 @@ The UI tests simulate gestures and launcher actions. The Java policy tests cover
 
 ## New in 1.4
 
-- Install [ZeroHour 2.1 or newer](https://github.com/b14nks/Zero-Hour/releases/latest). KRNL 1.9.1 uses only `app.zerohour.android`. After switching, enable each widget again. In KRNL open **Settings → Home widgets → Zero Hour** or enter **zero** in the command bar. Enable Clock, Next alarm, or both and approve Android’s widget prompt if shown. Select View Home. Turn a widget off in the same menu to remove it.
+- Install [ZeroHour 2.1 or newer](https://github.com/b14nks/Zero-Hour/releases/latest). KRNL uses only `app.zerohour.android`. After switching, enable each widget again. In KRNL open **Settings → App connections → Zero Hour** or enter **zero** in the command bar. Enable Clock, Next alarm, or both and approve Android’s widget prompt if shown. Select View Home. Turn a widget off in the same menu to remove it.
 - The native Zero Hour clock replaces KRNL’s clock on Home. Next alarm shows the next scheduled alarm, snooze status, or OFF. Tap a widget to open Zero Hour. Zero Hour handles the widget display and alarms. KRNL does not need access to alarm records.
 - **Settings → Data sources** now has themed dialogs for city, temperature, RSS/Atom, JSON and calendar access. Tap °C or °F to apply it immediately. Cancel keeps your current value.
 
@@ -139,7 +149,7 @@ On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, And
 - [Weather by Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - [EVA-UI public theme reference](https://www.ff.bio/r/eva-ui.json)
 
-Native Android widget hosting is limited to Zero Hour. TRMNL marketplace plugins and display mirroring are unsupported.
+Native Android widget hosting supports Zero Hour and ODMT in the launcher profile. TRMNL marketplace plugins and display mirroring are unsupported.
 
 ## Home widgets in 1.1
 Install KRNL.apk over the previous build. Press Home to return to the widget page. The diamond in the page selector also opens Home. Automatic rotation cycles through your editable playlist pages. Under Settings → Home widgets, toggle a widget off and back on to move it to the end. The clock and date stay at the top.

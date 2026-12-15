@@ -303,6 +303,7 @@ public class Home extends Activity {
       case "mediaAccess":i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);break;
       case "permissions":i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));break;
       case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
+      case "odmtApp":i=Intent.makeMainActivity(new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".Home"));break;
       case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.MAIN));break;
       case "music":i=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_MUSIC);break;
       case "wifi":i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_WIFI:Settings.ACTION_WIFI_SETTINGS);break;

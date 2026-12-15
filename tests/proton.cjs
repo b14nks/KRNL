@@ -43,7 +43,7 @@ const calendar=(...events)=>['BEGIN:VCALENDAR','VERSION:2.0',...events.map(e=>'B
   phone.protonRemove=()=>receiveAgenda([['Device only',Date.now()+50000,0]])
  },calendar('UID:z\nDTSTART:'+dt+'\nSUMMARY:Coffee with <img src=x>'))
  const click=k=>p.locator('[data-action="'+k+'"]:visible').last().click()
- await click('settings');await click('feeds');await click('protonSettings')
+ await click('settings');await click('connections');await click('protonSettings')
  await p.screenshot({path:'build/proton.png'})
  const fake='https://calendar.proton.me/api/calendar/v1/url/test/calendar.ics?Key=syntheticKey'
  await p.fill('#protonLink',fake);await click('protonConnect')

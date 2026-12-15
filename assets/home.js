@@ -43,14 +43,36 @@ function readStatus(){
 }
 function homePage(){index=-1;goHome();main.scrollTop=0}
 const zero={clock:false,alarm:false,hasClock:false,hasAlarm:false}
-function zeroState(hasClock,hasAlarm,clock,alarm){
+const odmt={available:false,enabled:false}
+function zeroState(hasClock,hasAlarm,clock,alarm,hasOdmt=false,odmtEnabled=false){
  Object.assign(zero,{clock,alarm,hasClock,hasAlarm})
+ Object.assign(odmt,{available:hasOdmt,enabled:odmtEnabled})
  if(screen==='zero')zeroSettings()
+ if(screen==='odmt')odmtSettings()
+ if(screen==='connections')appConnections()
  render()
+}
+function appConnections(){
+ show('connections','App connections',
+  '<p>Home screen widgets</p>'+
+  row('zero','Zero Hour',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':zero.hasClock||zero.hasAlarm?'Off':'Unavailable')+
+  row('odmt','ODMT',odmt.enabled?'On':odmt.available?'Off':'Unavailable')+
+  '<p class="explain">Connected widgets follow your KRNL theme. Android may ask you to approve each widget.</p>'+
+  '<p>Calendar subscription</p>'+row('protonSettings','Proton Calendar',protonLabel()))
+}
+function odmtSettings(){
+ let content='<p class="explain">Start and stop a business trip from Home. ODMT handles GPS and saves the mileage on this device.</p>'
+ if(odmt.available){
+  content+=row('zeroWidget:odmt','Trip widget',odmt.enabled?'On ✓':'Off')+
+   '<p class="explain">Allow precise location and notifications in ODMT on first use. Review each trip in ODMT before starting another. Removing the widget leaves an active trip running.</p>'+
+   row('open:odmtApp','Open ODMT','↗')
+  if(odmt.enabled)content+=row('page:-1','View Home','→')
+ }else content+='<p class="explain">Install the widget-enabled version of ODMT in this Android profile, then return here to enable it.</p>'
+ show('odmt','ODMT',content)
 }
 function zeroSettings(){
  const available=zero.hasClock||zero.hasAlarm
- let content='<p class="explain">Enable each widget here after switching to ZeroHour 2.1. Approve Android’s widget prompt if shown. Tap a widget on Home to open ZeroHour.</p>'
+ let content='<p class="explain">The clock replaces KRNL’s clock on Home. Enable the next alarm separately. Tap either widget to open Zero Hour.</p>'
  if(zero.hasClock)content+=row('zeroWidget:clock','Clock',zero.clock?'On ✓':'Off')
  if(zero.hasAlarm)content+=row('zeroWidget:alarm','Next alarm',zero.alarm?'On ✓':'Off')
  if(available)content+=row('open:zeroApp','Open Zero Hour','↗')
@@ -59,7 +81,7 @@ function zeroSettings(){
  show('zero','Zero Hour',content)
 }
 function customize(){
- show('widgets','Home widgets',row('zero','Zero Hour',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':'Set up')+'<p>Choose widgets in display order. Turn one off and back on to move it to the end.</p>'+[...state.widgets,...Object.keys(widgets).filter(k=>!state.widgets.includes(k))].map(k=>row('widget:'+k,widgets[k],state.widgets.includes(k)?'✓':'＋')).join('')+row('defaults','Restore defaults'))
+ show('widgets','Home widgets','<p>Choose widgets in display order. Turn one off and back on to move it to the end.</p>'+[...state.widgets,...Object.keys(widgets).filter(k=>!state.widgets.includes(k))].map(k=>row('widget:'+k,widgets[k],state.widgets.includes(k)?'✓':'＋')).join('')+row('defaults','Restore defaults'))
 }
 const gb=n=>n==null?'—':(n/1073741824).toFixed(1)+' GB'
 const pct=(x,y)=>y?Math.round(100*x/y):0
@@ -306,7 +328,7 @@ function show(s,title,html){
  sheet.scrollTop=0
 }
 function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -337,7 +359,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('connections','App connections')+row('appearance','Appearance',state.theme)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -375,11 +397,11 @@ function sources(){
   (state.weather?'<div class="explain">'+esc(weatherError||cache.weather?.data.city||'Looking up weather…')+'</div>':'')+
   (weatherError?row('retryWeather','Retry weather'):'')+row('source:units','Temperature',state.f?'°F  Fahrenheit':'°C  Celsius')+
   '<p>Feeds</p>'+row('source:rss','RSS or Atom',feedLabel('rss'))+row('source:custom','Custom JSON',feedLabel('custom'))+
-  '<p>Agenda</p>'+row('protonSettings','Proton Calendar',protonLabel())+row('source:calendar','Calendar',calendarName())+
+  '<p>Agenda</p>'+row('source:calendar','Calendar',calendarName())+
   '<p class="explain">Feeds refresh every 30 minutes while active. Add a widget in Home widgets or a panel in Playlist to display it.</p>')
 }
 function editSource(k){
- if(k==='calendar'&&proton.active)return protonDialog()
+ if(k==='calendar'&&proton.active)return act('protonSettings')
  let body=''
  if(k==='units'){
   body='<div class="unitOptions">'+['Celsius','Fahrenheit'].map((name,i)=>{
@@ -393,7 +415,7 @@ function editSource(k){
     row('selectCalendar:all','All visible calendars',calendarSource==='all'?'✓':'○')+
     calendars.map(([id,name])=>row('selectCalendar:'+id,name||'Calendar '+id,id===calendarSource?'✓':'○')).join('')+
     row('refreshCalendars','Refresh from Android','↻')+
-    '<p class="explain">For a direct ICS subscription, use Proton Calendar under Data sources.</p>'+
+    '<p class="explain">For a direct ICS subscription, use Proton Calendar under App connections.</p>'+
     row('calendarManage','Manage app permissions','↗')+'</div>')
  }else{
   const city=k==='weather'
@@ -468,13 +490,15 @@ function act(action){
   modal.close();spacePrefs.timeout=i;save();sendSpaceConfig();privateSettings();sheet.scrollTop=top;return
  }
  case 'zero':return zeroSettings()
+ case 'connections':return appConnections()
+ case 'odmt':return odmtSettings()
  case 'zeroWidget':return phone.zeroWidget?.(k)
  case 'source':return editSource(k)
  case 'unit':state.f=i===1;save();modal.close();return sources()
  case 'sourceSave':return commitSource(k,val('sourceInput'))
  case 'disconnect':return commitSource(k,'')
  case 'dismiss':return modal.close()
- case 'protonSettings':sources();return protonDialog()
+ case 'protonSettings':appConnections();return protonDialog()
  case 'protonConnect':{
   const link=val('protonLink')
   if(!link)return notice('Paste a Proton ICS link')
@@ -490,7 +514,7 @@ function act(action){
  case 'protonRemove':
   stopProton()
   Object.assign(proton,{active:false,rows:[],last:0,attempt:0,error:''})
-  modal.close();modal.replaceChildren();receiveAgenda(null);phone.protonRemove();return
+  modal.close();modal.replaceChildren();receiveAgenda(null);phone.protonRemove();return appConnections()
  case 'selectCalendar':
   modal.close();agenda=[];calendarSource=k;agendaIssue='';render();sources()
   phone.selectCalendar?.(k);return

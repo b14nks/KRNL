@@ -19,6 +19,11 @@ public class ZeroTargetTest {
   assert ZeroTarget.type(current,old+".ClockWidget",true)==null;
   assert ZeroTarget.type(current,current+".ClockWidget",false)==null;
   assert ZeroTarget.type(current,current+".OtherWidget",true)==null;
+  String odmt="local.odmt.trips";
+  assert "odmt".equals(ZeroTarget.type(odmt,odmt+".TripWidget",true));
+  assert ZeroTarget.type(odmt,odmt+".TripWidget",false)==null;
+  assert ZeroTarget.type(current,odmt+".TripWidget",true)==null;
+  assert ZeroTarget.type(odmt,odmt+".Home",true)==null;
   System.out.println("ZeroHour provider, stale origin, profile and launch component checks passed");
  }
 }

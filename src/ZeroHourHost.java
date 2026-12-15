@@ -9,7 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 import java.util.*;
 
-/** Android owns the bindings. Zero Hour supplies all displayed times and tap actions. */
+/** Android owns the bindings. Zero Hour and ODMT supply content and tap actions. */
 final class ZeroHourHost {
  static final int REQUEST=610;
  private final Home home;
@@ -26,11 +26,12 @@ final class ZeroHourHost {
   this.home=home;
   host=new AppWidgetHost(home,1401){
    @Override protected AppWidgetHostView onCreateView(Context context,int id,AppWidgetProviderInfo info){
-    return new ThemedWidget(context);
+    return new ThemedWidget(context,info.provider.getPackageName());
    }
   };
   manager=AppWidgetManager.getInstance(home);
   strip=new LinearLayout(home);
+  strip.setOrientation(LinearLayout.VERTICAL);
   strip.setVisibility(View.GONE);
   strip.setPadding(dp(8),0,dp(8),0);
   if(saved!=null){
@@ -38,14 +39,12 @@ final class ZeroHourHost {
    requested=saved.getString("bindingType");
   }
  }
+ private final List<ThemedWidget> bound=new ArrayList<>();
  private SurfaceColors colors=SurfaceColors.forTheme("Paper");
  void theme(SurfaceColors palette){
   colors=palette;
   strip.setBackgroundColor(colors.bg);
-  for(int i=0;i<strip.getChildCount();i++){
-   View child=strip.getChildAt(i);
-   if(child instanceof ThemedWidget)((ThemedWidget)child).style();
-  }
+  for(ThemedWidget widget:bound)widget.style();
  }
 
  // Style the local RemoteViews instance only. Keep the provider's time, alarm
@@ -54,13 +53,15 @@ final class ZeroHourHost {
   private android.content.res.Resources resources;
   private android.graphics.drawable.GradientDrawable frame;
   private SurfaceColors applied;
-  ThemedWidget(Context context){
+  private final String pkg;
+  ThemedWidget(Context context,String pkg){
    super(context);
-   try{resources=context.getPackageManager().getResourcesForApplication(ZeroTarget.PACKAGE);}
+   this.pkg=pkg;
+   try{resources=context.getPackageManager().getResourcesForApplication(pkg);}
    catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ignored){}
   }
   private View part(String name){
-   int id=resources.getIdentifier(name,"id",ZeroTarget.PACKAGE);
+   int id=resources.getIdentifier(name,"id",pkg);
    return id==0?null:findViewById(id);
   }
   private void textColor(String name,int color){
@@ -76,7 +77,8 @@ final class ZeroHourHost {
     String type=typeOf(getAppWidgetInfo());
     if(type==null)return;
     boolean clock="clock".equals(type);
-    View root=part(clock?"widget_root":"alarm_root");
+    boolean trip="odmt".equals(type);
+    View root=part(trip?"trip_root":clock?"widget_root":"alarm_root");
     if(root==null)return;
     if(frame==null||applied!=colors||root.getBackground()!=frame){
      frame=new android.graphics.drawable.GradientDrawable();
@@ -84,7 +86,18 @@ final class ZeroHourHost {
      frame.setCornerRadius(dp(colors.radius));
      root.setBackground(frame);
     }
-    if(clock){
+    if(trip){
+     textColor("trip_title",colors.secondary);
+     textColor("trip_miles",colors.fg);
+     textColor("trip_action",colors.bg);
+     View action=part("trip_action");
+     if(action!=null&&(applied!=colors||!(action.getBackground() instanceof android.graphics.drawable.GradientDrawable))){
+      android.graphics.drawable.GradientDrawable button=new android.graphics.drawable.GradientDrawable();
+      button.setColor(colors.accent);
+      button.setCornerRadius(dp(colors.radius));
+      action.setBackground(button);
+     }
+    }else if(clock){
      View stripe=part("widget_stripe");
      if(stripe!=null)stripe.setBackgroundColor(colors.accent);
      textColor("widget_time",colors.fg);
@@ -128,10 +141,10 @@ final class ZeroHourHost {
  }
  void report(){
   home.js("window.zeroState?.("+providers.containsKey("clock")+","+providers.containsKey("alarm")+","+
-    active.containsKey("clock")+","+active.containsKey("alarm")+")");
+    active.containsKey("clock")+","+active.containsKey("alarm")+","+providers.containsKey("odmt")+","+active.containsKey("odmt")+")");
  }
  private void unavailable(){
-  active.clear();providers.clear();strip.removeAllViews();display(visible);report();
+  active.clear();providers.clear();bound.clear();strip.removeAllViews();display(visible);report();
  }
  void sync(){
   try{
@@ -145,15 +158,17 @@ final class ZeroHourHost {
     if(id==pending)continue;
     AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
     String type=typeOf(info);
-    // This dedicated host owns only the two ZeroHour widgets. Never reuse a stale ID.
+    // This dedicated host accepts only known providers in this profile. Never reuse a stale ID.
     if(type==null||!providers.containsKey(type)||next.containsKey(type)){
      host.deleteAppWidgetId(id);continue;
     }
     next.put(type,id);
    }
    if(!next.equals(active)){
-    strip.removeAllViews();active.clear();
-    for(String type:new String[]{"clock","alarm"}){
+    bound.clear();strip.removeAllViews();active.clear();
+    LinearLayout clocks=new LinearLayout(home);
+    if(next.containsKey("clock")||next.containsKey("alarm"))strip.addView(clocks,new LinearLayout.LayoutParams(-1,dp(80)));
+    for(String type:new String[]{"clock","alarm","odmt"}){
      Integer id=next.get(type);
      if(id==null)continue;
      AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
@@ -166,7 +181,9 @@ final class ZeroHourHost {
       int w=Math.round((r-l)/density),h=Math.round((b-t)/density);
       if(w>0&&h>0)widget.updateAppWidgetSize(null,w,h,w,h);
      });
-     strip.addView(widget,new LinearLayout.LayoutParams(0,dp(80),1));
+     bound.add((ThemedWidget)widget);
+     if("odmt".equals(type))strip.addView(widget,new LinearLayout.LayoutParams(-1,dp(76)));
+     else clocks.addView(widget,new LinearLayout.LayoutParams(0,dp(80),1));
      active.put(type,id);
     }
    }
@@ -176,7 +193,7 @@ final class ZeroHourHost {
  void toggle(String type){
   if(pending!=0)return;
   sync();
-  if(!providers.containsKey(type)){message("Install ZeroHour 2.1 or newer, then enable the widget again");return;}
+  if(!providers.containsKey(type)){message("odmt".equals(type)?"Install ODMT 1.3 or newer, then enable the widget again":"Install ZeroHour 2.1 or newer, then enable the widget again");return;}
   try{
    if(active.containsKey(type)){
     host.deleteAppWidgetId(active.get(type));sync();return;
