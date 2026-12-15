@@ -20,7 +20,7 @@ Open **Settings → Appearance** and choose a preset. **Preview** uses your real
 - **Custom colors** edits background, text, accent and secondary colors per preset with RGB sliders or hex. The editor checks contrast against the background before Apply. It requires at least 4.5∶1 for text and 3∶1 for accent and secondary. Restore theme colors resets the selected preset.
 - **Text & cursor** adjusts Home text size, weight, row spacing and the command prompt marker. Layout transfer includes visual settings and excludes app-sharing consent.
 - **Weather effects** uses recent Open-Meteo conditions for clouds, fog, snow, rain and a static lightning bolt during storms. Motion runs briefly and respects reduced motion. Choose Still or No weather to override it. No additional weather requests are needed.
-- **App connections → Zero Hour** keeps hosted widgets styled locally. Standalone sync requires a compatible ZeroHour receiver and explicit opt-in. KRNL sends only a preset name to the same profile. The current standalone release lacks that receiver.
+- **App connections → Zero Hour** keeps hosted widgets styled locally. Standalone sync requires a compatible ZeroHour receiver and explicit opt-in. KRNL sends only a preset name to the same profile. Enable Follow KRNL in [ZeroHour Display](https://github.com/b14nks/Zero-Hour/releases/latest), then enable Share preset here. Android checks the signature-level sender permission. Custom colors stay local.
 
 ## Theme previews
 
@@ -28,7 +28,7 @@ Open **Settings → Appearance** and choose a preset. **Preview** uses your real
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.20](https://github.com/b14nks/KRNL/releases/download/v1.20/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.20.1](https://github.com/b14nks/KRNL/releases/download/v1.20.1/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 

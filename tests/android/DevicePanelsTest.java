@@ -22,6 +22,21 @@ public class DevicePanelsTest {
   Shadows.shadowOf(home.getSystemService(AppOpsManager.class)).setMode(
    AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),home.getPackageName(),mode);
  }
+ @Test public void onlyProtectedSameUserReceiver(){
+  android.content.pm.ActivityInfo r=new android.content.pm.ActivityInfo();
+  r.packageName=ZeroTarget.PACKAGE;r.name=r.packageName+".KrnlThemeReceiver";
+  r.applicationInfo=new android.content.pm.ApplicationInfo();
+  r.applicationInfo.uid=android.os.Process.myUid();r.applicationInfo.enabled=true;
+  r.enabled=false;r.exported=true;r.permission=Home.THEME_PERMISSION;
+  assertFalse(Home.themeReceiverAllowed(r,0));
+  assertTrue(Home.themeReceiverAllowed(r,1));
+  assertFalse(Home.themeReceiverAllowed(r,2));
+  r.permission=null;assertFalse(Home.themeReceiverAllowed(r,1));
+  r.permission=Home.THEME_PERMISSION;r.applicationInfo.uid+=100000;
+  assertFalse(Home.themeReceiverAllowed(r,1));
+  assertEquals(19,Home.THEME_NAMES.size());
+  assertFalse(Home.THEME_NAMES.contains("EVA"));
+ }
  @Test public void unsupportedCompanionIsQuiet(){
   TestHome activity=Robolectric.buildActivity(TestHome.class).get();
   Home.Bridge bridge=activity.new Bridge();

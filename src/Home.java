@@ -174,7 +174,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.20 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.20.1 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -196,6 +196,17 @@ public class Home extends Activity {
   }
   if(a.length()==0)throw new IOException();
   return a;
+ }
+ static final String THEME_PERMISSION="app.krnl.home.permission.SHARE_THEME";
+ static final Set<String> THEME_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+  "Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono")));
+ static boolean themeReceiverAllowed(ActivityInfo r,int setting){
+  boolean on=setting==PackageManager.COMPONENT_ENABLED_STATE_ENABLED||
+    (setting==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT&&r.enabled);
+  return on&&r.exported&&r.applicationInfo!=null&&r.applicationInfo.enabled&&r.applicationInfo.uid>=0
+   &&ZeroTarget.PACKAGE.equals(r.packageName)&&(ZeroTarget.PACKAGE+".KrnlThemeReceiver").equals(r.name)
+   &&THEME_PERMISSION.equals(r.permission)
+   &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
  }
  public class Bridge {
   @JavascriptInterface public boolean protonEnabled(){return proton.enabled();}
@@ -280,13 +291,14 @@ public class Home extends Activity {
   private final ComponentName receiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlThemeReceiver");
   @JavascriptInterface public boolean acceptsTheme(){
    try{
-    ActivityInfo r=getPackageManager().getReceiverInfo(receiver,0);
-    return r.enabled&&r.exported&&r.applicationInfo.enabled
-     &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
+    PackageManager pm=getPackageManager();
+    ActivityInfo r=pm.getReceiverInfo(receiver,0);
+    int setting=pm.getComponentEnabledSetting(receiver);
+    return themeReceiverAllowed(r,setting)&&checkSelfPermission(THEME_PERMISSION)==PackageManager.PERMISSION_GRANTED;
    }catch(Exception ignored){return false;}
   }
   @JavascriptInterface public boolean shareTheme(String name){
-   if(name==null||!name.matches("[A-Za-z -]{1,24}")||!acceptsTheme())return false;
+   if(!THEME_NAMES.contains(name)||!acceptsTheme())return false;
    try{
     sendBroadcast(new Intent("app.krnl.home.THEME_V1").setComponent(receiver).putExtra("theme",name));
     return true;

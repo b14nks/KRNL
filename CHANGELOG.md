@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.20.1
+
+Pair with a compatible [ZeroHour](https://github.com/b14nks/Zero-Hour/releases/latest) release. In ZeroHour Display, enable Follow KRNL. In KRNL, open Settings → App connections → Zero Hour and enable Share preset. KRNL sends the applied theme name on opt-in, changes and resume. Custom colors, previews and personal data stay in KRNL.
+
+Adds the signature-level app.krnl.home.permission.SHARE_THEME permission for the explicit same-profile broadcast. No runtime permission prompt. Hosted widgets continue to match the local palette without sharing.
+
+Automated tests and Android simulations passed. Physical two-app GrapheneOS testing is pending.
+
 ## KRNL 1.20
 
 Open Settings → Appearance to preview Home, edit colors with contrast feedback, adjust text and cursor styles, and switch themes by daylight, schedule or Android dark mode. Landscapes show current weather and approximate lunar phases with reduced motion support.
