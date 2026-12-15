@@ -1,7 +1,7 @@
 'use strict'
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
 const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
-const widgets={media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
+const widgets={monitor:'System monitor',health:'Device health',controls:'Quick controls',privacyDash:'Privacy dashboard',screenTime:'Screen time',media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 const defaultWidgets=['media','weather','calendar','agenda','power','system']
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const known=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
@@ -35,6 +35,7 @@ function loadPreferences(){
  return prefs
 }
 function save(){
+ if(state.grid)state.grid=arrange(state.widgets,state.grid)
  let written=true
  try{
   localStorage.setItem('krnl',JSON.stringify(state))
@@ -53,7 +54,8 @@ const state=loadPreferences()
 // Upgrade the old two-page layout while retaining unrelated pages and stored task text.
 function upgradeLayout(layout){
  layout.widgets=[...new Set(layout.widgets.filter(k=>known(k,widgets)))]
- if(layout.widgets.includes('calendar')&&layout.widgets.includes('agenda')){
+ if(!isRecord(layout.grid))delete layout.grid
+ if(!layout.grid&&layout.widgets.includes('calendar')&&layout.widgets.includes('agenda')){
   layout.widgets=layout.widgets.filter(k=>k!=='agenda')
   layout.widgets.splice(layout.widgets.indexOf('calendar')+1,0,'agenda')
  }

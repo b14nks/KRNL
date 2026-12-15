@@ -12,7 +12,7 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
-function receiveApps(a){installedApps=a.sort((a,b)=>a[1].localeCompare(b[1]));apps=installedApps.filter(([id])=>!state.hiddenApps.includes(id));pruneUsage();render();if(screen==='noticeFilters')paintNoticeFilters();if(screen==='command'&&$('#query'))answers();if(screen==='apps')filterApps()}
+function receiveApps(a){installedApps=a.sort((a,b)=>a[1].localeCompare(b[1]));apps=installedApps.filter(([id])=>!state.hiddenApps.includes(id));pruneUsage();requestDaily();render();if(screen==='noticeFilters')paintNoticeFilters();if(screen==='command'&&$('#query'))answers();if(screen==='apps')filterApps()}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -81,7 +81,7 @@ function zeroSettings(){
  show('zero','Zero Hour',content)
 }
 function customize(){
- show('widgets','Home widgets','<p>Choose widgets in display order. Turn one off and back on to move it to the end.</p>'+[...state.widgets,...Object.keys(widgets).filter(k=>!state.widgets.includes(k))].map(k=>row('widget:'+k,widgets[k],state.widgets.includes(k)?'✓':'＋')).join('')+row('defaults','Restore defaults'))
+ show('widgets','Home widgets',row('grid:edit','Arrange Home','Move & resize')+(state.grid?row('adaptive','Automatic layout','Keep widgets'):'')+row('panel:screenTime','Screen time settings',state.screenTime===true?'On':'Off')+'<p>Choose widgets to display. Use Arrange Home to set their sizes and positions.</p>'+[...state.widgets,...Object.keys(widgets).filter(k=>!state.widgets.includes(k))].map(k=>row('widget:'+k,widgets[k],state.widgets.includes(k)?'✓':'＋')).join('')+row('defaults','Restore defaults'))
 }
 const gb=n=>n==null?'—':(n/1073741824).toFixed(1)+' GB'
 const pct=(x,y)=>y?Math.round(100*x/y):0
@@ -101,7 +101,9 @@ function dashboard(d){
  const s=statusData
  const card=(key,action,title,body)=>btn(action,'<h3>'+title+' <span>↗</span></h3>'+body,'tile w-'+key)
  const meter=n=>'<div class="meter"><div style="width:'+n+'%"></div></div>'
- return '<div class="dashboard">'+state.widgets.map(k=>{
+ return dashboardGrid(k=>{
+  const extra=panelTile(k,s,card)
+  if(extra)return extra
   if(k==='media')return transport()
   if(k==='notifications')return noticeWidget()
   if(k==='calendar'){
@@ -120,15 +122,20 @@ function dashboard(d){
   if(k==='weather'&&!cache.weather)return card(k,'feeds','Weather','<strong>'+(state.weather?esc(state.weather):'Set city')+'</strong><small>'+(state.weather?esc(weatherError||'Looking up weather…'):'Local forecast +')+'</small>')
   if(k==='agenda'&&!agenda)return card(k,'tile:agenda','Agenda','<b>Connect calendar</b><small>Show upcoming events</small>')
   return card(k,'tile:'+k,widgets[k],tile(k,d))
- }).join('')+'</div>'
+ })
 }
 function refreshWidgets(){
  if(document.hidden||sleeping())return
+ if(state.screenTime===true){
+  if(dailyDate&&dailyDate!==new Date().toDateString())requestDaily()
+  else if(daily.length&&!grants().usage)clearDaily()
+ }
  if(index===-1&&!screen)render()
 }
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'diagnostics',system:'system',sys:'system','next event':'nextEvent','weather tomorrow':'tomorrow',reminders:'reminders',alarm:'prefill:alarm',remind:'prefill:remind',define:'prefill:define',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 cmds.macros='macros'
+Object.assign(cmds,{'arrange home':'grid:edit','screen time':'panel:screenTime','quick controls':'panel:controls','system monitor':'panel:monitor','data privacy':'panel:privacyDash','device health':'diagnostics'})
 cmds.notifications='notifications'
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
@@ -333,15 +340,15 @@ function show(s,title,html){
  sheet.scrollTop=0
  configureNotices()
 }
-function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
+function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goBack(){if(screen==='grid')return customize();if(modal.open)return modal.close();if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
-  fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.tiles)})
+  grid:state.grid?arrange(state.widgets,state.grid):undefined,fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.tiles)})
 }
 function layoutTransfer(){
- show('layoutTransfer','KRNL layout','<p class="explain">This code contains your theme, display preferences, widget order and panel choices. Copy it to another KRNL installation, or paste a saved code below. Applying a layout keeps your existing page names and schedules. Additional pages are appended.</p>'+
+ show('layoutTransfer','KRNL layout','<p class="explain">This code contains your theme, display preferences, widget order, sizes, positions and panel choices. Copy it to another KRNL installation, or paste a saved code below. Applying a layout keeps your existing page names and schedules. Additional pages are appended.</p>'+
   '<label>Layout code<textarea id="layoutCode" spellcheck="false" style="height:24vh">'+esc(layoutCode())+'</textarea></label>'+
   row('selectLayout','Select code to copy')+row('applyLayout','Apply pasted layout','✓'))
 }
@@ -356,6 +363,7 @@ function applyLayout(){
     !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>known(k,panels)||k==='tasks'||k==='progress')))throw Error()
   data.pages=data.pages.map(tiles=>({tiles}))
   upgradeLayout(data)
+  state.grid=data.grid?arrange(data.widgets,data.grid):undefined
   data.pages.forEach(({tiles},n)=>{
    if(state.pages[n])state.pages[n].tiles=tiles
    else state.pages.push({name:'Page '+(n+1),tiles})
@@ -482,6 +490,8 @@ function act(action){
  last=Date.now()
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
+ case 'grid':return gridAction(k)
+ case 'panel':return devicePanel(k)
  case 'privacy':return privateSettings()
  case 'space':return spaceAction(k)
  case 'spaceToggle':{
@@ -584,7 +594,8 @@ function act(action){
   upgradeLayout(state)
   save();customize();sheet.scrollTop=y;return
  }
- case 'defaults':state.widgets=[...defaultWidgets];save();return customize()
+ case 'adaptive':delete state.grid;upgradeLayout(state);save();return customize()
+ case 'defaults':delete state.grid;state.widgets=[...defaultWidgets];save();return customize()
  case 'layoutTransfer':return layoutTransfer()
  case 'selectLayout':$('#layoutCode').focus();$('#layoutCode').select();return
  case 'applyLayout':return applyLayout()
@@ -701,7 +712,7 @@ document.addEventListener('visibilitychange',()=>{
  configureNotices(true)
  if(document.hidden){clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
-function resumeHome(){configureNotices(true);if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
+function resumeHome(){requestDaily();configureNotices(true);if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return

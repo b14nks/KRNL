@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.18
+
+Open Settings → Home widgets → Arrange Home to drag, resize or move built-in widgets with arrows. Existing layouts stay automatic until you save. ZeroHour and ODMT remain in their native strip.
+
+Add Privacy dashboard, System monitor, Device health, Quick controls and Screen time. Screen time is off by default and requires optional Android usage access (PACKAGE_USAGE_STATS). KRNL estimates daily usage locally for verified visible apps in the owner profile. It saves no usage history.
+
+Automated launcher and Android simulation tests passed. Physical GrapheneOS testing is pending.
+
 ## KRNL 1.17
 
 Open Settings → Notifications or type notifications. Enable the center to add a bell and an optional Home widget with app names and counts. Filter apps, group active alerts and open or dismiss individual items where supported.

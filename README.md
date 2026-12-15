@@ -4,11 +4,21 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
+## Home layout and device panels
+
+Open **Settings → Home widgets → Arrange Home** or type `arrange home`. Select a widget and choose Full (2×2), Half (1×2) or Compact (1×1). Drag it onto the preview grid, tap a free space or use the arrows. If you drop onto another widget, KRNL moves it to an available space. Save applies the layout. Back cancels edits. Automatic layout keeps the widgets and removes manual positions. Layout codes carry the grid across devices. ZeroHour and ODMT keep their native controls in the strip above the grid.
+
+Choose **Privacy dashboard**, **System monitor**, **Device health**, **Quick controls** or **Screen time** under Home widgets. Temperature readings are from the battery. Type `data privacy` to review grants, connections and feed status without displaying private URLs.
+
+Screen time is off by default. Open **Screen time settings**, turn on daily usage and review Android’s Usage access setting. This special access exposes app activity for the Android user. KRNL limits estimates to completed foreground intervals for verified, visible apps in the unlocked owner profile. Time in hidden apps, shared identities and other profiles is omitted. Split screen, midnight transitions and missing Android events can reduce accuracy. Usage totals stay in memory and are cleared on pause. Layout codes transfer neither grants nor the screen-time opt-in.
+
+## Theme previews
+
 | Paper | Nothing | EVA-UI |
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.17](https://github.com/b14nks/KRNL/releases/download/v1.17/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.18](https://github.com/b14nks/KRNL/releases/download/v1.18/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 

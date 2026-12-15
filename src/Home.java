@@ -25,6 +25,7 @@ public class Home extends Activity {
  ProtonFeed proton;
  NowPlaying playing;
  NoticeCenter notices;
+ final DevicePanels panels=new DevicePanels(this);
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  // Only the main thread publishes and consumes a complete launcher snapshot.
@@ -43,6 +44,7 @@ public class Home extends Activity {
   proton=new ProtonFeed(this);
   playing=new NowPlaying(this);
   notices=new NoticeCenter(this);
+  view.addJavascriptInterface(panels,"PanelDevice");
   view.addJavascriptInterface(notices,"NoticeDevice");
   zero=new ZeroHourHost(this,state);
   android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
@@ -84,8 +86,8 @@ public class Home extends Activity {
   if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
   else super.onActivityResult(request,result,data);
  }
- protected void onResume(){super.onResume();macros.foreground(true);search.resume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();notices.resume();playing.resume();refresh();js("window.resumeHome?.()");}
- protected void onPause(){notices.pause();macros.foreground(false);search.pause();js("window.clearSearchView?.()");playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
+ protected void onResume(){super.onResume();panels.foreground(true);macros.foreground(true);search.resume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();notices.resume();playing.resume();refresh();js("window.resumeHome?.()");}
+ protected void onPause(){panels.foreground(false);notices.pause();macros.foreground(false);search.pause();js("window.clearSearchView?.()");playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
  protected void onDestroy(){proton.cancel();notices.destroy();playing.destroy();if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
  public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
@@ -172,7 +174,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.17 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.18 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
