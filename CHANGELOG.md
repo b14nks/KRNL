@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.19
+
+Add Astronomy, Precipitation, Countdown and Media queue in Settings → Home widgets. Use your weather city for solar times and a 12-hour precipitation outlook. Load RainViewer radar on demand to share the rounded forecast location. Radar stays off in offline mode.
+
+Countdown can copy a date and time from Agenda without saving the event title. Media shows up to eight titles when the verified player shares a queue.
+
+No new permissions. Automated tests and Android simulations passed. Physical GrapheneOS and external player testing are pending.
+
 ## KRNL 1.18
 
 Open Settings → Home widgets → Arrange Home to drag, resize or move built-in widgets with arrows. Existing layouts stay automatic until you save. ZeroHour and ODMT remain in their native strip.

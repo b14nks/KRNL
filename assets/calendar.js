@@ -13,6 +13,7 @@ function protonDisplay(){
  const now=Date.now()
  agenda=proton.rows.filter(r=>r[3]>now).slice(0,20)
  agendaIssue=proton.last?'':proton.error?'Check Proton link':'Loading Proton…'
+ paintDates()
 }
 function protonChanged(){
  protonDisplay()

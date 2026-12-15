@@ -4,12 +4,28 @@ const isEva=()=>state.theme==='EVA-UI'||state.theme==='EVA-UI Modern'||state.the
 function pulse(el){
  if(el&&isEva()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('stateFlash')
 }
+function playerQueue(){
+ const q=playback.mode==='session'&&playback.queue
+ if(!Array.isArray(q)||!Array.isArray(q[1]))return null
+ const titles=q[1].filter(t=>typeof t==='string'&&t.trim()).slice(0,8)
+ return titles.length?{title:q[0]==='Up next'?'Up next':'Player queue',titles}:null
+}
+function queueWidget(){
+ const q=playerQueue()
+ return btn('music','<h3>'+ (q?q.title:'Media queue') +' <span>↗</span></h3><strong>'+esc(q?q.titles[0]:'Open Media')+'</strong><small>'+esc(q?q.titles[1]||'':'No shared queue')+'</small>','tile w-queue')
+}
+function queueDetails(){
+ const q=playerQueue()
+ return q?'<h3>'+q.title+'</h3><ol class="songList">'+q.titles.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>':''
+}
 function receiveMedia(value){
  const old=playback
  playback=document.hidden?{mode:'off'}:value
  const changed=old.mode==='session'&&playback.mode==='session'&&old.state!==playback.state
  const player=main.querySelector('.player')
  if(player)player.outerHTML=transport()
+ const queue=main.querySelector('.w-queue')
+ if(queue)queue.outerHTML=queueWidget()
  if(screen==='media'){
   const position=sheet.scrollTop
   mediaPanel(false)
@@ -60,7 +76,7 @@ function mediaPanel(selected=true){
  '<h2>'+empty[m.mode]+'</h2><div class="explain">'+guide[m.mode]+'</div>'
  show('media',isEva()?'02 / MEDIA':'Media','<div class="mediaDetails">'+detail+'</div>'+
  '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div>'+
- row('open:music','Open music app')+row('apps','Choose from all apps')+
+ queueDetails()+row('open:music','Open music app')+row('apps','Choose from all apps')+
  (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. Media uses session information and embedded artwork from this profile. Select KRNL Media and Notifications in Android. The center requires a separate opt-in in KRNL Settings. KRNL does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
  if(cover){
   if(previous&&previous.dataset.key===key)sheet.querySelector('.mediaDetails').prepend(previous)

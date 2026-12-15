@@ -18,9 +18,19 @@ Screen time is off by default. Open **Screen time settings**, turn on daily usag
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.18](https://github.com/b14nks/KRNL/releases/download/v1.18/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.19](https://github.com/b14nks/KRNL/releases/download/v1.19/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
+
+## Time, weather and media widgets
+
+Under **Settings → Home widgets**, enable Astronomy, Precipitation, Countdown or Media queue. You can also type `sunrise`, `moon`, `rain`, `radar`, `countdown` or `queue`.
+
+- Astronomy uses the weather city’s sunrise, sunset and local time. Before sunrise it shows the day’s total daylight. The moon phase and illumination are approximate and work offline.
+- Precipitation shows up to 12 hourly estimates from [Open-Meteo](https://open-meteo.com/en/docs). Bars show precipitation probability. Hours are labeled by their end time. The panel highlights the first hour with at least a 50% chance, a positive amount, fog or a thunderstorm. Forecasts can differ from radar observations.
+- **Load RainViewer radar** sends the forecast coordinates rounded to 0.1° to [RainViewer](https://www.rainviewer.com/api/weather-maps-api.html) only when tapped. The snapshot is north up, with a marker near the forecast location. Coverage varies. Radar is disabled offline.
+- Countdown accepts dates, optional times and a custom label. Selecting an upcoming Android or Proton Agenda event copies the scheduled time once. KRNL leaves the event title out of saved preferences. Reselect the event if its schedule changes.
+- Media shows up to eight shared queue titles from the verified session. **Up next** starts after the player’s current item. **Player queue** means the current position is unknown. Titles remain in memory only.
 
 ## Weather
 

@@ -56,6 +56,7 @@ function clearEvent(){
  }
 }
 function refreshEvents(){
+ paintDates()
  clearEvent()
  if(screen==='command'&&$('#query')&&state.searchEvents)answers()
 }

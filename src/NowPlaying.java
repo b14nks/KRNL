@@ -29,6 +29,7 @@ final class NowPlaying {
  private final MediaController.Callback callbacks=new MediaController.Callback(){
   @Override public void onPlaybackStateChanged(PlaybackState state){changed();}
   @Override public void onMetadataChanged(MediaMetadata data){dropArt();changed();}
+  @Override public void onQueueChanged(List<MediaSession.QueueItem> items){changed();}
   @Override public void onSessionDestroyed(){clear("idle");changed();}
  };
  private final BroadcastReceiver screen=new BroadcastReceiver(){
@@ -174,6 +175,32 @@ final class NowPlaying {
   }
   return null;
  }
+ private static JSONArray queue(MediaController controller,PlaybackState state){
+  try{return queueRows(controller.getQueue(),state.getActiveQueueItemId());}
+  catch(RuntimeException ignored){return new JSONArray();}
+ }
+ static JSONArray queueRows(List<MediaSession.QueueItem> items,long active){
+  JSONArray rows=new JSONArray();
+  try{
+   if(items==null)return rows;
+   boolean found=false;
+   for(MediaSession.QueueItem item:items){
+    if(item==null)continue;
+    if(active!=MediaSession.QueueItem.UNKNOWN_ID&&item.getQueueId()==active){
+     found=true;rows=new JSONArray();continue;
+    }
+    if(rows.length()>=8){
+     if(found||active==MediaSession.QueueItem.UNKNOWN_ID)break;
+     continue;
+    }
+    CharSequence title=item.getDescription().getTitle();
+    if(title==null||title.length()==0)continue;
+    rows.put(title.subSequence(0,Math.min(160,title.length())).toString());
+   }
+   if(rows.length()>0)return new JSONArray().put(found?"Up next":"Player queue").put(rows);
+  }catch(RuntimeException ignored){}
+  return new JSONArray();
+ }
  void control(String action,int id){refresh(action,id);}
  private void refresh(String action,int id){
   if(!visible)return;
@@ -228,6 +255,7 @@ final class NowPlaying {
      .put("player",home.getPackageManager().getApplicationLabel(player).toString());
    Bitmap embedded=cover(m);
    if(embedded!=artwork){dropArt();artwork=embedded;}
+   data.put("queue",queue(best,state));
    if(artwork!=null)data.put("art",artRevision);
    for(String key:new String[]{"previous","toggle","next"})data.put(key,supports(state,key));
    long duration=m==null?0:m.getLong(MediaMetadata.METADATA_KEY_DURATION);

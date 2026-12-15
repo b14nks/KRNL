@@ -174,7 +174,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.18 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.19 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -340,6 +340,35 @@ public class Home extends Activity {
      startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
      if(apps.containsKey(id))js("window.appLaunched?.("+JSONObject.quote(id)+")");
     }catch(Exception e){js("notice('Unable to open on this device')");}
+   });
+  }
+  @JavascriptInterface public void radar(int ticket,int lat,int lon){
+   if(lat< -850||lat>850||lon< -1800||lon>1800)return;
+   pool.execute(()->{
+    try{
+     JSONObject index=new JSONObject(read("https://api.rainviewer.com/public/weather-maps.json"));
+     JSONArray past=index.getJSONObject("radar").getJSONArray("past");
+     JSONObject frame=past.getJSONObject(past.length()-1);
+     String path=frame.getString("path");
+     long time=frame.getLong("time");
+     if(!path.matches("/v2/radar/[a-zA-Z0-9_-]{1,64}")||Math.abs(System.currentTimeMillis()/1000.0-time)>3600)throw new IOException();
+     URL tile=new URL("https://tilecache.rainviewer.com"+path+"/256/7/"+(lat/10.0)+"/"+(lon/10.0)+"/2/1_1.png");
+     HttpURLConnection h=(HttpURLConnection)tile.openConnection();
+     h.setConnectTimeout(8000);h.setReadTimeout(10000);h.setInstanceFollowRedirects(false);
+     try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+      byte[] buf=new byte[8192];
+      for(int n;(n=in.read(buf))!=-1;){
+       if(out.size()+n>512000)throw new IOException();
+       out.write(buf,0,n);
+      }
+      byte[] png=out.toByteArray();
+      android.graphics.BitmapFactory.Options opt=new android.graphics.BitmapFactory.Options();
+      opt.inJustDecodeBounds=true;
+      android.graphics.BitmapFactory.decodeByteArray(png,0,png.length,opt);
+      if(opt.outWidth!=256||opt.outHeight!=256||!"image/png".equals(opt.outMimeType))throw new IOException();
+      js("receiveRadar("+ticket+","+time+",'"+android.util.Base64.encodeToString(png,android.util.Base64.NO_WRAP)+"')");
+     }finally{h.disconnect();}
+    }catch(Exception e){js("receiveRadar("+ticket+",0,null)");}
    });
   }
   @JavascriptInterface public void fetch(String kind,String source){

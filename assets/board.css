@@ -19,3 +19,12 @@
 .homepage .dashboard.customGrid .slot.compact .tile strong{font-size:15px}
 .customGrid .player .track{max-width:100%;padding:0}
 .customGrid .slot .week{font-size:10px}
+.rainBars{display:flex;align-items:end;gap:3px;height:54px;margin:12px 0}
+.rainBars i{background:var(--accent);flex:1;border-radius:2px 2px 0 0}
+.dashboard .w-rain .rainBars{height:18px;margin:3px 0}
+.radarFrame{position:relative;margin:14px auto;max-width:320px;background:#19232c;border-radius:var(--radius);overflow:hidden}
+.radarFrame img{width:100%;display:block}
+.radarFrame:after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:9px;height:9px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px black}
+.songList{padding-left:2em;line-height:1.5;overflow-wrap:anywhere}
+.songList li{padding:8px 0;border-bottom:1px solid var(--line)}
+.songList li::marker{color:var(--accent)}

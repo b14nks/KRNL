@@ -24,7 +24,7 @@ public class WeatherTest {
   assert Weather.resolve("91,-70",u->{throw new AssertionError();})==null;
   assert w.load("Unknown",u->"{}").getString("error").contains("not found");
   assert w.load("Boston MA",u->{throw new UnknownHostException();}).getString("error").contains("DNS");
-  assert w.load("42,-71",u->{assert u.contains("forecast?latitude=42.0");throw new IOException("429");}).getString("error").contains("rate limited");
+  assert w.load("42,-71",u->{assert u.contains("forecast?latitude=42.0");assert u.contains("hourly=precipitation_probability,precipitation,weather_code");throw new IOException("429");}).getString("error").contains("rate limited");
   assert w.load("42,-71",u->"{}").getString("error").contains("incomplete");
   System.out.println("Weather parsing and error paths passed");
   if(args.length>0)for(String q:new String[]{"Boston \"MA\"","Springfield IL","Portland, ME","42.3584,-71.0598"}){

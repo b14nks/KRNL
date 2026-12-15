@@ -86,6 +86,7 @@ function receiveData(kind,source,data){
  }
  persistCache()
  render()
+ if(kind==='weather'&&(screen==='sun'||screen==='rain'))skyPanel(screen)
  if(kind==='weather'&&screen==='feeds'&&!modal.open)sources()
 }
 function changeSource(kind,value){

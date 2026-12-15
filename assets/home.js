@@ -28,7 +28,7 @@ function tile(k,d){
  case 'note':return '<div class="note">'+esc(state.note||'Tap to write a note…')+'</div>'
  case 'focus':{let n=state.end?Math.max(0,Math.ceil((state.end-Date.now())/1000)):state.minutes*60;return big(pad(Math.floor(n/60))+':'+pad(n%60))+sub(state.end?n?'Reset timer':'Session complete':'Start session →')}
  case 'world':return big(d.toLocaleTimeString('en-GB',{timeZone:state.zone,hour:'2-digit',minute:'2-digit'}))+sub(state.zone)
- case 'count':return state.target?big(Math.ceil((Date.parse(state.target)-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)+' days')+sub(state.event):big('Choose a date')
+ case 'count':return big(countdown(d))+sub(state.event||state.target||'')
  case 'month':{let y=d.getFullYear(),m=d.getMonth();return '<div class="month">'+[...'SMTWTFS',...Array(new Date(y,m,1).getDay()).fill(''),...Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>i+1)].map(n=>'<i class="'+(n===d.getDate()?'today':'')+'">'+n+'</i>').join('')+'</div>'}
  case 'battery':{let p=phone.battery();return big(p+'%')+'<div class="meter"><div style="width:'+p+'%"></div></div>'}
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
@@ -102,7 +102,8 @@ function dashboard(d){
  const card=(key,action,title,body)=>btn(action,'<h3>'+title+' <span>↗</span></h3>'+body,'tile w-'+key)
  const meter=n=>'<div class="meter"><div style="width:'+n+'%"></div></div>'
  return dashboardGrid(k=>{
-  const extra=panelTile(k,s,card)
+  if(k==='queue')return queueWidget()
+  const extra=forecastCard(k,d,card)||panelTile(k,s,card)
   if(extra)return extra
   if(k==='media')return transport()
   if(k==='notifications')return noticeWidget()
@@ -135,6 +136,7 @@ function refreshWidgets(){
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'diagnostics',system:'system',sys:'system','next event':'nextEvent','weather tomorrow':'tomorrow',reminders:'reminders',alarm:'prefill:alarm',remind:'prefill:remind',define:'prefill:define',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 cmds.macros='macros'
+Object.assign(cmds,{astronomy:'sky:sun',sunrise:'sky:sun',sunset:'sky:sun',moon:'sky:sun',rain:'sky:rain',radar:'sky:rain',precipitation:'sky:rain',countdown:'tile:count',queue:'music'})
 Object.assign(cmds,{'arrange home':'grid:edit','screen time':'panel:screenTime','quick controls':'panel:controls','system monitor':'panel:monitor','data privacy':'panel:privacyDash','device health':'diagnostics'})
 cmds.notifications='notifications'
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
@@ -340,7 +342,7 @@ function show(s,title,html){
  sheet.scrollTop=0
  configureNotices()
 }
-function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily'||screen==='count'||screen==='rain')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
 function goBack(){if(screen==='grid')return customize();if(modal.open)return modal.close();if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
@@ -390,15 +392,16 @@ function filterApps(){
  $('#list').innerHTML=apps.filter(a=>a[1].toLowerCase().includes(q)).map(([id,name])=>'<div class="app">'+btn('open:'+id,esc(name))+btn('pin:'+id,state.fav.includes(id)?'★':'☆')+'</div>').join('')||'<p>No matching apps</p>'
 }
 function editTile(k){
+ if(k==='count')return countEditor()
  if(feeds.includes(k)){
  if(!cache[k])return sources()
- return show('detail',panels[k],'<article>'+tile(k,new Date)+'</article>'+row('refresh','Refresh feeds')+row('feeds','Edit sources'))
+ return show('detail',panels[k],'<article>'+tile(k,new Date)+'</article>'+(k==='weather'?row('sky:rain','Precipitation & radar')+row('sky:sun','Sun & moon'):'')+row('refresh','Refresh feeds')+row('feeds','Edit sources'))
 }
  if(k==='agenda'&&proton.active)return protonEvents()
  if(k==='agenda'&&agendaIssue){sources();return editSource('calendar')}
  if(k==='agenda'||k==='month')return phone.open(k==='agenda'&&!agenda?'permission':'calendar')
  if(k==='battery')return settings()
- show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',count:field('event','Event',state.event)+field('target','Date',state.target,'date'),world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
+ show(k,panels[k],({note:'<textarea id="note" placeholder="Write a note">'+esc(state.note)+'</textarea>',world:field('zone','Time zone, e.g. Asia/Tokyo',state.zone),focus:field('minutes','Session minutes',state.minutes,'number')})[k]+row('apply',k==='focus'?state.end?'Reset':'Start':'Save','✓'))
 }
 const modal=$('dialog')
 modal.addEventListener('close',()=>modal.classList.remove('gallery'))
@@ -490,6 +493,8 @@ function act(action){
  last=Date.now()
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
+ case 'sky':return skyPanel(k)
+ case 'pickDate':return pickDate(i)
  case 'grid':return gridAction(k)
  case 'panel':return devicePanel(k)
  case 'privacy':return privateSettings()
@@ -649,7 +654,7 @@ function act(action){
  case 'apply':
  if(screen==='timing'){state.interval=+val('interval');state.sleep=val('sleep');state.until=val('until');wake=false}
  if(screen==='note')state.note=val('note')
- if(screen==='count'){state.event=val('event');state.target=val('target')}
+ if(screen==='count'){state.event=val('event');state.target=val('target');state.targetTime=val('targetTime');state.targetInstant=Number($('#targetTime').dataset.instant)||null}
  if(screen==='world'){try{new Intl.DateTimeFormat('en',{timeZone:val('zone')})}catch{return notice('Unknown time zone')}state.zone=val('zone')}
  if(screen==='focus'){state.minutes=Math.max(1,Math.min(180,Math.round(+val('minutes'))));state.end=state.end?0:Date.now()+60000*state.minutes}
  break
@@ -710,6 +715,7 @@ main.addEventListener('touchend',e=>{
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{
  configureNotices(true)
+ paintDates()
  if(document.hidden){clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
 function resumeHome(){requestDaily();configureNotices(true);if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
