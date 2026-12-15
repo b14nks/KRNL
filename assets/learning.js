@@ -45,10 +45,17 @@ function compareSuggestions(a,b){
  const priority=Number(b[1].startsWith('space:'))-Number(a[1].startsWith('space:'))
  return priority||(usage.get(b[1])||0)-(usage.get(a[1])||0)
 }
+// Keep both kinds within reach, even when app launches dominate usage.
+function frequentChoices(commands){
+ if(!learningEnabled()||!usage.size)return []
+ const top=items=>items.filter(item=>usage.has(item[1])).sort(compareSuggestions).slice(0,3)
+ const launches=apps.map(([id,name])=>[1,'open:'+id,name,'app'])
+ return [...top(commands.filter(item=>item[1].startsWith('run:'))),...top(launches)].sort(compareSuggestions)
+}
 function learningSettings(){
  show('learning','Search learning',
   row('toggleLearning','Learn from selections',learningEnabled()?'On ✓':'Off')+
-  '<p class="explain">Frequently chosen apps and commands move up among similar matches as you type. Recent choices count more. Exact matches still come first.</p>'+
+  '<p class="explain">Tap the empty command bar to see up to three frequently used apps and three commands. Frequent choices also move up among similar matches as you type. Recent choices count more. Exact matches still come first.</p>'+
   '<p class="explain">Scores stay on this device. KRNL counts apps opened from Home, All apps and search, and built-in commands you select. It excludes Private Space activity, typed text and web searches.</p>'+
   row('confirmClearUsage','Clear learned scores','›')+
   '<p class="explain">Turning learning off pauses scoring and restores the original order. Turn it back on to use your saved scores again.</p>')

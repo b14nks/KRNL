@@ -157,7 +157,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.12 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.12.1 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }

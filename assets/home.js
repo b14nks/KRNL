@@ -12,7 +12,7 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
-function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));pruneUsage();render();if(screen==='apps')filterApps()}
+function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));pruneUsage();render();if(screen==='command'&&$('#query')&&!$('#query').value.trim())answers();if(screen==='apps')filterApps()}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -227,9 +227,19 @@ function searchResults(q){
   matches.sort(compareSuggestions)
   results.push(...matches.slice(0,8))
  }
- // Keep the default order for an empty query and for equal scores.
  if(q)results.sort(compareSuggestions)
- return {privatePrefix,html:results.map(([,action,name,label])=>row(action,name,label)).join('')}
+ else{
+  const frequent=frequentChoices(results)
+  if(frequent.length){
+   const shown=new Set(frequent.map(item=>item[1]))
+   const html='<div id="frequent"><h3>Frequently used</h3>'+resultRows(frequent)+'</div><h3>Commands</h3>'
+   return {privatePrefix,html:html+resultRows(results.filter(item=>!shown.has(item[1])))}
+  }
+ }
+ return {privatePrefix,html:resultRows(results)}
+}
+function resultRows(results){
+ return results.map(([,action,name,label])=>row(action,name,label)).join('')
 }
 function answers(){
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
