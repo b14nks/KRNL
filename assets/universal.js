@@ -46,7 +46,9 @@ function cancelSearch(){
  sourcesBridge?.cancel()
 }
 function clearSearchView(){
- if(screen==='command')goHome()
+ clearEvent()
+ if(screen==='command'){goHome();modal.replaceChildren()}
+ if(screen==='reminders'){goHome();sheet.replaceChildren()}
 }
 function clearEvent(){
  if(modal.querySelector('#searchEvent')){

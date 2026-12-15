@@ -272,3 +272,6 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 #answers .row span{overflow-wrap:anywhere}
 .pinChoice{flex:none;font-size:20px;min-width:46px;min-height:48px;color:var(--accent)}
 #answers h3{margin-top:16px}
+#guideRows .row b,.row[data-action^="cancelReminder:"] b{max-width:53%;font-size:12px;line-height:1.45;text-align:right;overflow-wrap:anywhere}
+#guideRows .row span,.row[data-action^="cancelReminder:"] span{overflow-wrap:anywhere}
+#guideRows .row{gap:12px;padding:10px 0}

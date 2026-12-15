@@ -34,7 +34,7 @@ function tile(k,d){
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
  case 'custom':return big(feedText(v.title??'',180))+sub(feedText(v.message??v.value??v,400))+stamp
  case 'weather':{const day=forecastDay(d,v);let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
- return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub((w===0?'Clear':w<4?'Cloudy':w<50?'Fog':w<70?'Rain':w<80?'Snow':w<85?'Showers':w<90?'Snow':'Storm')+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
+ return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub(conditions(w)+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
  }
 }
 let statusData={}
@@ -104,7 +104,7 @@ function refreshWidgets(){
  if(index===-1&&!screen)render()
 }
 setInterval(refreshWidgets,10000)
-const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'open:power',system:'system',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
+const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'diagnostics',system:'system',sys:'system','next event':'nextEvent','weather tomorrow':'tomorrow',reminders:'reminders',alarm:'prefill:alarm',remind:'prefill:remind',define:'prefill:define',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
 Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
@@ -253,6 +253,8 @@ function answers(){
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
  const privateMatch=privacyAnswer(q)
  if(privateMatch){$('#answers').innerHTML=privateMatch;return}
+ const terminal=terminalAnswer(original)
+ if(terminal){$('#answers').innerHTML=terminal;return}
  const alias=state.aliases.find(a=>a[0]===q)
  if(alias)q=alias[1]
  let html='',res=calculate(q)
@@ -520,7 +522,15 @@ function act(action){
   return notice(state.offline?'New feed requests paused · cached data remains':'Feeds enabled')
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
- case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type priv and choose Private Space, or type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
+ case 'guide':return guide()
+ case 'prefill':command();$('#query').value=k+' ';answers();return
+ case 'execute':return executeTerminal()
+ case 'executeConfirmed':return executeTerminal(true)
+ case 'nextEvent':return nextEvent()
+ case 'tomorrow':return tomorrow()
+ case 'diagnostics':return diagnostics()
+ case 'reminders':return reminderList()
+ case 'cancelReminder':device?.cancelReminder(k);return reminderList()
  case 'run':commandChosen(k);goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
@@ -606,7 +616,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button:not(.pinChoice):not([data-action="web"])')?.click()}
+document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query'){e.preventDefault();if(!modal.open)$('#answers button:not(.pinChoice):not([data-action="web"])')?.click()}}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')

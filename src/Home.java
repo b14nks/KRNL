@@ -30,6 +30,7 @@ public class Home extends Activity {
  private Map<String,ComponentName> apps=Collections.emptyMap();
  Map<String,ComponentName> searchApps(){return apps;}
  UniversalSearch search;
+ Terminal terminal;
  private int appVersion;
  private boolean pageReady;
  void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
@@ -63,6 +64,8 @@ public class Home extends Activity {
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
    public void onPageFinished(WebView v,String url){pageReady=true;refresh();zero.report();playing.changed();}
   });
+  terminal=new Terminal(this);
+  view.addJavascriptInterface(terminal,"TerminalDevice");
   search=new UniversalSearch(this);
   view.addJavascriptInterface(search,"SearchSources");
   view.addJavascriptInterface(new Bridge(),"Phone");
@@ -151,6 +154,7 @@ public class Home extends Activity {
  }
 
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+  if(code==43){terminal.permissionResult();return;}
   if(code==42){js("window.contactPermission?.("+search.contactsAllowed()+")");return;}
   if(code!=1){super.onRequestPermissionsResult(code,p,result);return;}
   if(result.length>0&&result[0]==0)pool.execute(this::agenda);
@@ -162,7 +166,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.14 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.15 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -231,6 +235,14 @@ public class Home extends Activity {
       caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)?"Ethernet":"Network";
     data.put("network",connection);
     data.put("online",caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+    Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+    if(b!=null){
+     if(b.hasExtra(BatteryManager.EXTRA_TEMPERATURE))data.put("temp",b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,0)/10.0);
+     if(b.hasExtra(BatteryManager.EXTRA_VOLTAGE))data.put("mv",b.getIntExtra(BatteryManager.EXTRA_VOLTAGE,0));
+     data.put("plug",b.getIntExtra(BatteryManager.EXTRA_PLUGGED,0));
+     data.put("chemistry",b.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY));
+     data.put("health",b.getIntExtra(BatteryManager.EXTRA_HEALTH,1));
+    }
    }catch(Exception ignored){}
    return data.toString();
   }

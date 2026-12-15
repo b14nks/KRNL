@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.14](https://github.com/b14nks/KRNL/releases/download/v1.14/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.15](https://github.com/b14nks/KRNL/releases/download/v1.15/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -150,6 +150,29 @@ Install KRNL.apk over the previous build. Press Home to return to the widget pag
 - The previews use example data. Device readings refresh while the homepage is visible.
 
 ## Terminal in 1.2
+### Terminal commands
+
+Open the command bar and enter **help** or **help timer**. Tap an example to edit it. Command arguments never become learned ranking keys.
+
+| Example | Behavior |
+| --- | --- |
+| next event | Show the next Agenda item. The shorter next command still skips a track. |
+| alarm 7:30 | Request an alarm using local 24-hour time or an am/pm suffix. |
+| timer 15m | Request a duration in seconds, minutes or hours, up to 24 hours. |
+| note Buy coffee | Append a line to Notes on this device. |
+| remind 6pm Laundry | Confirm a local reminder at the next occurrence of that time. |
+| reminders | List pending reminders and cancel individual entries. |
+| brightness 40 | Set manual brightness from 1 to 100 percent. Leave adaptive mode manually if needed. |
+| volume 70 | Adjust media volume from 0 to 100 percent. |
+| define entropy | Confirm before sending a definition query to the Android web search app. Disabled offline. |
+| weather tomorrow | Show the configured location’s next daily forecast in your chosen units. |
+| battery | View charge, power source, temperature, voltage, chemistry and health where reported. |
+| sys | Show network, memory, storage, Android version and uptime. |
+
+KRNL checks ZeroHour separately for alarm and timer support. With ZeroHour 2.10 or newer, alarm 7:30 sets a one-time alarm for the next 07:30 and timer 15m starts a 15-minute countdown. ZeroHour opens the matching tab and keeps existing running or paused timers, repeat alarms and snoozes intact. Older builds including ZeroHour 2.9 trigger a prompt to use a compatible Android clock instead. Confirm the result in the clock app. The clock request requires SET_ALARM. Brightness uses Android’s optional Modify system settings access.
+
+Reminders request notification access to **post** alerts, independent of the media notification listener. Pending reminder text and times stay in KRNL’s private app storage until delivery or cancellation. KRNL restores schedules after boot or app replacement. Android may delay delivery, especially during battery saving. Use an alarm for time-critical alerts. Disabling notifications can prevent delivery.
+
 **Universal search**
 
 Under Settings → Universal search, Android settings matches are enabled by default. Calendar events, contacts and app shortcuts are separate opt-ins. Type at least two characters. Calendar matches use the current Agenda window (up to 20 events from the selected Android calendars or Proton). Select an event for its title and time. Contact name search requires Android contacts access. Tap a name to view it in Android. App shortcuts depend on launcher access and actions published by visible apps in your current profile. Try an app name or an action such as “compose”.

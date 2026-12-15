@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="21" android:versionName="1.14">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="22" android:versionName="1.15">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -6,8 +6,15 @@
  <uses-permission android:name="android.permission.BIND_APPWIDGET"/>
  <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES"/>
  <uses-permission android:name="android.permission.READ_CONTACTS"/>
- <queries><package android:name="app.zerohour.android"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+ <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+ <queries><intent><action android:name="android.intent.action.SET_ALARM"/></intent><intent><action android:name="android.intent.action.SET_TIMER"/></intent><package android:name="app.zerohour.android"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
  <application android:label="KRNL" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <receiver android:name=".Reminders" android:exported="false">
+  <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+ </receiver>
  <service android:name=".MediaNotices" android:label="KRNL Now Playing" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
   <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
  </service>

@@ -49,7 +49,7 @@ final class Weather {
     place=p;last=source;
    }
    stage="Forecast";
-   JSONObject data=new JSONObject(reader.read("https://api.open-meteo.com/v1/forecast?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&past_days=1&forecast_days=3&timezone=auto&timeformat=unixtime"));
+   JSONObject data=new JSONObject(reader.read("https://api.open-meteo.com/v1/forecast?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code&past_days=1&forecast_days=3&timezone=auto&timeformat=unixtime"));
    data.getJSONObject("current").getDouble("temperature_2m");
    data.getJSONObject("current").getInt("weather_code");
    for(String key:new String[]{"temperature_2m_max","temperature_2m_min"})data.getJSONObject("daily").getJSONArray(key).getDouble(1);
