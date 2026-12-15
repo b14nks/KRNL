@@ -28,7 +28,7 @@ const {resolve}=require('node:path')
    assert.equal(await page.locator('#answers [data-action="web"]').count(),0)
    await page.press('#query','Enter')
    assert.deepEqual(await actions(),[action])
-   assert.equal(await page.locator('#query').inputValue(),'')
+   assert.equal(await page.locator('#query,#answers').count(),0)
   }
   await click('command')
   await page.evaluate(()=>receiveApps([['drive','Proton Drive'],['news','Private News'],['met','Weather Radar'],['weath','Wea'],['music','Media'],['flash','Quick Flashcards'],['word','Flashlight Pro']]))

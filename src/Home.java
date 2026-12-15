@@ -28,6 +28,8 @@ public class Home extends Activity {
  final ExecutorService pool=Executors.newFixedThreadPool(3);
  // Only the main thread publishes and consumes a complete launcher snapshot.
  private Map<String,ComponentName> apps=Collections.emptyMap();
+ Map<String,ComponentName> searchApps(){return apps;}
+ UniversalSearch search;
  private int appVersion;
  private boolean pageReady;
  void js(String code){runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript(code,null);});}
@@ -61,6 +63,8 @@ public class Home extends Activity {
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
    public void onPageFinished(WebView v,String url){pageReady=true;refresh();zero.report();playing.changed();}
   });
+  search=new UniversalSearch(this);
+  view.addJavascriptInterface(search,"SearchSources");
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
  }
@@ -71,8 +75,8 @@ public class Home extends Activity {
   if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
   else super.onActivityResult(request,result,data);
  }
- protected void onResume(){super.onResume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();playing.resume();refresh();js("window.resumeHome?.()");}
- protected void onPause(){playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
+ protected void onResume(){super.onResume();search.resume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();playing.resume();refresh();js("window.resumeHome?.()");}
+ protected void onPause(){search.pause();js("window.clearSearchView?.()");playing.pause();if(space!=null)space.pause();view.onPause();super.onPause();}
  protected void onDestroy(){proton.cancel();playing.destroy();if(torch!=null)torch.close();if(space!=null)space.destroy();pool.shutdownNow();view.destroy();super.onDestroy();}
  public void onUserInteraction(){super.onUserInteraction();if(space!=null)space.input();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(space!=null)space.homePressed();js("window.homePage?.()");}
@@ -147,6 +151,7 @@ public class Home extends Activity {
  }
 
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+  if(code==42){js("window.contactPermission?.("+search.contactsAllowed()+")");return;}
   if(code!=1){super.onRequestPermissionsResult(code,p,result);return;}
   if(result.length>0&&result[0]==0)pool.execute(this::agenda);
   else js("window.notice?.('Calendar access declined')");
@@ -157,7 +162,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.13 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.14 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }

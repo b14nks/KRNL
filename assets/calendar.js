@@ -16,6 +16,7 @@ function protonDisplay(){
 }
 function protonChanged(){
  protonDisplay()
+ refreshEvents()
  render()
  if(screen==='feeds'){
   if(!modal.open)sources()
@@ -102,6 +103,7 @@ function calendarName(){
 function receiveAgenda(a,list=[],selected='all',issue=''){
  if(proton.active)return
  agenda=a;calendars=list;calendarSource=selected;agendaIssue=issue
+ refreshEvents()
  render()
  if(screen==='feeds'){
   if(a===null&&modal.querySelector('.calendarList')){modal.close();modal.replaceChildren()}

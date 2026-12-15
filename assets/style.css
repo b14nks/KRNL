@@ -268,5 +268,7 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 .searchTools,.searchItem{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .searchTools{margin-bottom:12px}
 .searchItem .row{min-width:0}
+#answers .row b{max-width:48%;overflow-wrap:anywhere;text-align:right}
+#answers .row span{overflow-wrap:anywhere}
 .pinChoice{flex:none;font-size:20px;min-width:46px;min-height:48px;color:var(--accent)}
 #answers h3{margin-top:16px}

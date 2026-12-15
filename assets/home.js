@@ -238,7 +238,7 @@ function searchResults(q){
    return {privatePrefix,html:html+resultRows(results.filter(item=>!shown.has(item[1])))}
   }
  }
- return {privatePrefix,html:resultRows(results)}
+ return {privatePrefix,html:resultRows(results.filter(item=>item[0]<=1)),loose:resultRows(results.filter(item=>item[0]>1))}
 }
 function resultRows(results){
  return results.map(([,action,name,label])=>{
@@ -249,6 +249,7 @@ function resultRows(results){
  }).join('')
 }
 function answers(){
+ cancelSearch()
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
  const privateMatch=privacyAnswer(q)
  if(privateMatch){$('#answers').innerHTML=privateMatch;return}
@@ -260,6 +261,8 @@ function answers(){
  if(special)html+=row('special',special[1]+' '+special[2],'↗')
  const results=searchResults(q)
  html+=results.html
+ if(!special&&res===undefined&&!results.privatePrefix)html+=universalRows(q)
+ if(results.loose)html+=(html.includes('<h3>')?'<h3>More apps</h3>':'')+results.loose
  if(q&&!state.offline&&!special&&res===undefined&&!results.privatePrefix)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
 }
@@ -295,12 +298,13 @@ function render(){
  if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
 }
 function show(s,title,html){
+ if(screen==='command')cancelSearch()
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true
  sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2>'+esc(title)+'</h2>'+btn('close','×')+'</header>'+html
  sheet.scrollTop=0
 }
-function goHome(){if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning','hiddenApps'].includes(screen))settings();else goHome()}
+function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -331,7 +335,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -494,6 +498,12 @@ function act(action){
  case 'flash':return phone.flashlight?.(k)
  case 'layout':state.cards=!state.cards;save();return appearance()
  case 'command':return command()
+ case 'universal':return universalSettings()
+ case 'searchToggle':return searchToggle(k)
+ case 'event':return openSearchEvent(i)
+ case 'match':
+  if(i!==searchSerial||incognito)return
+  sourcesBridge?.select(i,Number(action.split(':')[2]));return goHome()
  case 'pinChoice':return pinChoice(action.slice(10))
  case 'hiddenApps':return manageHidden()
  case 'hide':return toggleHidden(action.slice(5))
@@ -596,7 +606,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button:not(.pinChoice)')?.click()}
+document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button:not(.pinChoice):not([data-action="web"])')?.click()}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')
@@ -642,9 +652,9 @@ main.addEventListener('touchend',e=>{
  else if(y< -85&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
+ if(document.hidden){clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
-function resumeHome(){stopGesture();checkProton();render();update()}
+function resumeHome(){if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return

@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.13](https://github.com/b14nks/KRNL/releases/download/v1.13/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.14](https://github.com/b14nks/KRNL/releases/download/v1.14/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -150,6 +150,12 @@ Install KRNL.apk over the previous build. Press Home to return to the widget pag
 - The previews use example data. Device readings refresh while the homepage is visible.
 
 ## Terminal in 1.2
+**Universal search**
+
+Under Settings → Universal search, Android settings matches are enabled by default. Calendar events, contacts and app shortcuts are separate opt-ins. Type at least two characters. Calendar matches use the current Agenda window (up to 20 events from the selected Android calendars or Proton). Select an event for its title and time. Contact name search requires Android contacts access. Tap a name to view it in Android. App shortcuts depend on launcher access and actions published by visible apps in your current profile. Try an app name or an action such as “compose”.
+
+Incognito suppresses all three optional sources. Contacts, shortcuts and event matches are excluded from learned rankings. Web searches require an explicit selection or a search command. Disable contacts here to stop lookups, or revoke Android permission under App permissions.
+
 Star an app or command to pin it above Frequently used. Incognito hides pins and learned suggestions and pauses scoring until switched off or KRNL restarts. Settings → Hide apps removes ordinary apps from launcher results, favorites, pins and scores. This is a display preference, not an app lock. Settings → Offline mode blocks new feed requests and launcher web searches. Cached information remains visible and existing requests may finish.
 
 Home defaults to a text layout inspired by [Maetryx TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl). Switch under Settings → Appearance → Home layout. The command bar is available in both layouts. Exact names rank first, followed by prefixes, word starts, substrings and loose app matches. **Settings → Search learning** is on by default. Tap the empty command bar to see up to three frequently used apps and three commands together in score order. Clear the input to see them again. Among equally strong partial matches, frequently used apps and commands rise as you select them. Exact matches keep their priority and commands win equal scores. Learning counts successful ordinary app launch requests from KRNL and selected built-in commands. Older choices fade as you make new ones. Scores stay in local storage and are excluded from layout transfers. Private Space actions, query text, phone numbers and web searches are excluded. Turn learning off to pause it and restore the original order, or clear scores to start fresh. Enter help for examples. Commands include app search, arithmetic, conversions, web search, and phone numbers for the dialer or SMS composer. They do not execute shell commands. Use alias w weather to save a shortcut and unalias w to remove it.
