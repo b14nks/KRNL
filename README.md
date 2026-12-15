@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.16](https://github.com/b14nks/KRNL/releases/download/v1.16/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.17](https://github.com/b14nks/KRNL/releases/download/v1.17/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -68,11 +68,21 @@ For a snapshot without a sharing URL, [export an ICS file](https://proton.me/sup
 
 Run node tests/calendar.cjs for simulated selection, theme, removal and permission checks. Live sync requires an Android device with the subscription configured.
 
+## Notification center and Home widget
+
+Open **Settings → Notifications** or type `notifications`. Enabling the center adds a bell and the optional Alerts widget. In Android’s notification access settings, select **KRNL Media and Notifications**. Android gives the listener broad access that can include personal messages. The center requires its own opt-in even when you have granted this access for Media. Turning off the center leaves Media’s Android grant alone. Revoking the system grant stops both.
+
+The widget shows app names and counts only. Tap it or the bell to browse active alerts by app. Use **Preferences** to hide the widget or opt into public previews. Only alerts marked public by the sender can display a title or expandable message. Private text stays hidden and secret alerts are omitted. **Filter apps** excludes apps from both displays. New visible launcher apps are included by default.
+
+Requires Android 10 or later in the owner profile. Private Space, work profiles, hidden apps and unverified origins are excluded. App group summaries are skipped to avoid double counting. Open appears for verified activity actions on Android 12 or later. Dismiss removes a supported alert from Android as well. KRNL clears active data on pause, lock and listener disconnect. No history or notification content is saved or sent.
+
+On a phone, verify with a non-sensitive test alert that access is optional, widget counts follow the Android shade, and opening or dismissing one item affects only that item. Check a second profile, a hidden app, a private alert, lock and unlock, permission revocation and Media controls.
+
 ## Now Playing
 
 The Media tab displays artwork embedded in a verified session when the player supplies it. KRNL scales the image in memory and clears it when access or the session ends. It ignores artwork URLs, so players that supply only a link show the text and controls alone.
 
-Tap **Media** beside the page selector or type `media`. Android 10 and newer can show the owner profile’s current track, artist or show, player and supported controls. To opt in, review the disclosure and choose KRNL Now Playing in Android’s notification access settings. Android grants broad access to notifications, including personal messages. You can revoke it there at any time.
+Tap **Media** beside the page selector or type `media`. Android 10 and newer can show the owner profile’s current track, artist or show, player and supported controls. To opt in, review the disclosure and choose KRNL Media and Notifications in Android’s notification access settings. Android grants broad access to notifications, including personal messages. You can revoke it there at any time.
 
 KRNL matches media notification tokens and user identity against the current user’s active sessions. It takes titles and playback state from the session. Missing access, unsupported profiles or unverified sessions leave metadata and session controls unavailable. No private or work profile playback is intentionally displayed. Notification contents and media history are neither logged nor sent to a server. Existing network access is for your configured feeds.
 

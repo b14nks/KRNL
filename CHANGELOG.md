@@ -1,5 +1,15 @@
 # Changelog
 
+## KRNL 1.17
+
+Open Settings → Notifications or type notifications. Enable the center to add a bell and an optional Home widget with app names and counts. Filter apps, group active alerts and open or dismiss individual items where supported.
+
+This feature starts off, even when Media has access. Android grants broad notification access through KRNL Media and Notifications. Public text previews are optional. Private text stays hidden. Secret alerts, hidden apps and unverified or other profiles are excluded. No notification archive or new permissions.
+
+Requires the Android 10+ owner profile. Opening supported alerts requires Android 12+. Tested with simulated notifications. Physical GrapheneOS verification pending.
+
+Credit to Maetryx for [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl).
+
 ## KRNL 1.16
 
 **Settings → App connections** brings together Zero Hour, [ODMT](https://github.com/b14nks/ODMT) and Proton Calendar.

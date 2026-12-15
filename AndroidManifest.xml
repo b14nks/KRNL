@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="24" android:versionName="1.16">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="25" android:versionName="1.17">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -16,7 +16,7 @@
  <receiver android:name=".Reminders" android:exported="false">
   <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
  </receiver>
- <service android:name=".MediaNotices" android:label="KRNL Now Playing" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+ <service android:name=".MediaNotices" android:label="KRNL Media and Notifications" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
   <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
  </service>
  <activity android:name=".Home" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:excludeFromRecents="true">

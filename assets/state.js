@@ -1,7 +1,7 @@
 'use strict'
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
 const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
-const widgets={media:'Media player',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
+const widgets={media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 const defaultWidgets=['media','weather','calendar','agenda','power','system']
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const known=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)

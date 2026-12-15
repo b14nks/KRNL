@@ -12,7 +12,7 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
-function receiveApps(a){installedApps=a.sort((a,b)=>a[1].localeCompare(b[1]));apps=installedApps.filter(([id])=>!state.hiddenApps.includes(id));pruneUsage();render();if(screen==='command'&&$('#query'))answers();if(screen==='apps')filterApps()}
+function receiveApps(a){installedApps=a.sort((a,b)=>a[1].localeCompare(b[1]));apps=installedApps.filter(([id])=>!state.hiddenApps.includes(id));pruneUsage();render();if(screen==='noticeFilters')paintNoticeFilters();if(screen==='command'&&$('#query'))answers();if(screen==='apps')filterApps()}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -103,6 +103,7 @@ function dashboard(d){
  const meter=n=>'<div class="meter"><div style="width:'+n+'%"></div></div>'
  return '<div class="dashboard">'+state.widgets.map(k=>{
   if(k==='media')return transport()
+  if(k==='notifications')return noticeWidget()
   if(k==='calendar'){
    let days=''
    for(let i=0;i<7;i++){
@@ -128,6 +129,7 @@ function refreshWidgets(){
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'diagnostics',system:'system',sys:'system','next event':'nextEvent','weather tomorrow':'tomorrow',reminders:'reminders',alarm:'prefill:alarm',remind:'prefill:remind',define:'prefill:define',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
 cmds.macros='macros'
+cmds.notifications='notifications'
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
 Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
@@ -309,12 +311,13 @@ function specialCommand(web){
  save();goHome()
 }
 function render(){
+ configureNotices()
  const d=new Date,p=state.pages[index]||{name:"KRNL"},time=state.twelve?((d.getHours()+11)%12+1)+':'+pad(d.getMinutes()):hm(d)
  if(document.body.dataset.theme!==state.theme){document.body.dataset.theme=state.theme;phone.theme?.(state.theme)}
  main.className=sleeping()?'sleep':index===-1?state.cards?'homepage':'homepage terminal':''
  phone.widgetBar?.(index===-1&&!screen&&!sleeping())
  if(sleeping()){main.innerHTML=btn('wake','<h1>'+digits(time,state.theme)+'</h1>Tap to wake');return}
- main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+btn('settings','Settings ⚙')+'</header>'+
+ main.innerHTML='<header>'+btn('playlist','<em></em> '+esc(p.name)+(index===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
  (index===-1&&zero.clock?'':btn('alarm','<h1>'+digits(time,state.theme)+(state.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
  (state.plain?'':banner(state.scene))+(index===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
@@ -328,9 +331,10 @@ function show(s,title,html){
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true
  sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2>'+esc(title)+'</h2>'+btn('close','×')+'</header>'+html
  sheet.scrollTop=0
+ configureNotices()
 }
-function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
+function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
+function goBack(){if(modal.open)return modal.close();if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -361,7 +365,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('connections','App connections')+row('appearance','Appearance',state.theme)+row('macros','Macros',state.macros.length)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('connections','App connections')+row('appearance','Appearance',state.theme)+row('noticeOptions','Notifications',noticePrefs.enabled?'On':'Off')+row('macros','Macros',state.macros.length)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -528,6 +532,9 @@ function act(action){
  case 'command':return command()
  case 'macro':return macroAction(k,action.split(':')[2])
  case 'macros':return macroList()
+ case 'notifications':return openNotices()
+ case 'noticeOptions':return noticeSettings()
+ case 'alert':return noticeAction(action)
  case 'universal':return universalSettings()
  case 'searchToggle':return searchToggle(k)
  case 'event':return openSearchEvent(i)
@@ -570,6 +577,7 @@ function act(action){
   return phone.media?.(k,playback.id)
  case 'widgets':return customize()
  case 'widget':{
+  if(k==='notifications'&&!noticePrefs.enabled&&!state.widgets.includes(k))return noticeSettings()
   let y=sheet.scrollTop
   if(state.widgets.includes(k))state.widgets=state.widgets.filter(w=>w!==k)
   else state.widgets.push(k)
@@ -690,9 +698,10 @@ main.addEventListener('touchend',e=>{
  else if(y< -85&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{
+ configureNotices(true)
  if(document.hidden){clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
-function resumeHome(){if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
+function resumeHome(){configureNotices(true);if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return

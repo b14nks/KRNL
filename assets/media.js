@@ -61,7 +61,7 @@ function mediaPanel(selected=true){
  show('media',isEva()?'02 / MEDIA':'Media','<div class="mediaDetails">'+detail+'</div>'+
  '<div class="volume">'+btn('media:down','−')+'<span>Volume · '+pct(statusData.volume,statusData.max)+'%</span>'+btn('media:up','+')+'</div>'+
  row('open:music','Open music app')+row('apps','Choose from all apps')+
- (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. KRNL uses only media session information from this profile, including embedded artwork. It does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
+ (m.mode==='unsupported'?'':'<p class="explain">Android grants broad notification access, including personal messages. Media uses session information and embedded artwork from this profile. Select KRNL Media and Notifications in Android. The center requires a separate opt-in in KRNL Settings. KRNL does not save or send notifications or listening history.</p>'+row('open:mediaAccess',m.mode==='off'?'Review notification access':'Manage notification access','↗')))
  if(cover){
   if(previous&&previous.dataset.key===key)sheet.querySelector('.mediaDetails').prepend(previous)
   else phone.mediaArt?.(m.id,m.art)

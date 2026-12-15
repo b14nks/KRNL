@@ -284,3 +284,28 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 #macroApps{max-height:46vh;overflow:auto}
 #stepForm .explain{margin:12px 0}
 #stepForm [role=alert]{color:var(--fg);font-weight:bold}
+.noticeBell{display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;color:var(--accent)}
+.noticeBell b,.alertGroup>summary b{font:700 12px monospace;border:1px solid currentColor;border-radius:var(--radius);padding:2px 5px}
+.dashboard .w-notifications{grid-column:1/-1;min-height:82px}
+.w-notifications small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.alertTools,.alertActions,.alertTitle,.alertGroup>summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.alertTools button,.alertActions button,#noticeList summary{font:600 14px monospace;min-height:44px}
+.alertTools button,.alertActions button{color:var(--accent)}
+.alertGroup{border:1px solid var(--line);border-radius:var(--radius);margin:12px 0;overflow:hidden;overflow-wrap:anywhere}
+.alertGroup>summary{background:var(--panel);padding:7px 12px;cursor:pointer}
+.alertGroup>summary span{flex:1}
+.alertGroup>summary:before{content:'+';color:var(--accent)}
+.alertGroup[open]>summary:before{content:'−'}
+.alertGroup>summary::-webkit-details-marker{display:none}
+.alertItem{margin:0;padding:14px 12px 12px;border-top:1px solid var(--line);line-height:1.4}
+.alertTitle small{color:var(--muted);flex:none;margin:0}
+.alertTitle b{min-width:0}
+.alertItem details summary{cursor:pointer;line-height:44px}
+.alertItem details div{white-space:pre-wrap;padding-bottom:10px}
+.alertActions{justify-content:flex-end;gap:22px}
+.alertActions button:last-child{color:var(--fg)}
+#noticeList h2{margin-top:32px}
+#noticeOptions .row b{flex:none}
+#alertApps .row b{flex:none}
+#noticeOptions .row span,#alertApps .row span{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:365px){#noticeOptions .row b{font-size:12px}#noticeOptions .row span{font-size:14px}}
