@@ -22,6 +22,13 @@ public class DevicePanelsTest {
   Shadows.shadowOf(home.getSystemService(AppOpsManager.class)).setMode(
    AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),home.getPackageName(),mode);
  }
+ @Test public void unsupportedCompanionIsQuiet(){
+  TestHome activity=Robolectric.buildActivity(TestHome.class).get();
+  Home.Bridge bridge=activity.new Bridge();
+  assertFalse(bridge.acceptsTheme());
+  assertFalse(bridge.shareTheme("Paper"));
+  assertFalse(bridge.shareTheme("Paper|#ffffff"));
+ }
  @Test public void accessIsForegroundOwnerOnly()throws Exception{
   home=Robolectric.buildActivity(TestHome.class).get();
   UserManager user=home.getSystemService(UserManager.class);

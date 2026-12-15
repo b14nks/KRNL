@@ -174,7 +174,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.19 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.20 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -269,10 +269,34 @@ public class Home extends Activity {
     }catch(Exception e){js("notice('Media control unavailable')");}
    });
   }
+  @JavascriptInterface public boolean darkMode(){
+   return (getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+     ==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+  }
+  @JavascriptInterface public boolean reducedMotion(){
+   return !android.animation.ValueAnimator.areAnimatorsEnabled();
+  }
+  // Opt-in companion contract. ZeroHour enables this receiver only when following KRNL.
+  private final ComponentName receiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlThemeReceiver");
+  @JavascriptInterface public boolean acceptsTheme(){
+   try{
+    ActivityInfo r=getPackageManager().getReceiverInfo(receiver,0);
+    return r.enabled&&r.exported&&r.applicationInfo.enabled
+     &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
+   }catch(Exception ignored){return false;}
+  }
+  @JavascriptInterface public boolean shareTheme(String name){
+   if(name==null||!name.matches("[A-Za-z -]{1,24}")||!acceptsTheme())return false;
+   try{
+    sendBroadcast(new Intent("app.krnl.home.THEME_V1").setComponent(receiver).putExtra("theme",name));
+    return true;
+   }catch(RuntimeException ignored){return false;}
+  }
   @JavascriptInterface public void theme(String name){
    runOnUiThread(()->{
     SurfaceColors colors=SurfaceColors.forTheme(name);
     zero.theme(colors);
+    if(space!=null)space.palette(name);
     boolean light=colors.light;
     int color=colors.bg;
     Window w=getWindow();

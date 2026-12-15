@@ -75,6 +75,7 @@ final class PrivateSpace {
  }
  private void say(String s){if(foreground)Toast.makeText(home,s,Toast.LENGTH_SHORT).show();}
  private long now(){return SystemClock.elapsedRealtime();}
+ void palette(String name){theme=name;}
  void configure(boolean leave,int seconds,String palette){
   theme=palette;policy.configure(leave,seconds,now());schedule();
  }

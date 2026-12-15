@@ -1,0 +1,36 @@
+body.customPalette[data-theme=Nothing] .primary{color:var(--bg)}
+body.previewing aside{height:auto;bottom:auto;padding-bottom:0;overflow:visible;border-bottom:1px solid var(--line)}
+body.previewing aside header{margin:0;border:0}
+body.previewing main{padding-top:66px}
+body.previewing main>*{pointer-events:none}
+.switchPair,.typeOptions,.swatches{display:flex;gap:6px;align-items:center}
+.typeOptions,.switchPair{margin-top:8px}
+:is(.switchPair,.typeOptions) button{flex:1;min-width:0;font-size:13px;padding:0 2px;border-radius:var(--radius);border:1px solid var(--line)}
+.typeOptions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.typeOptions button{width:100%;min-height:48px}
+body .typeOptions button.primary,body .switchPair button.primary{min-width:0;flex:1;padding:0 2px}
+body .switchPair button{min-height:48px}
+body .typeOptions button[data-action^="adjust:cursor"]{font-size:12px}
+.swatches i,.row b i{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:middle;border:1px solid var(--line)}
+.typeExample{background:var(--panel);color:var(--accent);font-family:monospace;text-align:center}
+#colorChip{height:56px;border:1px solid var(--line);border-radius:var(--radius)}
+dialog input[type=range]{accent-color:var(--accent);padding:0;width:100%;margin:0}
+.colorDemo b{color:var(--accent)}
+.colorDemo span{color:var(--secondary)}
+body.weight main :is(button,.tile strong,.tile b,.tile small,.item,.prompt,.trackCopy b,.date){font-weight:var(--typeWeight)!important}
+body.typeSize main :is(.terminal .tile strong,.tile b,.item,.prompt,.trackCopy b,.date,footer button){font-size:calc(14px + var(--typeShift))!important}
+body.typeSize main :is(.tile h3,.tile small,.artist,header button){font-size:calc(11px + var(--typeShift))!important}
+body.spacing main .dashboard:not(.customGrid){row-gap:max(1px,calc(7px + var(--air)*2))}
+body.spacing main.terminal .dashboard:not(.customGrid){row-gap:max(0px,calc(3px + var(--air)*2))}
+body.spacing main .customGrid{row-gap:calc(6px + var(--air))}
+body.spacing main .dashboard .tile{padding-block:calc(8px + var(--air))}
+body.spacing .row{min-height:calc(58px + var(--air)*3)}
+body.typeSize .prompt{white-space:normal;text-align:left}
+body.typeSize main .tile h3{white-space:normal;overflow-wrap:anywhere}
+body.typeSize main .dashboard .tile>*{min-width:0;overflow-wrap:anywhere}
+body.typeSize main .date{white-space:normal}
+body.typeSize main .date span{flex-shrink:0}
+body.typeSize main .tile strong{overflow-wrap:anywhere}
+body.typeSize main .dashboard .slot.compact .tile h3{white-space:nowrap}
+body[data-motion=still] .stateFlash{animation:none}
+@media(max-width:360px){body.typeSize main header button{letter-spacing:0}.typeOptions button{font-size:12px}}

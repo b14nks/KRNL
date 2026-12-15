@@ -1,0 +1,226 @@
+'use strict'
+const themeFields={bg:'Background',fg:'Text',accent:'Accent',secondary:'Secondary'}
+const styleModes={manual:'Manual',solar:'Sunrise & sunset',schedule:'Schedule',system:'Android system'}
+const cursorNames={line:'Underline',bar:'Bar',block:'Block',none:'None'}
+const motionNames={system:'Follow Android',still:'Still',off:'No weather'}
+const darkQuery=matchMedia('(prefers-color-scheme: dark)')
+const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)')
+const swatches=new Map()
+function baseColors(theme){
+ if(!swatches.has(theme)){
+  const probe=document.createElement('span')
+  probe.dataset.theme=theme
+  document.body.append(probe)
+  const css=getComputedStyle(probe)
+  swatches.set(theme,Object.fromEntries(Object.keys(themeFields).map(k=>[k,css.getPropertyValue('--'+k).trim()])))
+  probe.remove()
+ }
+ return swatches.get(theme)
+}
+const rgb=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16))
+const hexColor=values=>'#'+values.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
+function luminance(hex){
+ return rgb(hex).reduce((sum,n,i)=>{
+  const c=n/255
+  return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+ },0)
+}
+function contrast(a,b){
+ const x=luminance(a)+.05,y=luminance(b)+.05
+ return Math.max(x/y,y/x)
+}
+function readable(c){
+ return contrast(c.bg,c.fg)>=4.5&&contrast(c.bg,c.accent)>=3&&contrast(c.bg,c.secondary)>=3
+}
+function designPrefs(raw){
+ const r=isRecord(raw)?raw:{},colors={}
+ for(const theme of themes){
+  const c=r.colors?.[theme],keys=Object.keys(themeFields)
+  if(keys.every(k=>typeof c?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(c[k]))&&readable(c))
+   colors[theme]=Object.fromEntries(keys.map(k=>[k,c[k]]))
+ }
+ const clock=(v,fallback)=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:fallback
+ const day=clock(r.day,'07:00'),night=clock(r.night,'19:00')
+ return {colors,day,night,mode:known(r.mode,styleModes)&&!(r.mode==='schedule'&&day===night)?r.mode:'manual',
+  dark:themes.includes(r.dark)?r.dark:'Midnight',cursor:known(r.cursor,cursorNames)?r.cursor:'line',
+  motion:known(r.motion,motionNames)?r.motion:'system',
+  size:[-1,0,1,2].includes(r.size)?r.size:0,weight:[400,500,600,700].includes(r.weight)?r.weight:0,
+  space:[-1,0,1,2].includes(r.space)?r.space:0}
+}
+state.design=designPrefs(state.design)
+function themeAt(base,p,d){
+ switch(p.mode){
+ case 'solar':return skyAt(d,state.weather?cache.weather?.data:null).night?p.dark:base
+ case 'schedule':return range(p.day,p.night,hm(d))?base:p.dark
+ case 'system':return (phone.darkMode?.()??darkQuery.matches)?p.dark:base
+ default:return base
+ }
+}
+function paintColors(el,c){
+ for(const k of [...Object.keys(themeFields),'muted','line','panel'])el.style.removeProperty('--'+k)
+ if(!c)return
+ const bg=rgb(c.bg),fg=rgb(c.fg)
+ const blend=f=>hexColor(bg.map((n,i)=>n+(fg[i]-n)*f))
+ for(const [k,v] of Object.entries({...c,muted:blend(.82),line:blend(.27),panel:blend(.045)}))el.style.setProperty('--'+k,v)
+}
+let appliedToken='',displayKey='',sharedName=''
+function themeSharing(){
+ const ready=phone.acceptsTheme?.()
+ return '<p class="explain">Hosted widgets use KRNL colors automatically. Optional app sync sends only the active preset name to ZeroHour on this profile. Custom colors stay in KRNL.</p>'+
+  (state.shareTheme||ready?row('themeSharing','Share preset',state.shareTheme?(ready?'On ✓':'Paused · turn off'):'Off'):
+  '<p class="explain">App sync needs a compatible ZeroHour version with theme sharing enabled.</p>')
+}
+function styleHome(d){
+ const preview=screen==='preview',p=preview?look.design:state.design
+ const theme=preview?draftTheme():themeAt(state.theme,p,d)
+ const c=p.colors[theme],body=document.body
+ const token=c?[theme,c.bg,c.fg,c.accent,c.secondary].join('|'):theme
+ const key=[token,p.weight,p.size,p.space,p.cursor,p.motion,preview].join(':')
+ if(key!==displayKey){
+  displayKey=key;body.dataset.theme=theme
+  paintColors(body,c)
+  body.classList.toggle('customPalette',!!c)
+  body.dataset.cursor=p.cursor
+  body.dataset.motion=p.motion
+  body.style.setProperty('--typeShift',p.size+'px')
+  body.style.setProperty('--air',p.space*2+'px')
+  body.style.setProperty('--typeWeight',p.weight||'inherit')
+  body.classList.toggle('typeSize',!!p.size)
+  body.classList.toggle('weight',!!p.weight)
+  body.classList.toggle('spacing',!!p.space)
+  body.classList.toggle('previewing',preview)
+ }
+ if(!preview&&token!==appliedToken){
+  appliedToken=token
+  phone.theme?.(token)
+ }
+ if(!preview&&state.shareTheme===true&&sharedName!==theme){
+  sharedName=theme
+  if(phone.acceptsTheme?.())phone.shareTheme?.(theme)
+ }
+ return theme
+}
+function themeToken(){
+ const name=themeAt(state.theme,state.design,new Date()),c=state.design.colors[name]
+ return c?[name,c.bg,c.fg,c.accent,c.secondary].join('|'):name
+}
+darkQuery.addEventListener('change',()=>{if(state.design.mode==='system')render()})
+reduceQuery.addEventListener('change',()=>render())
+function editDesign(reset){
+ if(reset)look={theme:state.theme,scene:state.plain?'NONE':state.scene,design:designPrefs(state.design),slot:'theme'}
+ const p=look.design,theme=draftTheme(),auto=p.mode!=='manual'
+ const palette=p.colors[theme]||baseColors(theme)
+ const chips=Object.keys(themeFields).map(k=>'<i style="background:'+palette[k]+'"></i>').join('')
+ show('appearance','Appearance',
+  '<div class="face" data-theme="'+theme+'"><div class="date">KRNL <span>'+theme+'</span></div>'+
+  '<div class="readout">'+digits('09:41',theme)+'</div>'+banner(look.scene)+'</div>'+
+  '<div class="lookButtons">'+btn('cancelLook','Cancel')+btn('design:preview','Preview')+btn('applyLook','Apply','primary')+'</div>'+
+  row('design:mode','Switch themes',styleModes[p.mode])+
+  (auto?'<div class="switchPair">'+btn('design:day',p.mode==='system'?'Light':'Day',look.slot==='theme'?'primary':'')+
+   btn('design:night',p.mode==='system'?'Dark':'Night',look.slot==='dark'?'primary':'')+'</div>':'')+
+  (p.mode==='schedule'?row('design:times','Daytime',p.day+' – '+p.night):'')+
+  row('colors','Theme',theme+' ›')+
+  btn('design:palette','<span>Custom colors</span><b class="swatches">'+chips+'</b>','row')+
+  row('art','Landscape',scenes[look.scene]+' ›')+
+  row('design:motion','Weather effects',motionNames[p.motion])+
+  row('design:type','Text & cursor',cursorNames[p.cursor])+
+  '<p class="explain">Preview shows your selected theme on Home. Solar switching uses your weather location, with 06:00–18:00 local time as a fallback. Scheduled times use your device clock.</p>'+
+  '<p>Home · applied immediately</p>'+row('layout','Home layout',state.cards?'Dashboard':'Terminal')+
+  row('format','Clock',state.twelve?'12 hour':'24 hour'))
+ const face=sheet.querySelector('.face')
+ paintColors(face,p.colors[theme])
+ paintSky(face.querySelector('canvas'),new Date())
+}
+function styleDialog(title,html){
+ modal.innerHTML='<h2 id="dialogTitle">'+esc(title)+'</h2>'+html+btn('dismiss','Cancel','cancel')
+ modal.showModal()
+}
+function styleOptions(key,title,map){
+ styleDialog(title,Object.entries(map).map(([value,label])=>row('option:'+key+':'+value,label,look.design[key]===value?'✓':'')).join(''))
+}
+function typeEditor(){
+ const p=look.design
+ const choices=(key,label,values)=>'<p>'+label+'</p><div class="typeOptions">'+Object.entries(values)
+  .sort(([a],[b])=>key==='cursor'?0:Number(a)-Number(b)).map(([v,t])=>
+  btn('adjust:'+key+':'+v,t,String(p[key])===v?'primary':'')).join('')+'</div>'
+ show('type','Text & cursor','<div class="typeExample">› KRNL · 09:41</div>'+
+  choices('size','Home text size',{'-1':'13',0:'14',1:'15',2:'16'})+
+  choices('weight','Weight',{0:'Theme',400:'400',500:'500',600:'600',700:'700'})+
+  choices('space','Row spacing',{'-1':'Tight',0:'Theme',1:'Airy',2:'Wide'})+
+  choices('cursor','Command cursor',cursorNames)+row('design:return','Back to Appearance','✓'))
+ const ex=sheet.querySelector('.typeExample')
+ ex.style.cssText='font-size:'+(14+p.size)+'px;font-weight:'+(p.weight||400)+';padding:'+(14+2*p.space)+'px'
+ ex.textContent='›'+cursorGlyph(p)+' KRNL · 09:41'
+}
+function cursorGlyph(p){return ({line:'_',block:'█',bar:'│',none:''})[p.cursor]}
+function paletteEditor(){
+ const name=draftTheme(),c=look.design.colors[name]||baseColors(name)
+ show('palette','Custom colors','<div class="face colorDemo" data-theme="'+name+'"><strong>'+name+'</strong><p>TEXT · 09:41</p><b>Accent</b> <span>Secondary</span></div>'+
+  Object.entries(themeFields).map(([k,label])=>btn('color:'+k,'<span>'+label+'</span><b>'+c[k].toUpperCase()+' <i style="background:'+c[k]+'"></i></b>','row')).join('')+
+  '<p class="explain">'+contrastLabel(c)+'</p>'+
+  row('design:reset','Restore theme colors')+row('design:return','Back to Appearance','✓'))
+ paintColors($('.colorDemo'),c)
+}
+function contrastLabel(c){
+ const ratio=k=>contrast(c.bg,c[k]).toFixed(2)+'∶1'
+ return 'Text '+ratio('fg')+' · Accent '+ratio('accent')+' · Secondary '+ratio('secondary')+
+  (readable(c)?' · Ready':' · Use at least 4.5∶1 for text and 3∶1 for accents against the background.')
+}
+function editColor(k){
+ const name=draftTheme(),c=look.design.colors[name]||baseColors(name)
+ styleDialog(themeFields[k],'<div id="colorChip"></div>'+field('hex','Hex color',c[k])+
+  rgb(c[k]).map((n,i)=>'<label>'+['Red','Green','Blue'][i]+'<input type="range" min="0" max="255" value="'+n+'"></label>').join('')+
+  '<p class="explain" id="ratio"></p>'+btn('storeColor:'+k,'Use color','primary'))
+ const channels=[...modal.querySelectorAll('input[type=range]')],input=$('#hex')
+ function sync(){
+  const valid=/^#[0-9a-f]{6}$/i.test(input.value)
+  $('#colorChip').style.background=valid?input.value:'transparent'
+  modal.querySelector('.primary').disabled=!valid
+  $('#ratio').textContent=valid?contrastLabel({...c,[k]:input.value}):'Enter six hex digits after #.'
+  if(valid)rgb(input.value).forEach((n,i)=>channels[i].value=n)
+ }
+ input.maxLength=7;input.oninput=sync
+ for(const channel of channels)channel.oninput=()=>{input.value=hexColor(channels.map(el=>+el.value));sync()}
+ sync()
+}
+function validDesign(){
+ if(Object.values(look.design.colors).some(c=>!readable(c))){notice('Increase color contrast or restore the theme colors');return false}
+ return true
+}
+const draftTheme=()=>look.slot==='theme'?look.theme:look.design.dark
+function designAction(action){
+ const [a,k,v]=action.split(':'),p=look.design
+ if(a==='option'){
+  p[k]=v;modal.close()
+  if(k==='mode')look.slot='theme'
+  return appearance()
+ }
+ if(a==='adjust'){p[k]=k==='cursor'?v:Number(v);return typeEditor()}
+ if(a==='color')return editColor(k)
+ if(a==='storeColor'){
+  const name=draftTheme(),c=p.colors[name]||baseColors(name)
+  if(!/^#[0-9a-f]{6}$/i.test($('#hex').value))return
+  p.colors[name]={...c,[k]:$('#hex').value.toLowerCase()}
+  modal.close();return paletteEditor()
+ }
+ switch(k){
+ case 'return':return appearance()
+ case 'palette':return paletteEditor()
+ case 'reset':delete p.colors[draftTheme()];return paletteEditor()
+ case 'type':return typeEditor()
+ case 'mode':return styleOptions(k,'Switch themes',styleModes)
+ case 'motion':return styleOptions(k,'Weather effects',motionNames)
+ case 'day':case 'night':look.slot=k==='day'?'theme':'dark';return appearance()
+ case 'times':return styleDialog('Daytime',field('dayTime','Start day',p.day,'time')+field('nightTime','Start night',p.night,'time')+btn('design:hours','Set times','primary'))
+ case 'hours':{
+  const day=$('#dayTime').value,night=$('#nightTime').value
+  if(!day||!night||day===night){$('#dialogTitle').textContent='Choose two different times';return}
+  p.day=day;p.night=night;modal.close();return appearance()
+ }
+ case 'preview':
+  if(!validDesign())return
+  stopGesture()
+  show('preview','Home preview','')
+  main.inert=false;render();main.scrollTop=0;return
+ }
+}

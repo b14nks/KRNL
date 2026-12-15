@@ -4,7 +4,7 @@ function moonAt(d){
  const turns=(+d-Date.UTC(2000,0,6,18,14))/(29.530588853*86400000)
  const phase=turns-Math.floor(turns)
  const names=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']
- return {name:names[Math.round(phase*8)%8],light:Math.round(50*(1-Math.cos(phase*Math.PI*2)))}
+ return {phase,name:names[Math.round(phase*8)%8],light:Math.round(50*(1-Math.cos(phase*Math.PI*2)))}
 }
 function cityTime(sec,v){
  const options={timeZone:v.timezone||'UTC',hour:'2-digit',minute:'2-digit',hour12:!!state.twelve}

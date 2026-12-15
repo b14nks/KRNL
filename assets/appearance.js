@@ -5,7 +5,6 @@ const scenes={"NONE":"None","MOUNTAINS":"Mountain sunset","CITY":"City skyline",
 function banner(scene){
  return scene==='NONE'?'':'<canvas class="landscape" width="240" height="60" aria-hidden="true" data-scene="'+scene+'"></canvas>'
 }
-let lastBanner
 function paintSky(canvas,d){
  if(!canvas)return
  const {night,phase}=skyAt(d,state.weather?cache.weather?.data:null)
@@ -14,12 +13,13 @@ function paintSky(canvas,d){
  canvas.dataset.phase=phase.toFixed(5)
  const style=getComputedStyle(canvas)
  const colors=['bg','line','muted','fg','accent','secondary'].map(k=>style.getPropertyValue('--'+k).trim())
- const key=[...colors,scene,night,phase].join('/')
- if(lastBanner?.key===key){ctx.drawImage(lastBanner.canvas,0,0);return}
- drawScene(ctx,scene,night,phase,colors)
- if(main.contains(canvas))lastBanner={key,canvas}
+ const lunar=moonAt(d)
+ const prefs=['appearance','preview'].includes(screen)&&look?look.design:state.design
+ canvas.dataset.moon=lunar.name
+ drawScene(ctx,scene,night,phase,colors,lunar.phase)
+ weatherFrames(canvas,ctx,skyWeather(d,prefs),colors,prefs)
 }
-function drawScene(ctx,scene,night,phase,[sky,far,mid,near,sun,glint]){
+function drawScene(ctx,scene,night,phase,[sky,far,mid,near,sun,glint],lunar){
   let seed=731
   const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed*n/4294967296)}
   function box(x,y,w,h,color){
@@ -81,7 +81,14 @@ function drawScene(ctx,scene,night,phase,[sky,far,mid,near,sun,glint]){
    const orbX=Math.round(margin+(240-2*margin)*phase)
    const orbY=Math.round((scene==='CITY'||scene==='FOREST'?16:24)-(scene==='CITY'||scene==='FOREST'?6:11)*Math.sin(Math.PI*phase))
    disk(orbX,orbY,radius,sun)
-   if(night)disk(orbX+4,orbY-3,radius-1,sky)
+   if(night){
+    const edge=Math.cos(lunar*Math.PI*2)
+    for(let y=-radius;y<=radius;y++){
+     const width=Math.floor(Math.sqrt(radius*radius-y*y))
+     const shadow=Math.round((1+edge)*(width+.5))
+     box(orbX+(lunar<.5?-width:width+1-shadow),orbY+y,shadow,1,far)
+    }
+   }
    else if(scene==='SYNTH')for(let y=orbY-5;y<orbY+radius;y+=4)box(orbX-radius,y,2*radius+1,1,sky)
    switch(scene){
     case 'MOUNTAINS':

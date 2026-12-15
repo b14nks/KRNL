@@ -12,13 +12,23 @@ Choose **Privacy dashboard**, **System monitor**, **Device health**, **Quick con
 
 Screen time is off by default. Open **Screen time settings**, turn on daily usage and review Android’s Usage access setting. This special access exposes app activity for the Android user. KRNL limits estimates to completed foreground intervals for verified, visible apps in the unlocked owner profile. Time in hidden apps, shared identities and other profiles is omitted. Split screen, midnight transitions and missing Android events can reduce accuracy. Usage totals stay in memory and are cleared on pause. Layout codes transfer neither grants nor the screen-time opt-in.
 
+## Appearance
+
+Open **Settings → Appearance** and choose a preset. **Preview** uses your real Home widgets in a read-only view. Back returns to editing. Apply saves the draft and Cancel discards it. Home layout and clock format remain immediate switches.
+
+- **Switch themes** pairs two presets using sunrise and sunset, a local schedule that can cross midnight, or Android light and dark mode. Manual is the default. Automatic changes are evaluated while KRNL is active and when it resumes.
+- **Custom colors** edits background, text, accent and secondary colors per preset with RGB sliders or hex. The editor checks contrast against the background before Apply. It requires at least 4.5∶1 for text and 3∶1 for accent and secondary. Restore theme colors resets the selected preset.
+- **Text & cursor** adjusts Home text size, weight, row spacing and the command prompt marker. Layout transfer includes visual settings and excludes app-sharing consent.
+- **Weather effects** uses recent Open-Meteo conditions for clouds, fog, snow, rain and a static lightning bolt during storms. Motion runs briefly and respects reduced motion. Choose Still or No weather to override it. No additional weather requests are needed.
+- **App connections → Zero Hour** keeps hosted widgets styled locally. Standalone sync requires a compatible ZeroHour receiver and explicit opt-in. KRNL sends only a preset name to the same profile. The current standalone release lacks that receiver.
+
 ## Theme previews
 
 | Paper | Nothing | EVA-UI |
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.19](https://github.com/b14nks/KRNL/releases/download/v1.19/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.20](https://github.com/b14nks/KRNL/releases/download/v1.20/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -52,7 +62,7 @@ Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 19
 
 Adapted from [ZeroHour 2.3](https://github.com/b14nks/Zero-Hour/tree/2ef903ee24d785c2cecef56883248099fe3459c5).
 
-The sun travels across the landscape between sunrise and sunset at your Open-Meteo location. A crescent and stars mark nighttime. The moon is decorative and does not represent the actual lunar phase or moonrise. The position updates with the visible clock every minute. Sunrise and sunset are included in the existing 30-minute weather refresh. Without usable forecast times, the landscape uses 6 AM to 6 PM daylight on the device clock. Toggle it in Settings → Appearance → Landscape.
+The sun travels across the landscape between sunrise and sunset at your Open-Meteo location. The moon uses an approximate phase and illumination. Its path represents the span of night and does not predict moonrise. The position updates with the visible clock every minute. Sunrise and sunset are included in the existing 30-minute weather refresh. Without usable forecast times, the landscape uses 6 AM to 6 PM daylight on the device clock. Toggle it in Settings → Appearance → Landscape.
 
 ## Today
 

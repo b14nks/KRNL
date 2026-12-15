@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.20
+
+Open Settings → Appearance to preview Home, edit colors with contrast feedback, adjust text and cursor styles, and switch themes by daylight, schedule or Android dark mode. Landscapes show current weather and approximate lunar phases with reduced motion support.
+
+Hosted ZeroHour widgets follow KRNL colors. Standalone theme sync needs a compatible ZeroHour receiver and remains unavailable in the current ZeroHour release.
+
+No new permissions. Automated launcher tests and Android simulations passed. Physical GrapheneOS testing is pending.
+
 ## KRNL 1.19
 
 Add Astronomy, Precipitation, Countdown and Media queue in Settings → Home widgets. Use your weather city for solar times and a 12-hour precipitation outlook. Load RainViewer radar on demand to share the rounded forecast location. Radar stays off in offline mode.

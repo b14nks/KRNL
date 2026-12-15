@@ -1,8 +1,8 @@
 'use strict'
 let playback={mode:'off'}
-const isEva=()=>state.theme==='EVA-UI'||state.theme==='EVA-UI Modern'||state.theme==='EVA-UI Mono'
+const isEva=()=>['EVA-UI','EVA-UI Modern','EVA-UI Mono'].includes(document.body.dataset.theme||state.theme)
 function pulse(el){
- if(el&&isEva()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('stateFlash')
+ if(el&&isEva()&&!phone.reducedMotion?.()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('stateFlash')
 }
 function playerQueue(){
  const q=playback.mode==='session'&&playback.queue

@@ -8,6 +8,31 @@ final class SurfaceColors {
   this.bg=bg;this.fg=fg;this.accent=accent;this.secondary=secondary;this.radius=radius;this.light=light;
  }
  static SurfaceColors forTheme(String name){
+  if(name==null)return preset("Paper");
+  if(name.indexOf('|')<0)return preset(name);
+  String[] fields=name.split("\\|",-1);
+  SurfaceColors base=preset(fields[0]);
+  if(fields.length!=5)return base;
+  int[] colors=new int[4];
+  for(int i=0;i<4;i++){
+   if(!fields[i+1].matches("#[0-9a-fA-F]{6}"))return base;
+   colors[i]=0xff000000|Integer.parseInt(fields[i+1].substring(1),16);
+  }
+  double bg=lightness(colors[0]);
+  for(int i=1;i<4;i++){
+   double channel=lightness(colors[i]);
+   if((Math.max(bg,channel)+.05)/(Math.min(bg,channel)+.05)<(i==1?4.5:3))return base;
+  }
+  return new SurfaceColors(colors[0],colors[1],colors[2],colors[3],base.radius,bg>.179);
+ }
+ private static double lightness(int color){
+  return .2126*linear(color>>16)+.7152*linear(color>>8)+.0722*linear(color);
+ }
+ private static double linear(int value){
+  double c=(value&255)/255.0;
+  return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+ }
+ private static SurfaceColors preset(String name){
   switch(name){
    default:return new SurfaceColors(0xfff6f5ed,0xff20221e,0xff595e53,0xff20221e,3,true);
    case "Nothing":return new SurfaceColors(0xff101010,0xfff6f6f6,0xffff493e,0xfff6f6f6,24,false);
