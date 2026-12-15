@@ -36,6 +36,11 @@ function pinnedChoices(){
  const publicNames=new Map(apps)
  const items=[]
  for(const key of state.pins){
+  if(key.startsWith('macro:preview:')){
+   const m=state.macros.find(m=>macroKey(m)===key)
+   if(m&&macroVisible(m))items.push([1,key,m.name,'macro'])
+   continue
+  }
   const name=key.slice(4)
   if(key.startsWith('run:')&&known(name,cmds))items.push([1,key,name,commandLabel(name)])
   if(key.startsWith('open:')&&publicNames.has(key.slice(5)))items.push([1,key,publicNames.get(key.slice(5)),'app'])

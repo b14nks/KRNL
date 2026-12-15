@@ -1,7 +1,7 @@
 'use strict'
 const device=window.TerminalDevice
 const examples={
- 'next event':'Show the next item in Agenda','next':'Skip to the next track',
+ 'macros':'Create or edit multi-step actions','next event':'Show the next item in Agenda','next':'Skip to the next track',
  'alarm 7:30':'Request an alarm · 24-hour or am/pm','timer 15m':'Start a timer · s, m or h',
  'note buy coffee':'Append to Notes','remind 6pm laundry':'Schedule a local notification',
  'reminders':'View or cancel reminders','brightness 40':'Set manual display brightness · 1–100%',

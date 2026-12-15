@@ -275,3 +275,12 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 #guideRows .row b,.row[data-action^="cancelReminder:"] b{max-width:53%;font-size:12px;line-height:1.45;text-align:right;overflow-wrap:anywhere}
 #guideRows .row span,.row[data-action^="cancelReminder:"] span{overflow-wrap:anywhere}
 #guideRows .row{gap:12px;padding:10px 0}
+.macroStep,.macroSummary{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+.macroStep button{min-width:44px;min-height:48px}
+.macroStep .macroTitle{flex:1;text-align:left;overflow-wrap:anywhere;min-width:0}
+.macroStep b,.macroSummary b{color:var(--accent);font:600 12px monospace;margin-right:6px}
+.macroSummary{display:block;padding:14px 0;line-height:1.4}
+.macroSummary p{margin-top:8px}
+#macroApps{max-height:46vh;overflow:auto}
+#stepForm .explain{margin:12px 0}
+#stepForm [role=alert]{color:var(--fg);font-weight:bold}

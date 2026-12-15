@@ -8,7 +8,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.15](https://github.com/b14nks/KRNL/releases/download/v1.15/KRNL.apk) · Debug build for testing. The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.16](https://github.com/b14nks/KRNL/releases/download/v1.16/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -41,6 +41,10 @@ The Today tab puts the monthly calendar above Agenda. On Home, Agenda follows Ca
 ## Agenda calendars
 
 Open **Settings → Data sources → Calendar**, allow calendar access, then select one visible Android calendar or all visible calendars. The same choice applies to Home and playlist Agenda panels in every theme. KRNL reads the next seven days in this profile. Refresh from Android reloads the local store. If your selection is missing, re-enable it in Android or select another calendar.
+
+## App connections
+
+Use **Settings → App connections** for Zero Hour, [ODMT](https://github.com/b14nks/ODMT) and Proton Calendar. These integrations are separate from the built-in Home widgets. Clock, Next alarm and Trip widget can be switched independently. The trip widget sits below the Zero Hour widgets, displays monthly mileage when idle and shows live mileage and GPS status during a trip. All 19 themes apply to the hosted views. Only ODMT uses GPS. KRNL does not request location permission.
 
 ### ODMT mileage widget
 
@@ -151,7 +155,15 @@ On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, And
 
 Native Android widget hosting supports Zero Hour and ODMT in the launcher profile. TRMNL marketplace plugins and display mirroring are unsupported.
 
-## Home widgets in 1.1
+## Macros
+
+Choose **Settings → Macros** or enter **macros** in the command bar. Start with Bedtime or create a routine, name it and add steps. Tap a step to change or duplicate it. Use the arrows to reorder steps. Test steps opens a preview. Run test performs those actions, even if the macro is unsaved. Save to enable search and pinning.
+
+Actions include media volume, manual brightness, Do Not Disturb, notes, feed refresh, launcher views and ordinary apps. Android may ask you to grant special access in Settings. On Android 15 and later, KRNL controls its own [Do Not Disturb rule](https://developer.android.com/reference/android/app/NotificationManager#setInterruptionFilter(int)). Other rules can remain active. Offline mode blocks refresh requests. A failed step stops the run. Earlier changes stay in place.
+
+After an app or view opens mid-routine, use Continue in the command bar within five minutes to review the remaining steps. Macros stay local and are excluded from layout codes. Incognito hides macro suggestions. A hidden or missing app cannot be launched by a macro.
+
+## Home widgets
 Install KRNL.apk over the previous build. Press Home to return to the widget page. The diamond in the page selector also opens Home. Automatic rotation cycles through your editable playlist pages. Under Settings → Home widgets, toggle a widget off and back on to move it to the end. The clock and date stay at the top.
 
 - Tap the media label for the Media tab. Volume and music app shortcuts work without notification access.

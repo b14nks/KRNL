@@ -35,6 +35,7 @@ function loadPreferences(){
  return prefs
 }
 function save(){
+ let written=true
  try{
   localStorage.setItem('krnl',JSON.stringify(state))
  }catch{
@@ -42,9 +43,10 @@ function save(){
   try{
    localStorage.removeItem('cache')
    localStorage.setItem('krnl',JSON.stringify(state))
-  }catch{notice('Changes are temporary. Check device storage.')}
+  }catch{written=false;notice('Changes are temporary. Check device storage.')}
  }
  render()
+ return written
 }
 const state=loadPreferences()
 

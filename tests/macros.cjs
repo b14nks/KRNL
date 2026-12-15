@@ -1,0 +1,87 @@
+const {chromium}=require('../.tools/node_modules/playwright-core')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:320,height:650}})
+  p.setDefaultTimeout(3500)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(String(e)))
+  await p.addInitScript(()=>{
+   window.calls=[];window.denied=true;window.fail=''
+   window.Phone={battery:()=>70}
+   window.MacroDevice={
+    control:(k,v,apply)=>{
+     if(k==='dnd'&&denied)return 'Allow Do Not Disturb access'
+     if(apply){calls.push([k,v]);if(k===fail)return 'Failed'}
+     return ''
+    },access:k=>calls.push(['access',k]),
+    launch:(id,serial)=>{calls.push(['launch',id]);macroLaunched(serial,true)}
+   }
+  })
+  await p.goto(pathToFileURL(resolve('assets/index.html')).href)
+  const install=()=>p.evaluate(()=>receiveApps([['mail/Main','Mail'],['app.zerohour.android/Main','ZeroHour']]))
+  const click=a=>p.locator('[data-action="'+a+'"]:visible').last().click()
+  const m=a=>click('macro:'+a)
+  const calls=()=>p.evaluate(()=>calls)
+  const configure=async()=>{await click('settings');await click('macros')}
+  await install();await configure();await m('bedtime')
+  assert.equal(await p.locator('.macroStep').count(),4)
+  await m('test')
+  assert.equal(await p.locator('[data-action="macro:run"]').count(),0)
+  await m('access:dnd')
+  assert.deepEqual(await calls(),[['access','dnd']])
+  await p.evaluate(()=>{denied=false;calls=[]})
+  await m('recheck');await click('dismiss')
+  assert.deepEqual(await calls(),[])
+  await m('step:2')
+  await p.fill('#stepValue','101');await m('commit:2')
+  assert(await p.locator('[role=alert]').isVisible())
+  await p.fill('#stepValue','18');await m('commit:2')
+  await m('step:2');await m('duplicateStep:2')
+  assert.equal(await p.locator('.macroStep').count(),5)
+  await m('remove:3');await m('up:2');await m('down:1')
+  await m('save');await m('pin')
+  assert(!await p.evaluate(()=>layoutCode().includes('Bedtime')))
+  await p.reload();await install();await p.evaluate(()=>denied=false);await click('command')
+  await p.locator('#pinned .row').filter({hasText:'Bedtime'}).click()
+  assert.deepEqual(await calls(),[])
+  await m('run')
+  assert.deepEqual(await calls(),[['brightness',10],['dnd',1],['volume',18],['launch','app.zerohour.android/Main']])
+  await p.evaluate(()=>{calls=[];fail='dnd'})
+  await click('command');await p.fill('#query','bedtime');await p.press('#query','Enter');await m('run')
+  assert.deepEqual(await calls(),[['brightness',10],['dnd',1]])
+  await click('command');await click('incognito');await p.fill('#query','bedtime')
+  assert.equal(await p.locator('[data-action^="macro:preview:"]').count(),0)
+  await click('incognito');await click('close')
+  await configure()
+  const first=await p.evaluate(()=>state.macros[0].id)
+  await m('edit:'+first);await m('copy');await m('remove:3')
+  await p.fill('#macroName','Morning');await m('save')
+  assert.equal(await p.evaluate(()=>state.macros.length),2)
+  await m('delete');await m('erase')
+  assert.equal(await p.evaluate(()=>state.macros.length),1)
+  await m('new');await p.fill('#macroName','Writing')
+  await m('step:0');await m('kind:app')
+  await p.fill('#macroFilter','mail');await p.locator('#macroApps button').click()
+  await m('step:1');await m('kind:note');await p.fill('#stepValue','Draft <one>');await m('commit:1')
+  await m('save')
+  assert(await p.evaluate(()=>sheet.scrollWidth<=sheet.clientWidth))
+  await m('test');await m('run')
+  assert.equal(await p.evaluate(()=>state.note||''),'')
+  await click('close');await click('command');await m('continue');await m('run')
+  assert.equal(await p.evaluate(()=>state.note),'Draft <one>')
+  await click('settings');await click('hiddenApps');await click('hide:mail/Main');await click('close')
+  await click('command');await p.fill('#query','Writing')
+  assert.equal(await p.locator('[data-action^="macro:preview:"]').count(),0)
+  await click('close');await configure()
+  await p.locator('aside .row').filter({hasText:'Writing'}).click()
+  await m('test')
+  assert.equal(await p.locator('dialog [data-action="macro:run"]').count(),0)
+  assert(!await p.locator('dialog').evaluate(d=>d.textContent.includes('Mail')))
+  assert.deepEqual(errors,[])
+  console.log('Macros: editor, pins, search, preview, validation, sequencing, failure, incognito and hidden apps passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

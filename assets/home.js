@@ -127,6 +127,7 @@ function refreshWidgets(){
 }
 setInterval(refreshWidgets,10000)
 const cmds={zero:'zero',apps:'apps',settings:'settings',theme:'appearance',widgets:'widgets',weather:'tile:weather',calendar:'tile:month',agenda:'tile:agenda',battery:'diagnostics',system:'system',sys:'system','next event':'nextEvent','weather tomorrow':'tomorrow',reminders:'reminders',alarm:'prefill:alarm',remind:'prefill:remind',define:'prefill:define',storage:'open:storage',network:'open:network',note:'tile:note',focus:'tile:focus',timer:'tile:focus',clock:'alarm',world:'tile:world',music:'music',media:'music',play:'media:toggle',next:'media:next',previous:'media:previous',louder:'media:up',quieter:'media:down',news:'tile:rss',feeds:'feeds',refresh:'refresh',playlist:'playlist',sleep:'timing',android:'open:system',home:'page:-1',help:'guide'}
+cmds.macros='macros'
 const systemPanels=['wifi','internet','bluetooth','display','volume','sound','dnd','location','airplane','nfc','vpn']
 for(const name of systemPanels)cmds[name]='open:'+name
 Object.assign(cmds,{'wi-fi':'open:wifi','volume up':'media:up','volume down':'media:down',brightness:'open:display'})
@@ -212,7 +213,7 @@ function privacyAnswer(q){
 }
 sendSpaceConfig()
 function command(){
- show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div class="searchTools">'+btn('incognito',incognito?'Incognito · On':'Incognito · Off')+'<small>★ Pin results</small></div><div id="answers"></div>')
+ show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div class="searchTools">'+btn('incognito',incognito?'Incognito · On':'Incognito · Off')+'<small>★ Pin results</small></div>'+resumeMacroRow()+'<div id="answers"></div>')
  const input=$('#query')
  input.oninput=answers;input.focus();answers()
 }
@@ -241,6 +242,7 @@ function searchResults(q){
   if(name.startsWith(q))results.push([name===q?0:1,'run:'+name,name,commandLabel(name)])
  }
  if(q){
+  results.push(...macroMatches(q))
   const matches=[]
   for(const [id,name] of apps){
    const rank=appRank(name,q)
@@ -328,7 +330,7 @@ function show(s,title,html){
  sheet.scrollTop=0
 }
 function goHome(){if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
+function goBack(){if(modal.open)return modal.close();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -359,7 +361,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('connections','App connections')+row('appearance','Appearance',state.theme)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('connections','App connections')+row('appearance','Appearance',state.theme)+row('macros','Macros',state.macros.length)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -489,9 +491,9 @@ function act(action){
   const top=sheet.scrollTop
   modal.close();spacePrefs.timeout=i;save();sendSpaceConfig();privateSettings();sheet.scrollTop=top;return
  }
- case 'zero':return zeroSettings()
  case 'connections':return appConnections()
  case 'odmt':return odmtSettings()
+ case 'zero':return zeroSettings()
  case 'zeroWidget':return phone.zeroWidget?.(k)
  case 'source':return editSource(k)
  case 'unit':state.f=i===1;save();modal.close();return sources()
@@ -524,6 +526,8 @@ function act(action){
  case 'flash':return phone.flashlight?.(k)
  case 'layout':state.cards=!state.cards;save();return appearance()
  case 'command':return command()
+ case 'macro':return macroAction(k,action.split(':')[2])
+ case 'macros':return macroList()
  case 'universal':return universalSettings()
  case 'searchToggle':return searchToggle(k)
  case 'event':return openSearchEvent(i)
@@ -535,7 +539,7 @@ function act(action){
  case 'hide':return toggleHidden(action.slice(5))
  case 'incognito':{
   const text=$('#query').value
-  incognito=!incognito;command();$('#query').value=text;answers()
+  incognito=!incognito;macroPending=null;command();$('#query').value=text;answers()
   return notice(incognito?'Learning paused until switched off or KRNL restarts':'Incognito off')
  }
  case 'offline':
