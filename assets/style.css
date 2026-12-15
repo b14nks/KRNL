@@ -265,3 +265,8 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
  .lookChoice[data-theme^="EVA-UI "] .readout{font-size:21px}
  .lookChoice[data-theme^="EVA-UI "]{padding:8px;font-size:12px}
 }
+.searchTools,.searchItem{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.searchTools{margin-bottom:12px}
+.searchItem .row{min-width:0}
+.pinChoice{flex:none;font-size:20px;min-width:46px;min-height:48px;color:var(--accent)}
+#answers h3{margin-top:16px}

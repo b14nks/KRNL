@@ -12,7 +12,7 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes())
 const range=(a,b,t=hm(new Date))=>!a||!b||a===b||(a<b?t>=a&&t<b:t>=a||t<b)
 const active=p=>!p.off&&range(p.from,p.to)&&(!p.week||![0,6].includes(new Date().getDay()))
 function notice(t){clearTimeout(toast);$('output').textContent=t;$('output').hidden=false;toast=setTimeout(()=>$('output').hidden=true,2600)}
-function receiveApps(a){apps=a.sort((a,b)=>a[1].localeCompare(b[1]));pruneUsage();render();if(screen==='command'&&$('#query')&&!$('#query').value.trim())answers();if(screen==='apps')filterApps()}
+function receiveApps(a){installedApps=a.sort((a,b)=>a[1].localeCompare(b[1]));apps=installedApps.filter(([id])=>!state.hiddenApps.includes(id));pruneUsage();render();if(screen==='command'&&$('#query'))answers();if(screen==='apps')filterApps()}
 function sleeping(){return !wake&&state.sleep&&state.until&&range(state.sleep,state.until)}
 function tile(k,d){
  const big=t=>'<strong>'+esc(t)+'</strong>',sub=t=>'<small>'+esc(t)+'</small>'
@@ -190,7 +190,7 @@ function privacyAnswer(q){
 }
 sendSpaceConfig()
 function command(){
- show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div id="answers"></div>')
+ show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div class="searchTools">'+btn('incognito',incognito?'Incognito · On':'Incognito · Off')+'<small>★ Pin results</small></div><div id="answers"></div>')
  const input=$('#query')
  input.oninput=answers;input.focus();answers()
 }
@@ -230,16 +230,23 @@ function searchResults(q){
  if(q)results.sort(compareSuggestions)
  else{
   const frequent=frequentChoices(results)
-  if(frequent.length){
-   const shown=new Set(frequent.map(item=>item[1]))
-   const html='<div id="frequent"><h3>Frequently used</h3>'+resultRows(frequent)+'</div><h3>Commands</h3>'
+  const pins=pinnedChoices()
+  if(pins.length||frequent.length){
+   const shown=new Set([...pins,...frequent].map(item=>item[1]))
+   const html=(pins.length?'<div id="pinned"><h3>Pinned</h3>'+resultRows(pins)+'</div>':'')+
+    (frequent.length?'<div id="frequent"><h3>Frequently used</h3>'+resultRows(frequent)+'</div>':'')+'<h3>Commands</h3>'
    return {privatePrefix,html:html+resultRows(results.filter(item=>!shown.has(item[1])))}
   }
  }
  return {privatePrefix,html:resultRows(results)}
 }
 function resultRows(results){
- return results.map(([,action,name,label])=>row(action,name,label)).join('')
+ return results.map(([,action,name,label])=>{
+  const item=row(action,name,label)
+  if(incognito||action.startsWith('space:'))return item
+  const pinned=state.pins.includes(action)
+  return '<div class="searchItem">'+item+'<button class="pinChoice" data-action="pinChoice:'+esc(action)+'" aria-label="'+(pinned?'Unpin ':'Pin ')+esc(name)+'">'+(pinned?'★':'☆')+'</button></div>'
+ }).join('')
 }
 function answers(){
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
@@ -253,13 +260,14 @@ function answers(){
  if(special)html+=row('special',special[1]+' '+special[2],'↗')
  const results=searchResults(q)
  html+=results.html
- if(q&&!special&&res===undefined&&!results.privatePrefix)html+=row('web','Search the web','↗')
+ if(q&&!state.offline&&!special&&res===undefined&&!results.privatePrefix)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
 }
 function specialCommand(web){
  const text=$('#query').value.trim()
  const [,verb,arg]=web?['','search',text]:text.match(/^(\w+) +(.+)/)
  const kind=verb.toLowerCase()
+ if(kind==='search'&&state.offline)return notice('Offline mode is on')
  if(kind==='alias'||kind==='unalias'){
   const [name,target]=arg.toLowerCase().split(/\s+/)
   if(!/^[a-z0-9_]+$/.test(name)||kind==='alias'&&!Object.prototype.hasOwnProperty.call(cmds,target))return notice('Try alias w weather')
@@ -292,7 +300,7 @@ function show(s,title,html){
  sheet.scrollTop=0
 }
 function goHome(){if(screen==='media'||screen==='protonEvents')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning'].includes(screen))settings();else goHome()}
+function goBack(){if(modal.open)return modal.close();if(screen==='zero')return customize();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','feeds','timing','widgets','layoutTransfer','learning','hiddenApps'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -323,7 +331,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('learning','Search learning',learningEnabled()?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('appearance','Appearance',state.theme)+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -486,6 +494,20 @@ function act(action){
  case 'flash':return phone.flashlight?.(k)
  case 'layout':state.cards=!state.cards;save();return appearance()
  case 'command':return command()
+ case 'pinChoice':return pinChoice(action.slice(10))
+ case 'hiddenApps':return manageHidden()
+ case 'hide':return toggleHidden(action.slice(5))
+ case 'incognito':{
+  const text=$('#query').value
+  incognito=!incognito;command();$('#query').value=text;answers()
+  return notice(incognito?'Learning paused until switched off or KRNL restarts':'Incognito off')
+ }
+ case 'offline':
+  state.offline=!state.offline
+  if(state.offline){stopProton();pending.clear()}
+  save();settings()
+  if(!state.offline){update();syncProton()}
+  return notice(state.offline?'New feed requests paused · cached data remains':'Feeds enabled')
  case 'special':return specialCommand(false)
  case 'web':return specialCommand(true)
  case 'guide':return show('guide','Command guide','<p>Type an app name or tap a command. Enter runs the first match.</p>'+(canSpace?'<p>Private Space</p><div class="explain">Type priv and choose Private Space, or type unlock to authenticate with Android and browse private apps. Type private status to check the profile or lock to lock it.</div>':'')+'<p>System commands</p><div class="explain">Use flashlight or torch to toggle the light. Add on, off, toggle or status. Volume up and volume down change media volume.</div><p>Android controls</p><div class="explain">'+systemPanels.join(' · ')+'</div><p>Examples</p>'+['(8 + 2) * 3','10 km to mi','72 f to c','search train times','call 5551234','sms 5551234','alias w weather','unalias w'].map(s=>row('command',s,'')).join('')+'<p>Aliases</p>'+state.aliases.map(([n,t])=>row('command',n,t)).join(''))
@@ -512,7 +534,7 @@ function act(action){
  case 'applyLayout':return applyLayout()
  case 'settings':return settings()
  case 'learning':return learningSettings()
- case 'toggleLearning':state.learning=!learningEnabled();save();return learningSettings()
+ case 'toggleLearning':state.learning=state.learning===false;save();return learningSettings()
  case 'confirmClearUsage':
   modal.innerHTML='<h2 id="dialogTitle">Clear learned scores?</h2><p class="explain">Reset app and command rankings. Favorites and aliases stay unchanged.</p><div class="dialogButtons">'+btn('dismiss','Cancel')+btn('clearUsage','Clear','primary')+'</div>'
   return modal.showModal()
@@ -546,7 +568,7 @@ function act(action){
  case 'timing':return show('timing','Rotation',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+row('apply','Save schedule','✓')+row('clear','Disable sleep'))
  case 'clear':state.sleep=state.until='';break
  case 'retryWeather':fetchFeed('weather',true);notice('Retrying weather');return
- case 'refresh':syncProton();update(true);notice('Requested feed refresh');break
+ case 'refresh':if(state.offline)return notice('Offline mode is on');syncProton();update(true);notice('Requested feed refresh');break
  case 'next':return move(1)
  case 'prev':return move(-1)
  case 'page':index=i;main.scrollTop=0;break
@@ -574,7 +596,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button')?.click()}
+document.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&e.target.id==='protonLink')return act('protonConnect');if(e.key==='Enter'&&e.target.id==='sourceInput')return modal.querySelector('.primary').click();if(e.key==='Enter'&&e.target.id==='query')$('#answers button:not(.pinChoice)')?.click()}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')

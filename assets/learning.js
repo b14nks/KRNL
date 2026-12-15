@@ -4,7 +4,44 @@
 // Each new choice fades older scores. No query text, timestamps or launch log.
 const usage=new Map(Object.entries(readRecord('krnlUsage')).filter(([key,value])=>
  (key.startsWith('open:')||key.startsWith('run:'))&&Number.isFinite(value)&&value>0&&value<=101))
-const learningEnabled=()=>state.learning!==false
+let incognito=false
+const learningEnabled=()=>!incognito&&state.learning!==false
+const ids=value=>Array.isArray(value)?[...new Set(value.filter(id=>typeof id==='string'))]:[]
+state.hiddenApps=ids(state.hiddenApps)
+state.pins=ids(state.pins)
+let installedApps=[]
+function manageHidden(){
+ show('hiddenApps','Hide apps','<p class="explain">Hides ordinary apps in KRNL only. This does not lock them or hide them from Android. Hiding removes favorites, pins and learned scores.</p>'+
+  installedApps.map(([id,name])=>row('hide:'+id,name,state.hiddenApps.includes(id)?'Hidden · Show':'Hide')).join(''))
+}
+function toggleHidden(id){
+ const top=sheet.scrollTop
+ if(state.hiddenApps.includes(id))state.hiddenApps=state.hiddenApps.filter(x=>x!==id)
+ else{
+  state.hiddenApps.push(id)
+  state.pins=state.pins.filter(key=>key!=='open:'+id)
+  state.fav=state.fav.filter(x=>x!==id)
+ }
+ receiveApps(installedApps)
+ save();manageHidden();sheet.scrollTop=top
+}
+function pinChoice(key){
+ if(incognito)return
+ if(state.pins.includes(key))state.pins=state.pins.filter(x=>x!==key)
+ else state.pins.push(key)
+ save();answers()
+}
+function pinnedChoices(){
+ if(incognito)return []
+ const publicNames=new Map(apps)
+ const items=[]
+ for(const key of state.pins){
+  const name=key.slice(4)
+  if(key.startsWith('run:')&&known(name,cmds))items.push([1,key,name,commandLabel(name)])
+  if(key.startsWith('open:')&&publicNames.has(key.slice(5)))items.push([1,key,publicNames.get(key.slice(5)),'app'])
+ }
+ return items
+}
 
 function storeUsage(){
  try{
@@ -48,13 +85,13 @@ function compareSuggestions(a,b){
 // Keep both kinds within reach, even when app launches dominate usage.
 function frequentChoices(commands){
  if(!learningEnabled()||!usage.size)return []
- const top=items=>items.filter(item=>usage.has(item[1])).sort(compareSuggestions).slice(0,3)
+ const top=items=>items.filter(item=>usage.has(item[1])&&!state.pins.includes(item[1])).sort(compareSuggestions).slice(0,3)
  const launches=apps.map(([id,name])=>[1,'open:'+id,name,'app'])
  return [...top(commands.filter(item=>item[1].startsWith('run:'))),...top(launches)].sort(compareSuggestions)
 }
 function learningSettings(){
  show('learning','Search learning',
-  row('toggleLearning','Learn from selections',learningEnabled()?'On ✓':'Off')+
+  row('toggleLearning','Learn from selections',state.learning===false?'Off':'On ✓')+(incognito?'<p>Paused during incognito search</p>':'')+
   '<p class="explain">Tap the empty command bar to see up to three frequently used apps and three commands. Frequent choices also move up among similar matches as you type. Recent choices count more. Exact matches still come first.</p>'+
   '<p class="explain">Scores stay on this device. KRNL counts apps opened from Home, All apps and search, and built-in commands you select. It excludes Private Space activity, typed text and web searches.</p>'+
   row('confirmClearUsage','Clear learned scores','›')+

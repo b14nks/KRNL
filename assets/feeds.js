@@ -62,7 +62,7 @@ function persistCache(){
 }
 function fetchFeed(kind,force=false){
  const source=state[kind],now=Date.now()
- if(!source||pending.get(kind)===source)return
+ if(state.offline||!source||pending.get(kind)===source)return
  const age=now-cache[kind]?.time
  if(!force&&(now<retryAfter.get(kind)||(age>=0&&age<refreshMs)))return
  pending.set(kind,source)
@@ -72,7 +72,7 @@ function update(force=false){
  if(!sleeping())for(const kind of feeds)fetchFeed(kind,force)
 }
 function receiveData(kind,source,data){
- if(!feeds.includes(kind)||state[kind]!==source||!source)return
+ if(state.offline||!feeds.includes(kind)||state[kind]!==source||!source)return
  pending.delete(kind)
  const valid=validFeed(kind,data)
  if(kind==='weather')weatherError=valid?'':data?.error||'Weather request failed. Check network.'

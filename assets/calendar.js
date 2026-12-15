@@ -50,6 +50,7 @@ function stopProton(){
  proton.job=0
 }
 function syncProton(link=''){
+ if(state.offline)return link?notice('Offline mode is on'):undefined
  if(proton.job||(!link&&!proton.active))return
  proton.replace=!!link;proton.error='';proton.attempt=Date.now()
  if(!phone.protonFetch)return notice('Open KRNL on Android')

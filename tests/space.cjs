@@ -34,7 +34,7 @@ const {resolve}=require('node:path')
   await page.evaluate(()=>receiveApps([['drive','Proton Drive'],['news','Private News'],['met','Weather Radar'],['weath','Wea'],['music','Media'],['flash','Quick Flashcards'],['word','Flashlight Pro']]))
   const matches=async query=>{
    await page.fill('#query',query)
-   return page.locator('#answers button').evaluateAll(nodes=>nodes.map(n=>n.dataset.action))
+   return page.locator('#answers button:not(.pinChoice)').evaluateAll(nodes=>nodes.map(n=>n.dataset.action))
   }
   for(const prefix of ['p','pr','pri'])assert(!(await matches(prefix)).includes('space:open'))
   for(const prefix of ['priv','PRIV',' privA ','privat']){
