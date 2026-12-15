@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.21
+
+Open Settings → Context-aware Home to add Morning, Workday, Evening and Night panels with editable start times. Pick up to three apps per period. Your manual widgets, favorites and pins stay in place.
+
+Optional Learn by time keeps separate weekday and weekend scores locally. Both features start off. Incognito hides suggested apps and pauses learning. No new permissions.
+
+Automated launcher tests and Android simulations passed. Physical GrapheneOS testing is pending.
+
 ## KRNL 1.20.1
 
 Pair with a compatible [ZeroHour](https://github.com/b14nks/Zero-Hour/releases/latest) release. In ZeroHour Display, enable Follow KRNL. In KRNL, open Settings → App connections → Zero Hour and enable Share preset. KRNL sends the applied theme name on opt-in, changes and resume. Custom colors, previews and personal data stay in KRNL.

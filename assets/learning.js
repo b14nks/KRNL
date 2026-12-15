@@ -75,7 +75,10 @@ function recordChoice(key){
 }
 // Called by Android only after it accepts a launch from the ordinary app list.
 function appLaunched(id){
- if(apps.some(([installed])=>installed===id))recordChoice('open:'+id)
+ if(apps.some(([installed])=>installed===id)){
+  recordChoice('open:'+id)
+  learnPeriod(id,new Date())
+ }
 }
 function commandChosen(name){
  if(known(name,cmds))recordChoice('run:'+name)

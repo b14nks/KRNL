@@ -22,6 +22,8 @@ function receiveMedia(value){
  const old=playback
  playback=document.hidden?{mode:'off'}:value
  const changed=old.mode==='session'&&playback.mode==='session'&&old.state!==playback.state
+ const status=main.querySelector('.periodCards [data-action="music"] strong')
+ if(status)status.textContent=playback.mode==='session'?playback.state:'Open'
  const player=main.querySelector('.player')
  if(player)player.outerHTML=transport()
  const queue=main.querySelector('.w-queue')

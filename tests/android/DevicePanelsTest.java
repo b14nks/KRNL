@@ -22,6 +22,15 @@ public class DevicePanelsTest {
   Shadows.shadowOf(home.getSystemService(AppOpsManager.class)).setMode(
    AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),home.getPackageName(),mode);
  }
+ @Test public void alarmRequiresCurrentZeroHourIdentity(){
+  int uid=android.os.Process.myUid();
+  UserHandle me=android.os.Process.myUserHandle();
+  assertTrue(Home.verifiedAlarm(ZeroTarget.PACKAGE,uid,me,uid));
+  assertFalse(Home.verifiedAlarm("app.pulseclock.android",uid,me,uid));
+  assertFalse(Home.verifiedAlarm(ZeroTarget.PACKAGE,uid,me,uid+1));
+  assertFalse(Home.verifiedAlarm(ZeroTarget.PACKAGE,uid,null,uid));
+  assertFalse(Home.verifiedAlarm(ZeroTarget.PACKAGE,uid+100000,me,uid+100000));
+ }
  @Test public void onlyProtectedSameUserReceiver(){
   android.content.pm.ActivityInfo r=new android.content.pm.ActivityInfo();
   r.packageName=ZeroTarget.PACKAGE;r.name=r.packageName+".KrnlThemeReceiver";

@@ -174,7 +174,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.20.1 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.21 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -196,6 +196,11 @@ public class Home extends Activity {
   }
   if(a.length()==0)throw new IOException();
   return a;
+ }
+ static boolean verifiedAlarm(String pkg,int uid,UserHandle user,int installedUid){
+  return ZeroTarget.PACKAGE.equals(pkg)&&uid>=0&&uid==installedUid
+   &&android.os.Process.myUserHandle().equals(user)
+   &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(uid));
  }
  static final String THEME_PERMISSION="app.krnl.home.permission.SHARE_THEME";
  static final Set<String> THEME_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -279,6 +284,16 @@ public class Home extends Activity {
      playing.control(action,id);
     }catch(Exception e){js("notice('Media control unavailable')");}
    });
+  }
+  // Show only a time confirmed by Android for the installed, same-profile ZeroHour.
+  @JavascriptInterface public long nextZeroAlarm(){
+   try{
+    AlarmManager.AlarmClockInfo next=getSystemService(AlarmManager.class).getNextAlarmClock();
+    PendingIntent show=next==null?null:next.getShowIntent();
+    if(show==null||!verifiedAlarm(show.getCreatorPackage(),show.getCreatorUid(),show.getCreatorUserHandle(),
+      getPackageManager().getApplicationInfo(ZeroTarget.PACKAGE,0).uid))return 0;
+    return next.getTriggerTime();
+   }catch(Exception ignored){return 0;}
   }
   @JavascriptInterface public boolean darkMode(){
    return (getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)
