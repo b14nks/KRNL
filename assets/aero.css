@@ -13,8 +13,14 @@ body[data-theme="Frutiger Aero"]:not(.customPalette) :is(main,aside){
  radial-gradient(circle at 89% 6%,#fff 0%,#ffffff90 1%,transparent 13%),
  radial-gradient(ellipse 105% 34% at 16% 11%,#ffffffb5 0%,#ffffff22 54%,transparent 55%),
  radial-gradient(ellipse 170% 31% at 95% 104%,#baf35f 0%,#c6ff674a 47%,#fff9 48%,transparent 50%),
- linear-gradient(165deg,#6dccfa,#c3f7ff 23%,#54c3f6 51%,#9aeafa 78%,#ddffc3);
+ var(--skyBase,linear-gradient(165deg,#6dccfa,#c3f7ff 23%,#54c3f6 51%,#9aeafa 78%,#ddffc3));
 }
+/* On Android the same sky extends under the native widgets and both system bars. */
+body.windowSky[data-theme="Frutiger Aero"]:not(.customPalette){
+ --skyBase:linear-gradient(transparent,transparent);
+ background:transparent
+}
+body.windowSky main[inert]{visibility:hidden}
 body[data-theme="Frutiger Aero"]:not(.customPalette) :is(header button,.date,h3,small,p,label,nav){
  font-family:"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;text-transform:none
 }

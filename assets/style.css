@@ -317,11 +317,26 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 @media(max-width:365px){#noticeOptions .row b{font-size:12px}#noticeOptions .row span{font-size:14px}}
 .settingChoice,input[data-picker]{display:flex;align-items:center;justify-content:space-between;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);margin:7px 0 14px;padding:12px;width:100%;text-align:left;cursor:pointer}
 .settingChoice::after{content:'⌄';color:var(--accent)}
+.settingChoice{white-space:normal;overflow-wrap:anywhere;gap:8px}
+#settingPicker{overscroll-behavior:contain}
+#settingPicker h2{overflow-wrap:anywhere}
+#settingPicker .cancel{border:1px solid var(--line);border-radius:var(--radius);color:var(--fg)}
+#settingPicker .dialogButtons button{white-space:normal;overflow-wrap:anywhere}
 #settingPicker [aria-pressed=true]{background:var(--panel);font-weight:bold;box-shadow:inset 3px 0 var(--accent);padding-inline:10px}
 .pickerParts{display:flex;gap:8px;margin-top:16px}
 .pickerParts label{flex:1;min-width:0}
 .pickerParts input{padding:10px 4px;text-align:center;font-variant-numeric:tabular-nums}
 #settingPicker .dialogButtons button{flex:1}
+.dateGrid>div:first-child{display:flex;align-items:center;justify-content:space-between;text-align:center}
+.dateGrid button{min-width:0;border-radius:var(--radius);font-variant-numeric:tabular-nums}
+.dateGrid>div:first-child button{min-width:44px;font-size:24px;color:var(--accent)}
+.dateGrid button:disabled{opacity:.35}
+.monthDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.monthDays small{padding-block:6px;color:var(--muted)}
+#settingPicker .monthDays button{padding:0;min-height:42px;font-size:clamp(14px,4.5vw,18px)}
+#settingPicker .monthDays button[aria-pressed=true]{color:var(--bg);background:var(--fg);box-shadow:none}
+@media(max-width:390px){#settingPicker{padding:12px}}
+@media(max-height:460px){#settingPicker{max-height:96vh;scroll-padding-block:10px}}
 aside .row.category{padding-block:12px;gap:12px;white-space:normal}
 aside .row.category span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 aside .row.category small{display:block;margin:4px 0 0;font-size:12px;line-height:1.4;font-weight:400;letter-spacing:0}

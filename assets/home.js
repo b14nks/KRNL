@@ -12,6 +12,49 @@ function select(id,label,map,v){
 }
 // A second dialog keeps the parent editor and its uncommitted fields intact.
 function closePicker(){const picker=$('#settingPicker');if(picker){picker.close();picker.remove()}}
+function dateGrid(picker){
+ const [year,month,day]=picker.querySelectorAll('input')
+ const grid=document.createElement('div')
+ grid.className='dateGrid'
+ grid.innerHTML='<div><button aria-label="Previous month">‹</button><strong aria-live="polite"></strong><button aria-label="Next month">›</button></div><div class="monthDays"></div>'
+ picker.querySelector('.pickerParts').before(grid)
+ const [prev,next]=grid.querySelectorAll('button'),days=grid.lastElementChild
+ const cursor=new Date()
+ cursor.setHours(12,0,0,0)
+ function draw(){
+  const y=cursor.getFullYear(),m=cursor.getMonth()
+  const label=cursor.toLocaleDateString('en-US',{month:'long',year:'numeric'})
+  grid.querySelector('strong').textContent=label
+  prev.disabled=y===1&&!m;next.disabled=y===9999&&m===11
+  const count=new Date(Date.UTC(2000+y%400,m+1,0)).getUTCDate()
+  let html=['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>'<small>'+d+'</small>').join('')
+  for(let d=1;d<=count;d++){
+   const selected=+year.value===y&&+month.value===m+1&&+day.value===d
+   html+='<button data-day="'+d+'" aria-label="'+label+' day '+d+'" aria-pressed="'+selected+'"'+
+    (d===1?' style="grid-column:'+(cursor.getDay()+1)+'"':'')+'>'+d+'</button>'
+  }
+  days.innerHTML=html
+ }
+ function sync(){
+  const y=+year.value,m=+month.value
+  if(y>=1&&y<=9999&&m>=1&&m<=12)cursor.setFullYear(y,m-1,1)
+  else cursor.setDate(1)
+  draw()
+ }
+ picker.oninput=sync
+ grid.onclick=e=>{
+  e.stopPropagation()
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b===prev||b===next){cursor.setMonth(cursor.getMonth()+(b===prev?-1:1));draw();return}
+  year.value=String(cursor.getFullYear()).padStart(4,'0')
+  month.value=pad(cursor.getMonth()+1);day.value=pad(b.dataset.day)
+  picker.querySelector('[role=alert]').textContent=''
+  draw()
+  days.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
+ sync()
+}
 function openPicker(control){
  const picker=document.createElement('dialog')
  picker.id='settingPicker'
@@ -28,6 +71,7 @@ function openPicker(control){
   picker.innerHTML+='<div class="pickerParts">'+(isDate?['Year','Month','Day']:['Hour (24h)','Minute']).map((name,i)=>'<label>'+name+'<input type="text" inputmode="numeric" maxlength="'+(isDate&&!i?4:2)+'" value="'+esc(values[i])+'"></label>').join('')+'</div><p role="alert"></p><div class="dialogButtons"><button data-clear>Clear</button><button class="primary" data-set>Set</button></div>'
  }
  picker.innerHTML+='<button class="cancel">Cancel</button>'
+ if(isDate)dateGrid(picker)
  picker.oncancel=e=>{e.preventDefault();closePicker()}
  picker.onclick=e=>{
   e.stopPropagation()
@@ -51,7 +95,7 @@ function openPicker(control){
  }
  document.body.append(picker)
  picker.showModal()
- const selected=picker.querySelector('[aria-pressed=true]')
+ const selected=entries&&picker.querySelector('[aria-pressed=true]')
  selected?.focus();selected?.scrollIntoView({block:'nearest'})
 }
 const date=(d,o)=>d.toLocaleDateString('en-US',o)

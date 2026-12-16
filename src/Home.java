@@ -20,6 +20,7 @@ import org.xmlpull.v1.XmlPullParser;
 public class Home extends Activity {
  final Weather weather=new Weather();
  WebView view;
+ private android.widget.LinearLayout frame;
  ZeroHourHost zero;
  Torch torch;
  ProtonFeed proton;
@@ -48,19 +49,20 @@ public class Home extends Activity {
   view.addJavascriptInterface(panels,"PanelDevice");
   view.addJavascriptInterface(notices,"NoticeDevice");
   zero=new ZeroHourHost(this,state);
-  android.widget.LinearLayout frame=new android.widget.LinearLayout(this);
+  frame=new android.widget.LinearLayout(this);
   frame.setOrientation(android.widget.LinearLayout.VERTICAL);
-  frame.addView(zero.strip,new android.widget.LinearLayout.LayoutParams(-1,-2));
+  android.widget.ScrollView widgets=new android.widget.ScrollView(this){
+   @Override protected void onMeasure(int width,int height){
+    super.onMeasure(width,MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(height)/2,MeasureSpec.AT_MOST));
+   }
+  };
+  widgets.addView(zero.strip);
+  frame.addView(widgets,new android.widget.LinearLayout.LayoutParams(-1,-2));
+  view.setBackgroundColor(android.graphics.Color.TRANSPARENT);
   frame.addView(view,new android.widget.LinearLayout.LayoutParams(-1,0,1));
   setContentView(frame);
-  frame.setOnApplyWindowInsetsListener((v,i)->{
-   if(Build.VERSION.SDK_INT>=30){
-    android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-    v.setPadding(b.left,b.top,b.right,b.bottom);
-   }
-   return i;
-  });
-  if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+  WindowEdges.attach(getWindow(),frame,0);
+  WindowEdges.paint(getWindow(),frame,SurfaceColors.forTheme("Paper"));
   WebSettings s=view.getSettings();
   s.setJavaScriptEnabled(true);
   s.setDomStorageEnabled(true);
@@ -343,12 +345,7 @@ public class Home extends Activity {
     SurfaceColors colors=SurfaceColors.forTheme(name);
     zero.theme(colors);
     if(space!=null)space.palette(name);
-    boolean light=colors.light;
-    int color=colors.bg;
-    Window w=getWindow();
-    w.setStatusBarColor(color);w.setNavigationBarColor(color);
-    w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));
-    w.getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+    WindowEdges.paint(getWindow(),frame,colors);
    });
   }
   @JavascriptInterface public void selectCalendar(String id){

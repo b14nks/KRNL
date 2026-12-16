@@ -240,12 +240,7 @@ final class PrivateSpace {
   panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(bg);
   panel.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   panel.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
-  panel.setOnApplyWindowInsetsListener((v,insets)->{
-   Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-   v.setPadding(dp(14)+b.left,b.top,dp(14)+b.right,b.bottom);
-   return insets;
-  });
-  window.setDecorFitsSystemWindows(false);
+  WindowEdges.attach(window,panel,dp(14));
   LinearLayout bar=new LinearLayout(home);
   TextView back=text("‹ Private Space",fg),lock=text("Lock",accent);
   back.setOnClickListener(v->clear());lock.setOnClickListener(v->lock(true));
@@ -269,6 +264,6 @@ final class PrivateSpace {
   if(dialog==null)return;
   dialog.setContentView(panel);
   dialog.setOnDismissListener(d->{if(d==dialog)clear();});
-  dialog.show();schedule();
+  dialog.show();WindowEdges.paint(window,panel,colors);schedule();
  }
 }

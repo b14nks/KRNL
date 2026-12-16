@@ -89,6 +89,7 @@ function styleHome(d){
   displayKey=key;body.dataset.theme=theme
   paintColors(body,c)
   body.classList.toggle('customPalette',!!c)
+  body.classList.toggle('windowSky',!!window.Phone?.theme&&!preview&&theme==='Frutiger Aero'&&!c)
   body.dataset.cursor=p.cursor
   body.dataset.motion=p.motion
   body.style.setProperty('--typeShift',p.size+'px')

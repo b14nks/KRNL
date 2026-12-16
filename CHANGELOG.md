@@ -1,5 +1,15 @@
 # Changelog
 
+## KRNL 1.24
+
+Backgrounds extend behind Android’s system bars across all 20 themes and custom palettes. Controls stay clear of the camera cutout, navigation area and keyboard. On shorter screens, scroll the connected widgets separately from Home.
+
+Frutiger Aero carries its sky gradient through Home, Settings and the ZeroHour and ODMT widgets. Glass panels have white rims, and ODMT uses green for Start, red for Stop and blue for Review.
+
+Date pickers now offer a monthly calendar alongside precise numeric entry. Tap **Set** to confirm or **Cancel** to keep the original date. Long menu choices wrap on narrow screens.
+
+Update over 1.23.4 through Obtainium. The package, signing certificate and permissions are unchanged.
+
 ## KRNL 1.23.4
 
 New installations follow Android automatically with **Paper** in light mode and **Monochrome** in dark mode.

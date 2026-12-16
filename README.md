@@ -4,6 +4,12 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
+## Edge-to-edge layout and date picker (1.24)
+
+All 20 themes and custom palettes extend behind Android’s system bars. Frutiger Aero adds a continuous sky gradient and glass panels for ZeroHour and ODMT. On short screens, swipe within the connected widgets to scroll them independently of Home.
+
+In a date picker, use the arrows to browse months, then tap a day or enter the year, month and day directly. Tap **Set** to apply the date, **Clear** to remove it or **Cancel** to leave the original value unchanged.
+
 ## Widget library (1.23)
 
 Open **Settings → Home screen → Widget library** or type `widgets`. Search by name or browse seven groups. Tap a name for a preview and related settings. Use the switch to add or remove a widget. The optional Reminders widget shows the number pending and the next due time without displaying reminder text.

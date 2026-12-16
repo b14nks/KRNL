@@ -72,8 +72,13 @@ const assert=require('node:assert/strict')
   await p.evaluate(()=>{resumeHome();render();render()})
   assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper'])
   await p.evaluate(()=>{state.theme='Frutiger Aero';render()})
+  assert.deepEqual(await p.evaluate(()=>[
+   document.body.classList.contains('windowSky'),getComputedStyle(document.body).backgroundColor,
+   getComputedStyle(main).visibility,getComputedStyle(sheet).backgroundImage.includes('linear-gradient')
+  ]),[true,'rgba(0, 0, 0, 0)','hidden',true])
   assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper','Frutiger Aero'])
   await click('themeSharing');await p.evaluate(()=>{state.theme='Frost';render()})
+  assert.equal(await p.evaluate(()=>document.body.classList.contains('windowSky')),false)
   assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper','Frutiger Aero'])
   await click('close')
   assert.deepEqual(await p.evaluate(()=>{

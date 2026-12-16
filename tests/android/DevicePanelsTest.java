@@ -12,6 +12,26 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public class DevicePanelsTest {
+ @Test public void launcherEdges(){
+  try(org.robolectric.android.controller.ActivityController<Home> controller=Robolectric.buildActivity(Home.class).create()){
+   Home launcher=controller.get();
+   android.view.View frame=(android.view.View)launcher.view.getParent();
+   android.view.WindowInsets insets=new android.view.WindowInsets.Builder()
+    .setInsets(android.view.WindowInsets.Type.systemBars(),android.graphics.Insets.of(0,26,0,45))
+    .setInsets(android.view.WindowInsets.Type.displayCutout(),android.graphics.Insets.of(60,0,0,0))
+    .setInsets(android.view.WindowInsets.Type.ime(),android.graphics.Insets.of(0,0,0,175)).build();
+   frame.dispatchApplyWindowInsets(insets);
+   assertEquals(60,frame.getPaddingLeft());assertEquals(26,frame.getPaddingTop());
+   assertEquals(175,frame.getPaddingBottom());
+   frame.dispatchApplyWindowInsets(new android.view.WindowInsets.Builder(insets)
+     .setInsets(android.view.WindowInsets.Type.ime(),android.graphics.Insets.NONE).build());
+   assertEquals(45,frame.getPaddingBottom());
+   launcher.new Bridge().theme("Frutiger Aero");
+   assertTrue(frame.getBackground() instanceof android.graphics.drawable.GradientDrawable);
+   launcher.new Bridge().theme("Frutiger Aero|#000000|#ffffff|#ffffff|#ffffff");
+   assertEquals(0xff000000,((android.graphics.drawable.ColorDrawable)frame.getBackground()).getColor());
+  }
+ }
  public static class TestHome extends Home {
   String last="";
   @Override void js(String code){last=code;}

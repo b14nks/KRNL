@@ -44,12 +44,19 @@ final class ZeroHourHost {
  private SurfaceColors colors=SurfaceColors.forTheme("Paper");
  void theme(SurfaceColors palette){
   colors=palette;
-  strip.setBackgroundColor(colors.bg);
+  strip.setBackgroundColor(android.graphics.Color.TRANSPARENT);
   for(ThemedWidget widget:bound)widget.style();
  }
 
  // Style the local RemoteViews instance only. Keep the provider's time, alarm
  // state, accessibility and PendingIntents intact. Unknown layouts stay native.
+ private android.graphics.drawable.GradientDrawable glass(int... stops){
+  android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable(
+   android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,stops);
+  glass.setStroke(dp(1),0xffffffff);
+  glass.setCornerRadius(dp(colors.radius));
+  return glass;
+ }
  private final class ThemedWidget extends AppWidgetHostView {
   private android.content.res.Resources resources;
   private android.graphics.drawable.GradientDrawable frame;
@@ -112,20 +119,31 @@ final class ZeroHourHost {
     View root=part(trip?"trip_root":clock?"widget_root":"alarm_root");
     if(root==null)return;
     if(frame==null||applied!=colors||root.getBackground()!=frame){
-     frame=new android.graphics.drawable.GradientDrawable();
-     frame.setColor(colors.bg);
-     frame.setCornerRadius(dp(colors.radius));
+     if(colors.aero)frame=glass(0xfaffffff,0xebeffdff,0xdfcbf1ff,0xf0eefffc);
+     else{
+      frame=new android.graphics.drawable.GradientDrawable();
+      frame.setColor(colors.bg);
+      frame.setCornerRadius(dp(colors.radius));
+     }
      root.setBackground(frame);
     }
     if(trip){
      textColor("trip_title",colors.secondary);
      textColor("trip_miles",colors.fg);
-     textColor("trip_action",colors.bg);
      View action=part("trip_action");
-     if(action!=null&&(applied!=colors||!(action.getBackground() instanceof android.graphics.drawable.GradientDrawable))){
-      android.graphics.drawable.GradientDrawable button=new android.graphics.drawable.GradientDrawable();
-      button.setColor(colors.accent);
-      button.setCornerRadius(dp(colors.radius));
+     if(action instanceof android.widget.TextView){
+      CharSequence label=((android.widget.TextView)action).getText();
+      android.graphics.drawable.GradientDrawable button;
+      if(colors.aero){
+       if("Stop trip".contentEquals(label))button=glass(0xffc54128,0xffae260d,0xff921d0d,0xffaf310e);
+       else if("Start trip".contentEquals(label))button=glass(0xff397b16,0xff246607,0xff145407,0xff32750c);
+       else button=glass(0xff1674ac,0xff00518d,0xff004879,0xff006fa3);
+      }else{
+       button=new android.graphics.drawable.GradientDrawable();
+       button.setColor(colors.accent);
+       button.setCornerRadius(dp(colors.radius));
+      }
+      textColor("trip_action",colors.aero?0xffffffff:colors.bg);
       action.setBackground(button);
      }
     }else if(clock){
