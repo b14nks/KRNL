@@ -53,7 +53,7 @@ function weatherFrames(canvas,ctx,kind,colors,p){
  canvas.dataset.motion='still'
  if(!kind)return
  const still=p.motion!=='system'||reduceQuery.matches||phone.reducedMotion?.()||document.hidden||!main.contains(canvas)||screen&&screen!=='preview'
- const base=still?null:ctx.getImageData(0,0,240,60)
+ const base=still?null:ctx.getImageData(0,0,canvas.width,canvas.height)
  let frame=0
  function tick(){
   if(frame&&(!canvas.isConnected||document.hidden||reduceQuery.matches||screen&&screen!=='preview'))return

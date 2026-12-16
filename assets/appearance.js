@@ -1,6 +1,6 @@
 'use strict'
 // Adapted from b14nks/Zero-Hour 2.3, Landscape.Artist and ThemedDigits.
-const themes=["Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono"]
+const themes=["Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono","Frutiger Aero"]
 const scenes={"NONE":"None","MOUNTAINS":"Mountain sunset","CITY":"City skyline","FOREST":"Pine forest","WAVES":"Ocean waves","DUNES":"Desert dunes","TORII":"Japanese torii gate","LUNAR":"Lunar surface","SYNTH":"Synthwave grid","CASTLE":"Pixel-art castle"}
 function banner(scene){
  return scene==='NONE'?'':'<canvas class="landscape" width="240" height="60" aria-hidden="true" data-scene="'+scene+'"></canvas>'
@@ -16,7 +16,12 @@ function paintSky(canvas,d){
  const lunar=moonAt(d)
  const prefs=['appearance','preview'].includes(screen)&&look?look.design:state.design
  canvas.dataset.moon=lunar.name
- drawScene(ctx,scene,night,phase,colors,lunar.phase)
+ const aero=scene==='MOUNTAINS'&&canvas.closest('[data-theme]')?.dataset.theme==='Frutiger Aero'&&colors[0]==='#d9f7ff'
+ const scale=aero?4:1
+ if(canvas.width!==240*scale){canvas.width=240*scale;canvas.height=60*scale}
+ ctx.setTransform(scale,0,0,scale,0,0)
+ if(aero)drawAero(ctx,night,phase,lunar.phase)
+ else drawScene(ctx,scene,night,phase,colors,lunar.phase)
  weatherFrames(canvas,ctx,skyWeather(d,prefs),colors,prefs)
 }
 function drawScene(ctx,scene,night,phase,[sky,far,mid,near,sun,glint],lunar){

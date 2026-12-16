@@ -72,7 +72,7 @@ public class HostedTripTest {
    }
    themes++;
   }
-  assertEquals(19,themes);
+  assertEquals(20,themes);
  }
  @Test public void macroGuards(){
   Home home=Robolectric.buildActivity(Home.class).get();

@@ -1,0 +1,60 @@
+/* Frutiger Aero. Keep manual palette overrides and the terminal layout independent. */
+body[data-theme="Frutiger Aero"]:not(.customPalette){
+ --glass:linear-gradient(177deg,#fffffffa 0%,#effdffeb 43%,#cbf1ffdf 44%,#eefffcf0 100%);
+ --rim:inset 0 1px 1px white,inset 0 -2px 4px #008bd136,0 2px 5px #006cb52a;
+ --aqua:linear-gradient(#e2fbff,#58cdfa 46%,#0081cd 49%,#00aae9 79%,#5eeaff);
+ --lime:linear-gradient(#faffdf,#c0f64c 46%,#86d514 49%,#b8f735);
+ --bubble:radial-gradient(ellipse at 36% 20%,white 0%,#ffffffb3 8%,transparent 17%),radial-gradient(circle at 50% 50%,transparent 36%,#9cebff7a 58%,#efffff 65%,#46bae585 68%,transparent 71%);
+ font-family:"Segoe UI",Roboto,Arial,sans-serif;
+ background:var(--bg)
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(main,aside){
+ background:
+ radial-gradient(circle at 89% 6%,#fff 0%,#ffffff90 1%,transparent 13%),
+ radial-gradient(ellipse 105% 34% at 16% 11%,#ffffffb5 0%,#ffffff22 54%,transparent 55%),
+ radial-gradient(ellipse 170% 31% at 95% 104%,#baf35f 0%,#c6ff674a 47%,#fff9 48%,transparent 50%),
+ linear-gradient(165deg,#6dccfa,#c3f7ff 23%,#54c3f6 51%,#9aeafa 78%,#ddffc3);
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(header button,.date,h3,small,p,label,nav){
+ font-family:"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;text-transform:none
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(main header button,nav,.prompt,.volume,.mediaDetails,.settingChoice,dialog,aside header,main:not(.terminal) .tile,main:not(.terminal) .player,.terminal .dashboard){
+ border:1px solid #fff;background:var(--bg) var(--glass);box-shadow:var(--rim);border-radius:18px
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main header button{padding-inline:12px;border-radius:24px;font-size:14px;min-height:36px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(em,.record,.player [data-action="media:toggle"],.today){
+ background:var(--aqua);color:white;border-radius:50%;box-shadow:var(--rim);border:1px solid #057bab
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.primary,.meter div){
+ background:var(--lime);color:#154308;border:1px solid #559e19;box-shadow:inset 0 1px 2px white,0 2px 3px #07531633;border-radius:24px
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.clock h1,.face .readout){
+ font-family:"Segoe UI",Roboto,Arial,sans-serif;font-weight:600;color:#064c86;text-shadow:0 1px #fff,0 3px 5px #167bc036
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main .date{color:#053864;text-shadow:0 1px 1px white;font-weight:600}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.landscape,.face){border-radius:18px;box-shadow:0 0 0 1px #fff,0 2px 5px #0755854d}
+[data-theme="Frutiger Aero"] .landscape[data-scene="MOUNTAINS"]{image-rendering:auto}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main>.landscape{margin-top:5px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .dashboard{margin-bottom:10px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .terminal .dashboard{padding:0 12px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(h3,.row b){color:#005a90}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .meter{border-radius:8px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) nav{border-radius:28px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) footer{border:0;padding-top:8px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) aside header{padding:0 12px;top:0;margin-bottom:12px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(aside,dialog) .row{
+ border:1px solid white;border-radius:14px;padding:7px 12px;background:linear-gradient(#ffffffed,#dcf5ffeb);margin:5px 0;box-shadow:var(--rim)
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .clock{position:relative}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .clock:before,body[data-theme="Frutiger Aero"]:not(.customPalette) .clock:after{
+ content:"";position:absolute;pointer-events:none;background:var(--bubble);width:10vw;max-width:54px;aspect-ratio:1;left:-14vw;bottom:8%
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .clock:after{left:auto;right:-14vw;bottom:37%;width:7vw}
+body[data-theme="Frutiger Aero"]:not(.customPalette) em{clip-path:none}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .today{background:linear-gradient(#167cb6,#00518d 52%,#0079a6);color:white}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .clock{max-width:100%}
+
+@media(max-width:365px){
+ body[data-theme="Frutiger Aero"]:not(.customPalette) .clock:before,body[data-theme="Frutiger Aero"]:not(.customPalette) .clock:after{display:none}
+ body[data-theme="Frutiger Aero"]:not(.customPalette) main header button{font-size:12px;padding-inline:9px}
+}

@@ -35,6 +35,7 @@ final class SurfaceColors {
  private static SurfaceColors preset(String name){
   switch(name){
    default:return new SurfaceColors(0xfff6f5ed,0xff20221e,0xff595e53,0xff20221e,3,true);
+   case "Frutiger Aero":return new SurfaceColors(0xffd9f7ff,0xff063458,0xff005b99,0xff29610e,18,true);
    case "Nothing":return new SurfaceColors(0xff101010,0xfff6f6f6,0xffff493e,0xfff6f6f6,24,false);
    case "EVA-UI":return new SurfaceColors(0xff090c0d,0xffffefcf,0xffff702e,0xff78ffce,0,false);
    case "Frost":return new SurfaceColors(0xfff0faff,0xff153245,0xff125d88,0xff006570,12,true);

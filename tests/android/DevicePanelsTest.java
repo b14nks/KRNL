@@ -43,7 +43,8 @@ public class DevicePanelsTest {
   r.permission=null;assertFalse(Home.themeReceiverAllowed(r,1));
   r.permission=Home.THEME_PERMISSION;r.applicationInfo.uid+=100000;
   assertFalse(Home.themeReceiverAllowed(r,1));
-  assertEquals(19,Home.THEME_NAMES.size());
+  assertEquals(20,Home.THEME_NAMES.size());
+  assertTrue(Home.THEME_NAMES.contains("Frutiger Aero"));
   assertFalse(Home.THEME_NAMES.contains("EVA"));
   r.name=r.packageName+".KrnlLandscapeReceiver";
   assertFalse(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));

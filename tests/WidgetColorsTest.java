@@ -18,11 +18,11 @@ public class WidgetColorsTest {
    assert line.contains("--radius:"+c.radius+"px;"):m.group(1);
    checked++;
   }
-  assert checked==19:checked;
+  assert checked==20:checked;
   SurfaceColors edited=SurfaceColors.forTheme("Nothing|#ffffff|#000000|#663300|#333333");
   assert edited.light&&edited.bg==0xffffffff&&edited.accent==0xff663300&&edited.radius==24;
   assert SurfaceColors.forTheme("Nothing|#FFFFFF|#EEEEEE|#aaaaaa|#000000").bg==0xff101010;
   assert SurfaceColors.forTheme("Paper|malformed").bg==0xfff6f5ed;
-  System.out.println("All 19 native widget palettes match launcher background, foreground, accents and corners");
+  System.out.println("All 20 native widget palettes match launcher background, foreground, accents and corners");
  }
 }

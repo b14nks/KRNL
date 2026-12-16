@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.22.1
+
+Choose Settings → Appearance → Theme → Frutiger Aero. Select Mountain sunset for rolling hills, a lake, and a sky that follows the time of day. [View the screenshots](https://github.com/b14nks/KRNL/blob/v1.22.1/previews/Frutiger-Aero.png).
+
+Settings now includes Command bar for aliases, pins and incognito search, Tools & reminders for alarms, timers and notes, and Quick controls for volume, brightness and flashlight. Multiword command aliases work from both the menu and the command bar.
+
+Hosted widgets use the Aero palette. ZeroHour 2.12 ignores the new preset on its own screens until a compatible update is installed. No new permissions.
+
 ## KRNL 1.22
 
 Open Settings → Backup & restore or type backup to create an encrypted .krnl file. Use a password of at least 12 characters and keep it safe. KRNL cannot recover it. Review changes before restoring. Learned scores are optional. Feed links, note text, credentials, Private Space and permission grants stay out of backups.

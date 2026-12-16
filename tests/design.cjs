@@ -71,8 +71,10 @@ const assert=require('node:assert/strict')
   assert.ok(!await p.evaluate(()=>layoutCode().includes('shareTheme')))
   await p.evaluate(()=>{resumeHome();render();render()})
   assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper'])
+  await p.evaluate(()=>{state.theme='Frutiger Aero';render()})
+  assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper','Frutiger Aero'])
   await click('themeSharing');await p.evaluate(()=>{state.theme='Frost';render()})
-  assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper'])
+  assert.deepEqual(await p.evaluate(()=>shared),['Paper','Paper','Frutiger Aero'])
   await click('close')
   assert.deepEqual(await p.evaluate(()=>{
    const bad=[]

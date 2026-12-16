@@ -1,5 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+[data-theme="Frutiger Aero"]{--bg:#d9f7ff;--panel:#effdff;--fg:#063458;--muted:#305873;--accent:#005b99;--secondary:#29610e;--line:#97c8db;--radius:18px;color-scheme:light}
 [data-theme="Paper"]{--bg:#f6f5ed;--panel:#eeeee4;--fg:#20221e;--muted:#5b5e54;--accent:#595e53;--secondary:#20221e;--line:#b9bbb0;--radius:3px;color-scheme:light}
 [data-theme="Nothing"]{--bg:#101010;--panel:#212121;--fg:#f6f6f6;--muted:#bcbcbc;--accent:#ff493e;--secondary:#f6f6f6;--line:#494949;--radius:24px;color-scheme:dark}
 [data-theme="EVA-UI"]{--bg:#090c0d;--panel:#141919;--fg:#ffefcf;--muted:#a2aaa1;--accent:#ff702e;--secondary:#78ffce;--line:#283535;--radius:0px;color-scheme:dark}

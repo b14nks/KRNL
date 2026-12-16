@@ -92,8 +92,8 @@ function terminalAnswer(raw){
  if(!request)return ''
  return request.error?'<p class="explain">'+esc(request.error)+'</p>':row('execute',request.label,'↵')
 }
-function executeTerminal(confirmed=false){
- const request=confirmed?modal.terminalRequest:parseTerminal($('#query')?.value.trim()||'')
+function executeTerminal(confirmed=false,formRequest=null){
+ const request=confirmed?modal.terminalRequest:formRequest||parseTerminal($('#query')?.value.trim()||'')
  if(!request||request.error)return
  const {kind,arg,value,label}=request
  if(kind==='define'&&state.offline)return
@@ -106,7 +106,7 @@ function executeTerminal(confirmed=false){
   }
  }
  if(kind==='brightness'&&!device?.canWrite()){
-  request.confirm='Allow KRNL to modify system settings in Android, then run the command again. Adaptive brightness must be off.'
+  request.confirm='Allow KRNL to modify system settings in Android, then try again. Adaptive brightness must be off.'
   request.button='Open settings'
  }
  if(request.confirm&&!confirmed){
@@ -139,7 +139,7 @@ function executeTerminal(confirmed=false){
 }
 function reminderList(){
  const rows=JSON.parse(device?.reminders()||'[]').sort((a,b)=>a[0]-b[0])
- show('reminders','Reminders','<p>Try “remind 6pm laundry”</p>'+ (rows.map(([when,text,id])=>row('cancelReminder:'+id,text,new Date(when).toLocaleString()+' · Cancel')).join('')||'<p>No pending reminders</p>'))
+ show('reminders','Reminders',row('menu:remind','New reminder','＋')+ (rows.map(([when,text,id])=>row('cancelReminder:'+id,text,new Date(when).toLocaleString()+' · Cancel')).join('')||'<p>No pending reminders</p>'))
 }
 function nextEvent(){
  if(agendaIssue||!agenda)return sources()

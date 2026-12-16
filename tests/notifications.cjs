@@ -100,6 +100,6 @@ const {resolve}=require('node:path')
   assert.equal(await p.locator('.w-notifications,.noticeBell,.alertItem').count(),0)
   assert.equal(await p.evaluate(()=>options[1]),false)
   assert.deepEqual(errors,[])
-  console.log('Notification opt-in, groups, Home, 19 themes, redaction, lock, access, filters, actions and stale UI passed')
+  console.log('Notification opt-in, groups, Home, 20 themes, redaction, lock, access, filters, actions and stale UI passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

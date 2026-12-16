@@ -361,8 +361,8 @@ function specialCommand(web){
  const kind=verb.toLowerCase()
  if(kind==='search'&&state.offline)return notice('Offline mode is on')
  if(kind==='alias'||kind==='unalias'){
-  const [name,target]=arg.toLowerCase().split(/\s+/)
-  if(!/^[a-z0-9_]+$/.test(name)||kind==='alias'&&!Object.prototype.hasOwnProperty.call(cmds,target))return notice('Try alias w weather')
+  const [name,...words]=arg.toLowerCase().split(/\s+/),target=words.join(' ')
+  if(!/^[a-z0-9_]+$/.test(name)||kind==='alias'&&!validAlias(name,target))return notice('Try alias w weather')
   state.aliases=state.aliases.filter(a=>a[0]!==name)
   if(kind==='alias')state.aliases.push([name,target])
  }else{
@@ -390,6 +390,10 @@ function render(){
  if(lastPage!==index){lastPage=index;pulse(main.querySelector('header'))}
 }
 function show(s,title,html){
+ if(s!==screen){
+  sheet.fromTools=screen==='tools'||(s==='reminders'&&screen==='toolEditor')
+  sheet.fromCommands=screen==='commandSettings'
+ }
  const leavingPreview=screen==='preview'&&s!=='preview'
  if(screen==='command')cancelSearch()
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true
@@ -399,7 +403,18 @@ function show(s,title,html){
  configureNotices()
 }
 function goHome(){closePicker();if(backupScreens.includes(screen))leaveBackup();if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily'||screen==='count'||screen==='rain')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()}
-function goBack(){if($('#settingPicker'))return closePicker();if(!modal.open&&backupScreens.includes(screen)){const menu=screen==='backup';leaveBackup();return menu?settings():backupMenu()}if(!modal.open&&screen==='periodApps')return contextSettings();if(!modal.open&&['preview','palette','type'].includes(screen))return appearance();if(screen==='grid')return customize();if(modal.open)return modal.close();if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','context','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
+function goBack(){if($('#settingPicker'))return closePicker();if(!modal.open&&backupScreens.includes(screen)){const menu=screen==='backup';leaveBackup();return menu?settings():backupMenu()}if(!modal.open&&screen==='periodApps')return contextSettings();if(!modal.open&&['preview','palette','type'].includes(screen))return appearance();if(screen==='grid')return customize();if(modal.open)return modal.close()
+ if(screen==='aliasEditor')return aliasList()
+ if(['aliases','pins'].includes(screen))return commandSettings()
+ if(['commandSettings','tools','controls'].includes(screen))return settings()
+ if(screen==='toolEditor'){
+  if(sheet.toolKind==='remind')return reminderList()
+  if(['brightness','volume'].includes(sheet.toolKind))return devicePanel('controls')
+  return toolsMenu()
+ }
+ if(['reminders','world','note','focus','count'].includes(screen)&&sheet.fromTools)return toolsMenu()
+ if(screen==='guide'&&sheet.fromCommands)return commandSettings()
+ if(screen==='noticeFilters')return noticeSettings();if(screen==='noticeSettings')return settings();if(screen==='macros')return settings();if(screen==='macroEditor')return macroList();if(screen==='zero'||screen==='odmt')return appConnections();if(screen==='privacy')return settings();if(!screen)return homePage();if(['editor'].includes(screen))playlist();else if(['appearance','context','feeds','timing','widgets','connections','layoutTransfer','learning','hiddenApps','universal'].includes(screen))settings();else goHome()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,design:designPrefs(state.design),theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
@@ -431,7 +446,7 @@ function applyLayout(){
  }catch{notice('Invalid KRNL layout code')}
 }
 function settings(){
- show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('context:settings','Context-aware Home',contextPrefs.enabled?periods[periodAt(new Date())]:'Off')+row('connections','App connections')+row('appearance','Appearance',themeAt(state.theme,state.design,new Date()))+row('noticeOptions','Notifications',noticePrefs.enabled?'On':'Off')+row('macros','Macros',state.macros.length)+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('backup:menu','Backup & restore')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
+ show('settings','Settings',row('open:settings','Default home app','KRNL ↗')+row('widgets','Home widgets',state.widgets.length)+row('context:settings','Context-aware Home',contextPrefs.enabled?periods[periodAt(new Date())]:'Off')+row('connections','App connections')+row('appearance','Appearance',themeAt(state.theme,state.design,new Date()))+row('noticeOptions','Notifications',noticePrefs.enabled?'On':'Off')+row('menu:commands','Command bar')+row('macros','Macros',state.macros.length)+row('menu:tools','Tools & reminders')+row('panel:controls','Quick controls')+row('universal','Universal search')+row('learning','Search learning',incognito?'Paused':learningEnabled()?'On':'Off')+row('hiddenApps','Hide apps',state.hiddenApps.length)+row('offline','Offline mode',state.offline?'On':'Off')+(canSpace?row('privacy','Private Space'):'')+row('playlist','Playlist & panels',state.pages.length)+row('timing','Rotation & sleep')+row('feeds','Data sources')+row('apps','Favorite apps',state.fav.length+'/4')+row('refresh','Refresh feeds')+row('backup:menu','Backup & restore')+row('layoutTransfer','Transfer layout')+row('open:system','Android settings'))
 }
 function playlist(){
  show('playlist','Playlist',row('page:-1','Home','◆')+row('widgets','Edit home widgets')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+' panels')).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
@@ -537,6 +552,7 @@ function act(action){
  last=Date.now()
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
+ case 'menu':return settingsMenu(action)
  case 'context':case 'periodPick':case 'periodOpen':case 'periodChoose':return periodAction(action)
  case 'sky':return skyPanel(k)
  case 'pickDate':return pickDate(i)
@@ -605,8 +621,10 @@ function act(action){
  case 'hiddenApps':return manageHidden()
  case 'hide':return toggleHidden(action.slice(5))
  case 'incognito':{
-  const text=$('#query').value
-  incognito=!incognito;macroPending=null;render();command();$('#query').value=text;answers()
+  const text=$('#query')?.value
+  incognito=!incognito;macroPending=null;render()
+  if(screen==='commandSettings')return commandSettings()
+  command();$('#query').value=text;answers()
   return notice(incognito?'Learning paused until switched off or KRNL restarts':'Incognito off')
  }
  case 'offline':

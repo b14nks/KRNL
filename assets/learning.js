@@ -29,7 +29,7 @@ function pinChoice(key){
  if(incognito)return
  if(state.pins.includes(key))state.pins=state.pins.filter(x=>x!==key)
  else state.pins.push(key)
- save();answers()
+ save();if(screen==='command')answers()
 }
 function pinnedChoices(){
  if(incognito)return []

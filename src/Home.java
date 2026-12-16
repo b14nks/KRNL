@@ -177,7 +177,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.22 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.22.1 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -207,7 +207,7 @@ public class Home extends Activity {
  }
  static final String THEME_PERMISSION="app.krnl.home.permission.SHARE_THEME";
  static final Set<String> THEME_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-  "Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono")));
+  "Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono","Frutiger Aero")));
  static final Set<String> SCENE_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
   "NONE","MOUNTAINS","CITY","FOREST","WAVES","DUNES","TORII","LUNAR","SYNTH","CASTLE")));
  static boolean themeReceiverAllowed(ActivityInfo r,int setting){

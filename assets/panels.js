@@ -51,9 +51,10 @@ function devicePanel(k){
  case 'monitor':return show('monitor','System monitor',row('open:system','RAM available',gb(s.free)+' / '+gb(s.ram))+
   row('open:storage','Free storage',gb(s.space)+' / '+gb(s.disk))+row('diagnostics','Battery temperature',batteryTemp(s))+
   row('panel:monitor','Uptime · refresh',s.uptime==null?'—':elapsed(s.uptime*60000)))
- case 'controls':return show('controls','Quick controls',row('flash:toggle','Flashlight','Toggle')+
-  row('media:down','Volume down','−')+row('media:up','Volume up','＋')+row('open:volume','Volume mixer')+
-  row('open:wifi','Wi-Fi')+row('open:bluetooth','Bluetooth')+row('open:system','Android settings'))
+ case 'controls':return show('controls','Quick controls',row('menu:brightness','Screen brightness','%')+
+  row('menu:volume','Media volume','%')+row('media:down','Volume down','−')+row('media:up','Volume up','＋')+
+  '<p>Flashlight</p>'+row('flash:toggle','Flashlight','Toggle')+row('flash:on','Turn on')+row('flash:off','Turn off')+row('flash:status','Check status')+
+  '<p>Android settings</p>'+Object.entries({wifi:'Wi-Fi',internet:'Internet',bluetooth:'Bluetooth',display:'Display',volume:'Volume mixer',sound:'Sound',dnd:'Do Not Disturb',location:'Location',airplane:'Airplane mode',nfc:'NFC',vpn:'VPN',network:'Network',storage:'Storage',power:'Battery saver',system:'Android settings'}).map(([key,label])=>row('open:'+key,label,'↗')).join(''))
  case 'privacyDash':return show('privacyDash','Privacy dashboard',
   row('open:network',s.network||'Network',s.online?'Connected':'Unverified')+
   row('feeds','KRNL feed updates',state.offline?'Offline':'Enabled')+

@@ -4,6 +4,12 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
+## Settings without commands
+
+- **Settings → Command bar** lets you create, rename or remove command aliases, pin and unpin apps, commands or macros, and switch incognito search on or off. In Pinned items, use Show to choose a group. Hidden apps stay out of the list.
+- **Settings → Tools & reminders** opens alarms, timers, reminders, focus sessions, the world clock, countdowns and Notes. The alarm and timer controls use ZeroHour when supported and ask before falling back to Android.
+- **Settings → Quick controls** includes exact media volume and brightness levels, flashlight controls and links to Android settings. Android manages permission requests and system screens.
+
 ## Encrypted backup and restore
 
 Open **Settings → Backup & restore** or type `backup`. Create a password of at least 12 characters and confirm it. KRNL encrypts the file before Android opens the save picker. Choose local storage to keep the file on the device. A cloud folder sends the encrypted file to that provider. KRNL has no password recovery.
@@ -59,7 +65,7 @@ Open **Settings → Appearance** and choose a preset. **Preview** uses your real
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.22](https://github.com/b14nks/KRNL/releases/download/v1.22/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.22.1](https://github.com/b14nks/KRNL/releases/download/v1.22.1/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 
@@ -79,13 +85,15 @@ Use Settings → Data sources → City. Try Boston MA, Boston, MA, a ZIP code, o
 
 ## Themes and landscapes
 
+**Frutiger Aero** pairs blue glass panels with lime controls. Select **Mountain sunset** for a rolling lakeside landscape with bubbles, sunlight and moon phases. [Dashboard](previews/Aero-Home.png) · [Terminal](previews/Aero-Terminal.png) · [Settings](previews/Aero-Settings.png). Hosted widgets use the Aero palette. ZeroHour 2.12 supports the original 19 shared presets.
+
 **EVA-UI Modern** uses zinc surfaces with amber values and blue details. **EVA-UI Mono** uses neutral grays and no glow. Both adapt the [EVA-UI theme reference](https://github.com/kernelzeroday/evangelion-ui/blob/8d019f794d772e7cb9b0f4c54e66a608b25b7b6e/components/evangelion/styles/evangelion-themes.css) using system fonts. Original EVA-UI remains available.
 
 | EVA-UI Modern | EVA-UI Mono |
 | --- | --- |
 | ![Modern](previews/EVA-Modern.png) | ![Mono](previews/EVA-Mono.png) |
 
-Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 19 themes with any of the nine pixel landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. The hosted ZeroHour Clock and Next Alarm widgets follow the selected KRNL colors and corners. This styles the widget views inside KRNL only. ZeroHour supplies their live text, typography, alarm state and taps. The integration targets ZeroHour 2.3. Unknown widget layouts keep their own appearance.
+Choose **Settings → Appearance → Theme** or **Landscape**. Mix any of the 20 themes with any of the nine landscapes. Select **None** to hide the art. **Apply** saves the pairing and **Cancel** discards your preview. KRNL preserves the previous theme and landscape visibility when upgrading. The hosted ZeroHour Clock and Next Alarm widgets follow the selected KRNL colors and corners. This styles the widget views inside KRNL only. ZeroHour supplies their live text, typography, alarm state and taps. The integration targets ZeroHour 2.3. Unknown widget layouts keep their own appearance.
 
 | Vapor · Synthwave grid | Gameboy · Pixel-art castle | Bonsai · Pine forest |
 | --- | --- | --- |
@@ -105,7 +113,7 @@ Open **Settings → Data sources → Calendar**, allow calendar access, then sel
 
 ## App connections
 
-Use **Settings → App connections** for Zero Hour, [ODMT](https://github.com/b14nks/ODMT) and Proton Calendar. These integrations are separate from the built-in Home widgets. Clock, Next alarm and Trip widget can be switched independently. The trip widget sits below the Zero Hour widgets, displays monthly mileage when idle and shows live mileage and GPS status during a trip. All 19 themes apply to the hosted views. Only ODMT uses GPS. KRNL does not request location permission.
+Use **Settings → App connections** for Zero Hour, [ODMT](https://github.com/b14nks/ODMT) and Proton Calendar. These integrations are separate from the built-in Home widgets. Clock, Next alarm and Trip widget can be switched independently. The trip widget sits below the Zero Hour widgets, displays monthly mileage when idle and shows live mileage and GPS status during a trip. All 20 themes apply to the hosted views. Only ODMT uses GPS. KRNL does not request location permission.
 
 ### ODMT mileage widget
 
