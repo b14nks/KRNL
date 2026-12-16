@@ -383,6 +383,7 @@ function specialCommand(web){
 }
 let homeFocus=-1
 function render(){
+ const headlinesTop=main.querySelector('.w-rss')?.scrollTop
  const focused=main.contains(document.activeElement)?document.activeElement.dataset.action:''
  configureNotices()
  const d=new Date,theme=styleHome(d),preview=screen==='preview',page=preview?-1:index,p=state.pages[page]||{name:"KRNL"},homeLook=preview?look:state,time=homeLook.twelve?((d.getHours()+11)%12+1)+':'+pad(d.getMinutes()):hm(d)
@@ -399,6 +400,7 @@ function render(){
  (preview?banner(look.scene):state.plain?'':banner(state.scene))+(page===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
  '<nav>'+btn('prev','‹')+btn('page:-1',page===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(page+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===page?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(page===-1?btn('command','<b>›'+cursorGlyph(preview?look.design:state.design)+'</b> Type a command or app <span>↵</span>','prompt'):'')
+ if(headlinesTop)main.querySelector('.w-rss')?.scrollTo(0,headlinesTop)
  if(focused&&!screen)Array.from(main.querySelectorAll('button')).find(el=>el.dataset.action===focused)?.focus({preventScroll:true})
  const pageNames=['Previous page','Home',...state.pages.map(page=>page.name)]
  for(const button of main.querySelectorAll('nav button')){
@@ -822,7 +824,7 @@ main.addEventListener('touchend',e=>{
  let x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
  stopGesture()
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)){e.preventDefault();move(x<0?1:-1)}
- else if(y< -85&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
+ else if(y< -85&&!e.target.closest('.homepage:not(.terminal) .w-rss')&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
 document.addEventListener('visibilitychange',()=>{
  configureNotices(true)

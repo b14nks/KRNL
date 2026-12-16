@@ -28,3 +28,14 @@
 .songList{padding-left:2em;line-height:1.5;overflow-wrap:anywhere}
 .songList li{padding:8px 0;border-bottom:1px solid var(--line)}
 .songList li::marker{color:var(--accent)}
+
+/* Let the feed scroll inside the configured card, including one-cell widgets. */
+main.homepage:not(.terminal) .dashboard .tile.w-rss{
+ overflow-y:auto;overflow-x:hidden;justify-content:flex-start;scrollbar-width:thin
+}
+main.homepage:not(.terminal) .dashboard .tile.w-rss>.item,
+main.homepage:not(.terminal) .dashboard .tile.w-rss>small{
+ display:flex;white-space:normal;overflow:visible;overflow-wrap:anywhere;flex:none
+}
+main.homepage:not(.terminal) .dashboard .tile.w-rss>.item{padding-block:3px}
+main.homepage:not(.terminal) .dashboard .tile.w-rss>small{display:block}

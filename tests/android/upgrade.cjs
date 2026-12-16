@@ -47,7 +47,7 @@ const path=require('node:path')
   },previous.profile)
   assert.equal(current.prefs.hostLayout,0)
   for(const key of Object.keys(previous.prefs))assert.deepEqual(current.prefs[key],previous.prefs[key],key)
-  delete current.profile.config.hostLayout
+  if(previous.profile.config.hostLayout===undefined)delete current.profile.config.hostLayout
   assert.deepEqual(current.profile,previous.profile)
   assert.deepEqual(errors,[])
   console.log('Signed APK assets passed same-origin upgrade, backup compatibility and save/restart checks')

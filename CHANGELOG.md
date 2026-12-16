@@ -1,5 +1,11 @@
 # Changelog
 
+## KRNL 1.23.1
+
+Dashboard Headlines now scrolls inside the widget. Swipe up through long titles to reach the last item without opening All apps. The widget keeps its scroll position when Home refreshes. Tap to open the full list.
+
+Install over KRNL 1.23 with Obtainium. The package, signing certificate and permissions are unchanged.
+
 ## KRNL 1.23
 
 - Search eight Settings categories. Back restores your place, and editable menus warn before discarding unsaved changes.
