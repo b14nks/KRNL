@@ -3,6 +3,7 @@ const themeFields={bg:'Background',fg:'Text',accent:'Accent',secondary:'Secondar
 const styleModes={manual:'Manual',solar:'Sunrise & sunset',schedule:'Schedule',system:'Android system'}
 const cursorNames={line:'Underline',bar:'Bar',block:'Block',none:'None'}
 const motionNames={system:'Follow Android',still:'Still',off:'No weather'}
+const deviceDark=()=>phone.darkMode?.()??darkQuery.matches
 const darkQuery=matchMedia('(prefers-color-scheme: dark)')
 const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)')
 const swatches=new Map()
@@ -52,7 +53,7 @@ function themeAt(base,p,d){
  switch(p.mode){
  case 'solar':return skyAt(d,state.weather?cache.weather?.data:null).night?p.dark:base
  case 'schedule':return range(p.day,p.night,hm(d))?base:p.dark
- case 'system':return (phone.darkMode?.()??darkQuery.matches)?p.dark:base
+ case 'system':return deviceDark()?p.dark:base
  default:return base
  }
 }
@@ -128,7 +129,7 @@ function colorSamples(c){
 }
 function editDesign(reset){
  if(reset)look={theme:state.theme,scene:state.plain?'NONE':state.scene,design:designPrefs(state.design),
-  cards:!!state.cards,twelve:!!state.twelve,slot:'theme'}
+  cards:!!state.cards,twelve:!!state.twelve,slot:state.design.mode==='system'&&deviceDark()?'dark':'theme'}
  const p=look.design,theme=draftTheme(),auto=p.mode!=='manual',system=p.mode==='system'
  const palette=p.colors[theme]||baseColors(theme),now=new Date()
  const modeHint={
@@ -251,7 +252,10 @@ function designAction(action){
  const [a,k,v]=action.split(':'),p=look.design
  if(a==='option'){
   p[k]=v;modal.close()
-  if(k==='mode')look.slot='theme'
+  if(k==='mode'){
+   if(v==='manual'&&look.slot==='dark')look.theme=p.dark
+   look.slot=v==='system'&&deviceDark()?'dark':'theme'
+  }
   return appearance()
  }
  if(a==='adjust'){p[k]=k==='cursor'?v:Number(v);return typeEditor()}
@@ -267,7 +271,13 @@ function designAction(action){
  case 'palette':return paletteEditor()
  case 'reset':delete p.colors[draftTheme()];return paletteEditor()
  case 'type':return typeEditor()
- case 'mode':return styleOptions(k,'Switch themes',styleModes)
+ case 'mode':
+  styleOptions(k,'Switch themes',styleModes)
+  modal.querySelector('.cancel').insertAdjacentHTML('beforebegin',row('design:device','Device defaults','Paper / Monochrome'))
+  return
+ case 'device':
+  look.theme='Paper';p.dark='Monochrome';p.mode='system';look.slot=deviceDark()?'dark':'theme'
+  modal.close();return appearance()
  case 'motion':return styleOptions(k,'Weather effects',motionNames)
  case 'day':case 'night':look.slot=k==='day'?'theme':'dark';return appearance()
  case 'times':return styleDialog('Daytime',field('dayTime','Start day',p.day,'time')+field('nightTime','Start night',p.night,'time')+btn('design:hours','Set times','primary'))

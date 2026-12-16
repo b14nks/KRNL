@@ -1,5 +1,11 @@
 # Changelog
 
+## KRNL 1.23.4
+
+New installations follow Android automatically with **Paper** in light mode and **Monochrome** in dark mode.
+
+On an existing installation, go to **Settings → Appearance → Switch themes → Device defaults** and tap **Apply**. Existing presets and schedules stay in place until you change them.
+
 ## KRNL 1.23.3
 
 KRNL’s new app icon pairs a warm white K with an orange command prompt on charcoal. It adapts to your launcher’s icon shape and includes a monochrome version for Android themed icons.

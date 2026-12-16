@@ -77,7 +77,9 @@ Choose up to three apps per period. Remaining spots use pinned apps, optional le
 
 ## Appearance
 
-Open **Settings → Appearance → Choose theme**. Filter the 20 presets by Light, Dark or Custom. Custom shows presets with edited palettes. Under **Switch themes**, select a schedule, sunrise and sunset, or Android system mode to pick separate daytime and nighttime presets. The scene, weather effects, layout, clock format and text settings apply to both.
+New installations follow Android with **Paper** in light mode and **Monochrome** in dark mode. To use this pair on an existing installation, choose **Settings → Appearance → Switch themes → Device defaults**, then **Apply**. Choose **Manual** to keep one theme.
+
+Open **Settings → Appearance** and select the light or dark theme to edit. Filter the 20 presets by Light, Dark or Custom. Custom shows presets with edited palettes. Under **Switch themes**, select a schedule, sunrise and sunset, or Android system mode to pick separate daytime and nighttime presets. The scene, weather effects, layout, clock format and text settings apply to both.
 
 **Preview** shows the selected preset and your Home widgets in a read-only view. Back returns to editing. **Apply** saves all Appearance changes together, including the clock and Home layout. **Cancel** lets you discard the draft. Previewing a theme or landscape does not send it to ZeroHour.
 
