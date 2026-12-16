@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.24.1
+
+- The Home header and launcher menu now use the new KRNL icon. All three EVA themes number pages in swipe order, starting with **01 / HOME**, **02 / TODAY** and **03 / DESK** on the default layout.
+- AM and PM have their own letter spacing so the large clock’s digits no longer squeeze the letters together.
+- [ODMT](https://github.com/b14nks/ODMT) can follow KRNL’s theme and landscape independently. Enable following in ODMT first, then open KRNL’s **Settings → Connections & data → ODMT** and choose **Sync theme**, **Share landscape** or both. Only applied preset names and landscape choices are shared. Custom colors, weather and location stay in KRNL. Widget styling and ZeroHour settings stay independent.
+
+Update over 1.24 through Obtainium. The package, signing certificate and permissions are unchanged.
+
 ## KRNL 1.24
 
 Backgrounds extend behind Android’s system bars across all 20 themes and custom palettes. Controls stay clear of the camera cutout, navigation area and keyboard. On shorter screens, scroll the connected widgets separately from Home.

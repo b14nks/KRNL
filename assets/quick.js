@@ -11,7 +11,7 @@ function launcherMenu(){
   row('addpage','Add page','＋')+row('playlist','Manage pages')+
   '<h3>Shortcuts</h3>'+row('appearance','Change appearance')+row('panel:controls','Device controls')+
   row('menu:tools','Tools & reminders')+row('settings','Settings')+
-  '<p class="explain">Hold the name at the top left of Home to arrange widgets.</p>')
+  '<p class="explain">Hold the logo at the top left of Home to arrange widgets.</p>')
 }
 function editHome(){
  if(state.widgets.length)return editGrid()

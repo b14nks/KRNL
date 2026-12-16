@@ -8,7 +8,11 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>errors.push(String(e)))
   p.setDefaultTimeout(3500)
   await p.addInitScript(()=>localStorage.krnl=JSON.stringify({cards:true,theme:'Frutiger Aero',offline:true,widgets:['weather','power','rss'],rss:'https://example.org/news'}))
+  // Let the initial clock redraw finish before locating the touch target.
+  // The explicit redraw below still checks retention after the swipe.
+  await p.clock.setFixedTime(new Date('2026-12-14T09:41:00'))
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('assets/index.html')).href)
+  await p.waitForFunction(()=>minute!==-1)
   await p.evaluate(()=>{
    cache.rss={time:Date.now(),data:['A long title with several words that wrap onto another line for narrow layouts','Second item','Third item','Fourth item','Final '+'x'.repeat(57)]}
    render()

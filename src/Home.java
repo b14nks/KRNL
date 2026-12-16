@@ -216,10 +216,13 @@ public class Home extends Activity {
   return receiverAllowed(r,setting,"KrnlThemeReceiver");
  }
  static boolean receiverAllowed(ActivityInfo r,int setting,String cls){
+  return companionAllowed(r,setting,ZeroTarget.PACKAGE,cls);
+ }
+ static boolean companionAllowed(ActivityInfo r,int setting,String pkg,String cls){
   boolean on=setting==PackageManager.COMPONENT_ENABLED_STATE_ENABLED||
     (setting==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT&&r.enabled);
   return on&&r.exported&&r.applicationInfo!=null&&r.applicationInfo.enabled&&r.applicationInfo.uid>=0
-   &&ZeroTarget.PACKAGE.equals(r.packageName)&&(ZeroTarget.PACKAGE+"."+cls).equals(r.name)
+   &&pkg.equals(r.packageName)&&(pkg+"."+cls).equals(r.name)
    &&THEME_PERMISSION.equals(r.permission)
    &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
  }
@@ -313,9 +316,15 @@ public class Home extends Activity {
   @JavascriptInterface public boolean reducedMotion(){
    return !android.animation.ValueAnimator.areAnimatorsEnabled();
   }
-  // Opt-in companion contract. ZeroHour enables this receiver only when following KRNL.
+  // Each companion explicitly enables its own receiver when following KRNL.
   private final ComponentName receiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlThemeReceiver");
   private final ComponentName landscapeReceiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlLandscapeReceiver");
+  private final ComponentName odmtReceiver=new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".KrnlThemeReceiver");
+  private final ComponentName odmtLandscape=new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".KrnlLandscapeReceiver");
+  @JavascriptInterface public boolean acceptsOdmtLandscape(){return accepts(odmtLandscape);}
+  @JavascriptInterface public boolean shareOdmtLandscape(String scene){return sendLandscape(odmtLandscape,scene);}
+  @JavascriptInterface public boolean acceptsOdmtTheme(){return accepts(odmtReceiver);}
+  @JavascriptInterface public boolean shareOdmtTheme(String name){return sendTheme(odmtReceiver,name);}
   @JavascriptInterface public boolean acceptsTheme(){return accepts(receiver);}
   @JavascriptInterface public boolean acceptsLandscape(){return accepts(landscapeReceiver);}
   private boolean accepts(ComponentName receiver){
@@ -323,20 +332,26 @@ public class Home extends Activity {
     PackageManager pm=getPackageManager();
     ActivityInfo r=pm.getReceiverInfo(receiver,0);
     int setting=pm.getComponentEnabledSetting(receiver);
-    return receiverAllowed(r,setting,receiver==landscapeReceiver?"KrnlLandscapeReceiver":"KrnlThemeReceiver")&&checkSelfPermission(THEME_PERMISSION)==PackageManager.PERMISSION_GRANTED;
+    String cls=(receiver.equals(landscapeReceiver)||receiver.equals(odmtLandscape))?"KrnlLandscapeReceiver":"KrnlThemeReceiver";
+    return companionAllowed(r,setting,receiver.getPackageName(),cls)
+      &&checkSelfPermission(THEME_PERMISSION)==PackageManager.PERMISSION_GRANTED;
    }catch(Exception ignored){return false;}
   }
-  @JavascriptInterface public boolean shareTheme(String name){
-   if(!THEME_NAMES.contains(name)||!acceptsTheme())return false;
+  @JavascriptInterface public boolean shareTheme(String name){return sendTheme(receiver,name);}
+  private boolean sendTheme(ComponentName receiver,String name){
+   if(!THEME_NAMES.contains(name)||!accepts(receiver))return false;
    try{
     sendBroadcast(new Intent("app.krnl.home.THEME_V1").setComponent(receiver).putExtra("theme",name));
     return true;
    }catch(RuntimeException ignored){return false;}
   }
   @JavascriptInterface public boolean shareLandscape(String scene){
-   if(!SCENE_NAMES.contains(scene)||!acceptsLandscape())return false;
+   return sendLandscape(landscapeReceiver,scene);
+  }
+  private boolean sendLandscape(ComponentName target,String scene){
+   if(!SCENE_NAMES.contains(scene)||!accepts(target))return false;
    try{
-    sendBroadcast(new Intent("app.krnl.home.LANDSCAPE_V1").setComponent(landscapeReceiver).putExtra("scene",scene));
+    sendBroadcast(new Intent("app.krnl.home.LANDSCAPE_V1").setComponent(target).putExtra("scene",scene));
     return true;
    }catch(RuntimeException ignored){return false;}
   }

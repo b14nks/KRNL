@@ -65,8 +65,8 @@ function paintColors(el,c){
  const blend=f=>hexColor(bg.map((n,i)=>n+(fg[i]-n)*f))
  for(const [k,v] of Object.entries({...c,muted:blend(.82),line:blend(.27),panel:blend(.045)}))el.style.setProperty('--'+k,v)
 }
-let appliedToken='',displayKey='',sharedName=''
-let sharedScene=''
+let appliedToken='',displayKey='',sharedOdmt='',sharedName=''
+let sharedScene='',odmtSceneSent=''
 function landscapeSharing(){
  const ready=phone.acceptsLandscape?.()
  return '<p class="explain">Share only the applied landscape or None. Weather, location and colors stay in KRNL.</p>'+
@@ -108,7 +108,15 @@ function styleHome(d){
   sharedName=theme
   if(phone.acceptsTheme?.())phone.shareTheme?.(theme)
  }
+ if(!preview&&state.shareOdmtTheme===true&&sharedOdmt!==theme){
+  sharedOdmt=theme
+  if(phone.acceptsOdmtTheme?.())phone.shareOdmtTheme?.(theme)
+ }
  const scene=state.plain?'NONE':state.scene
+ if(!preview&&state.shareOdmtLandscape===true&&odmtSceneSent!==scene){
+  odmtSceneSent=scene
+  if(phone.acceptsOdmtLandscape?.())phone.shareOdmtLandscape?.(scene)
+ }
  if(!preview&&state.shareLandscape===true&&sharedScene!==scene){
   sharedScene=scene
   if(phone.acceptsLandscape?.())phone.shareLandscape?.(scene)

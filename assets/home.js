@@ -3,6 +3,10 @@ const $=s=>document.querySelector(s), main=$('main'), sheet=$('aside')
 let apps=[],index=-1,screen='',last=Date.now(),wake=false,paused=false,toast,lastPage=-1
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
 const btn=(a,t,c='')=>'<button class="'+c+'" data-action="'+esc(a)+'">'+t+'</button>'
+const krnlMark='<svg class="krnlMark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
+ '<rect width="100" height="100" rx="22" fill="#101212"/>'+
+ '<path fill="#F7F5EC" d="M27 24H40V43L59 24H77L51 50L77 76H59L40 57V76H27V66L43 50L27 34Z"/>'+
+ '<path fill="#FF682F" d="M18 40H28L38 50L28 60H18L28 50Z"/></svg>'
 const row=(a,t,r='›')=>settingRow(a,t,r)
 const field=(id,label,value='',type='text')=>'<label>'+esc(label)+'<input id="'+id+'" '+(['time','date'].includes(type)?'readonly role="button" aria-haspopup="dialog" data-picker="'+type+'" placeholder="Set '+type+'"':'type="'+type+'"')+' value="'+esc(value)+'"></label>'
 function select(id,label,map,v){
@@ -165,6 +169,12 @@ function odmtSettings(){
    row('open:odmtApp','Open ODMT','↗')
   if(odmt.enabled)content+=row('page:-1','View Home','→')
  }else content+='<p class="explain">Install the widget-enabled version of ODMT in this Android profile, then return here to enable it.</p>'
+ const ready=phone.acceptsOdmtTheme?.()
+ if(ready||state.shareOdmtTheme)content+=row('odmtSharing','Sync theme',state.shareOdmtTheme?(ready?'On ✓':'Paused · turn off'):'Off')
+ content+='<p class="explain">'+(ready?'Share the active preset name with ODMT. Custom colors stay in KRNL.':'Choose Follow KRNL in the ODMT theme menu to allow preset sync.')+' Widget colors follow KRNL independently.</p>'
+ const skyReady=phone.acceptsOdmtLandscape?.()
+ if(skyReady||state.shareOdmtLandscape)content+=row('odmtLandscape','Share landscape',state.shareOdmtLandscape?(skyReady?'On ✓':'Paused · turn off'):'Off')
+ content+='<p class="explain">'+(skyReady?'Send the selected landscape or None. Weather and location stay in KRNL.':'Choose Follow KRNL landscape in the ODMT theme menu first.')+'</p>'
  show('odmt','ODMT',content)
 }
 function zeroSettings(){
@@ -438,7 +448,8 @@ function render(){
  phone.widgetBar?.(index===-1&&!screen&&!sleeping())
  refreshWidgetSample()
  if(hide){main.innerHTML=btn('wake','<h1>'+digits(time,theme)+'</h1>Tap to wake');return}
- main.innerHTML='<header>'+btn('launcherMenu','<em></em> '+esc(p.name)+(page===-1&&isEva()?'<span class="sectionID"> 01 / HOME</span>':''))+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
+ const pageTitle=isEva()?'<span class="sectionID">'+pad(page+2)+' / '+esc(page===-1?'HOME':p.name.toUpperCase())+'</span>':esc(p.name)
+ main.innerHTML='<header>'+btn('launcherMenu',krnlMark+pageTitle)+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
  (page===-1&&zero.clock?'':btn('alarm','<h1>'+digits(time,theme)+(homeLook.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
  (preview?banner(look.scene):state.plain?'':banner(state.scene))+(page===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
@@ -472,7 +483,7 @@ function show(s,title,html){
  if(screen==='command')cancelSearch()
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true;updateHeader()
  if(leavingPreview)render()
- sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2 id="menuHeading" tabindex="-1">'+esc(title)+'</h2>'+'<button data-action="close" aria-label="Close">×</button></header>'+breadcrumbs(s)+html
+ sheet.innerHTML='<header>'+btn('back','‹ Back')+'<h2 id="menuHeading" tabindex="-1">'+(s==='launcherMenu'?krnlMark:'')+esc(title)+'</h2>'+'<button data-action="close" aria-label="Close">×</button></header>'+breadcrumbs(s)+html
  configureNotices()
  sheet.scrollTop=top
  if(top)queueMicrotask(()=>{if(screen===s)sheet.scrollTop=top})
@@ -764,6 +775,12 @@ function act(action){
  case 'landscapeSharing':
   if(!state.shareLandscape&&!phone.acceptsLandscape?.())return notice('Enable landscape following in ZeroHour first')
   state.shareLandscape=!state.shareLandscape;sharedScene='';save();return zeroSettings()
+ case 'odmtLandscape':
+  if(!state.shareOdmtLandscape&&!phone.acceptsOdmtLandscape?.())return notice('Enable landscape following in ODMT first')
+  state.shareOdmtLandscape=!state.shareOdmtLandscape;odmtSceneSent='';save();return odmtSettings()
+ case 'odmtSharing':
+  if(!state.shareOdmtTheme&&!phone.acceptsOdmtTheme?.())return notice('Choose Follow KRNL in ODMT first')
+  state.shareOdmtTheme=!state.shareOdmtTheme;sharedOdmt='';save();return odmtSettings()
  case 'themeSharing':
   if(!state.shareTheme&&!phone.acceptsTheme?.())return notice('Enable a compatible ZeroHour receiver first')
   state.shareTheme=!state.shareTheme;sharedName='';save();return zeroSettings()
@@ -876,7 +893,14 @@ document.addEventListener('visibilitychange',()=>{
  updateHeader();refreshWidgetSample()
  if(document.hidden){if(screen==='backupPass'||screen==='backupReview')backupMenu();clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
-function resumeHome(){sharedName='';sharedScene='';if(screen==='zero')zeroSettings();requestDaily();configureNotices(true);if(screen==='universal')universalSettings();stopGesture();checkProton();render();update()}
+function resumeHome(){
+ odmtSceneSent=sharedOdmt=sharedName=sharedScene=''
+ if(screen==='odmt')odmtSettings()
+ if(screen==='zero')zeroSettings()
+ requestDaily();configureNotices(true)
+ if(screen==='universal')universalSettings()
+ stopGesture();checkProton();render();update()
+}
 let minute=-1
 setInterval(()=>{
  if(document.hidden)return

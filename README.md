@@ -4,6 +4,12 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
+## Launcher and ODMT sharing (1.24.1)
+
+Tap the KRNL logo at the top left to open the launcher menu or hold it to arrange widgets. EVA themes show the page number and name in swipe order, including renamed and custom pages.
+
+To share a theme with [ODMT](https://github.com/b14nks/ODMT), choose **Follow KRNL** in ODMT’s theme menu, then turn on **Sync theme** in KRNL’s **Settings → Connections & data → ODMT**. For landscapes, select **Follow KRNL landscape** in ODMT and enable **Share landscape** in KRNL. Each switch is optional. Sharing works without the trip widget and leaves ZeroHour settings alone. Only the applied preset name or landscape selection (including None) is sent. Previews, custom colors, weather and location stay in KRNL.
+
 ## Edge-to-edge layout and date picker (1.24)
 
 All 20 themes and custom palettes extend behind Android’s system bars. Frutiger Aero adds a continuous sky gradient and glass panels for ZeroHour and ODMT. On short screens, swipe within the connected widgets to scroll them independently of Home.

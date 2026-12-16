@@ -27,9 +27,30 @@ const {resolve}=require('node:path')
    })
    await page.screenshot({path:'build/EVA-'+name+'.png'})
    assert.equal(await page.locator('.sectionID').count(),1)
+   const label=()=>page.locator('main [data-action=launcherMenu]').innerText()
+   assert.equal((await label()).trim(),'01 / HOME')
+   await click('next')
+   assert.equal((await label()).trim(),'02 / TODAY')
+   await click('next')
+   assert.equal((await label()).trim(),'03 / DESK')
+   await click('page:-1')
    await click('music')
    assert.equal(await page.locator('.segments').count(),1)
    await click('close')
+   for(const [hour,period] of [[9,'AM'],[22,'PM']]){
+    await page.clock.setFixedTime(new Date(2026,11,14,hour,41))
+    await page.setViewportSize({width:320,height:740})
+    await page.evaluate(()=>{state.twelve=true;render()})
+    const suffix=page.locator('.clock sup')
+    assert.equal(await suffix.textContent(),period)
+    assert(await suffix.evaluate(el=>{
+     el.style.fontSize='19.5px'
+     return parseFloat(getComputedStyle(el).letterSpacing)>0&&el.offsetWidth>=el.offsetHeight&&
+      el.getBoundingClientRect().right<=innerWidth
+    }))
+    if(period==='PM')await page.locator('main header').evaluate(el=>el.scrollIntoView())
+    if(period==='PM')await page.screenshot({path:'build/EVA-'+name+'-PM.png',clip:{x:0,y:0,width:320,height:160}})
+   }
    for(const width of [320,360,412]){
     await page.setViewportSize({width,height:740})
     for(const cards of [false,true])for(const twelve of [true,false]){

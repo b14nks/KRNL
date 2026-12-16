@@ -72,8 +72,25 @@ public class DevicePanelsTest {
   assertFalse(Home.themeReceiverAllowed(r,1));
   assertTrue(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
   assertFalse(Home.receiverAllowed(r,0,"KrnlLandscapeReceiver"));
+  r.packageName=ZeroTarget.ODMT;r.name=r.packageName+".KrnlThemeReceiver";
+  assertTrue(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlThemeReceiver"));
+  assertFalse(Home.themeReceiverAllowed(r,1));
+  assertFalse(Home.companionAllowed(r,2,ZeroTarget.ODMT,"KrnlThemeReceiver"));
+  r.applicationInfo.uid+=100000;
+  assertFalse(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlThemeReceiver"));
+  r.applicationInfo.uid=android.os.Process.myUid();
   r.permission=null;
+  assertFalse(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlThemeReceiver"));
   assertFalse(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
+  r.name=r.packageName+".KrnlLandscapeReceiver";
+  assertFalse(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlLandscapeReceiver"));
+  r.permission=Home.THEME_PERMISSION;
+  assertTrue(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlLandscapeReceiver"));
+  assertFalse(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlThemeReceiver"));
+  assertFalse(Home.companionAllowed(r,2,ZeroTarget.ODMT,"KrnlLandscapeReceiver"));
+  assertFalse(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
+  r.applicationInfo.uid+=100000;
+  assertFalse(Home.companionAllowed(r,1,ZeroTarget.ODMT,"KrnlLandscapeReceiver"));
   assertEquals(10,Home.SCENE_NAMES.size());
   assertFalse(Home.SCENE_NAMES.contains("CITY|#FFFFFF"));
  }

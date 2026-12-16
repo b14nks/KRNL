@@ -153,7 +153,7 @@ function findSetting(i){
  }
 }
 function settingRow(action,title,value){
- const toggle=/^(?:offline|incognito|toggleLearning|themeSharing|landscapeSharing|panel:toggle|alert:(?:toggle|widget|preview)|context:(?:toggle|learn)|spaceToggle:.+|searchToggle:.+|zeroWidget:.+|widget:.+)$/.test(action)
+ const toggle=/^(?:offline|incognito|toggleLearning|themeSharing|odmtSharing|odmtLandscape|landscapeSharing|panel:toggle|alert:(?:toggle|widget|preview)|context:(?:toggle|learn)|spaceToggle:.+|searchToggle:.+|zeroWidget:.+|widget:.+)$/.test(action)
  if(action==='widget:notifications'&&!noticePrefs.enabled&&!state.widgets.includes('notifications'))return btn(action,'<span>Notifications</span><b>Set up ›</b>','row')
  if(!toggle)return btn(action,'<span>'+esc(title)+'</span><b>'+esc(value)+'</b>','row')
  const paused=String(value).startsWith('Paused')
