@@ -1,5 +1,11 @@
 # Changelog
 
+## KRNL 1.23.3
+
+KRNL’s new app icon pairs a warm white K with an orange command prompt on charcoal. It adapts to your launcher’s icon shape and includes a monochrome version for Android themed icons.
+
+Update over KRNL 1.23.2 with Obtainium. The package, signing certificate and permissions are unchanged.
+
 ## KRNL 1.23.2
 
 Fixed the duplicate, blocky clouds in Frutiger Aero’s Mountain sunset landscape. Clouds now drift behind the hills and glass bubbles during the day and at night. Other landscapes keep their pixel-art weather effects.
