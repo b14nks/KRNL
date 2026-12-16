@@ -9,17 +9,17 @@ function skyWeather(d,p){
  if(code>=1&&code<=3)return 'cloud'
  return ''
 }
-function weatherLayer(ctx,kind,colors,frame){
+function weatherLayer(ctx,kind,colors,frame,aero=false){
  const [,far,mid,,accent,glint]=colors
  ctx.save()
  const pixel=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
  ctx.globalAlpha=.78
- if(kind==='fog'){
+ if(!aero&&kind==='fog'){
   for(let i=0;i<7;i++){
    const x=(i*53+Math.floor(frame/3))%300-60
    pixel(x,14+i*5,120,2,mid);pixel(x+16,16+i*5,64,1,far)
   }
- }else{
+ }else if(!aero){
   for(let i=0;i<4;i++){
    const x=(i*67+Math.floor(frame/3)+18)%290-35,y=5+(i*7)%12
    pixel(x,y,37,3,far);pixel(x+6,y-3,23,3,far);pixel(x+13,y-5,9,2,far)
@@ -47,18 +47,19 @@ function weatherLayer(ctx,kind,colors,frame){
  ctx.restore()
 }
 let skyTimer
-function weatherFrames(canvas,ctx,kind,colors,p){
+function weatherFrames(canvas,ctx,kind,colors,p,renderAero){
  clearTimeout(skyTimer)
  canvas.dataset.weather=kind
  canvas.dataset.motion='still'
- if(!kind)return
+ if(!kind){renderAero?.(kind,0);return}
  const still=p.motion!=='system'||reduceQuery.matches||phone.reducedMotion?.()||document.hidden||!main.contains(canvas)||screen&&screen!=='preview'
- const base=still?null:ctx.getImageData(0,0,canvas.width,canvas.height)
+ const base=still||renderAero?null:ctx.getImageData(0,0,canvas.width,canvas.height)
  let frame=0
  function tick(){
   if(frame&&(!canvas.isConnected||document.hidden||reduceQuery.matches||screen&&screen!=='preview'))return
-  if(frame)ctx.putImageData(base,0,0)
-  weatherLayer(ctx,kind,colors,frame++)
+  if(renderAero)renderAero(kind,frame)
+  else if(frame)ctx.putImageData(base,0,0)
+  weatherLayer(ctx,kind,colors,frame++,!!renderAero)
   if(!still&&frame<30){
    canvas.dataset.motion='steps'
    skyTimer=setTimeout(tick,140)

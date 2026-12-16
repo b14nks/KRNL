@@ -1,5 +1,5 @@
 // A continuous, high resolution version of the mountain scene for Aero.
-function drawAero(ctx,night,phase,lunar){
+function drawAero(ctx,night,phase,lunar,kind='',frame=0){
  const gradient=(y,h,...colors)=>{
   const g=ctx.createLinearGradient(0,y,0,h)
   colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
@@ -29,10 +29,19 @@ function drawAero(ctx,night,phase,lunar){
   for(let i=0;i<16;i++){ctx.rotate(Math.PI/8);fill('M-1 6L0 29L1 6','#ffffff38')}
   ctx.restore()
  }
+ // Weather belongs behind the hills and glass bubbles. End the short
+ // animation at the starting position so a redraw cannot snap the sky.
+ const drift=2.5*Math.sin(Math.PI*frame/29)
+ const cloudy=kind&&kind!=='fog'
  function cloud(a,b,s){
-  ctx.save();ctx.translate(a,b);ctx.scale(s,s)
+  ctx.save();ctx.translate(a+drift*s,b);ctx.scale(s,s)
   fill('M-28 0 Q-23 -4 -18 -3 Q-15 -10 -8 -7 C-5 -17 7 -17 9 -8 Q17 -11 20 -4 Q28 -5 31 0Z',gradient(-14,1,night?'#76b5da':'#ffffff','#e4ffff00'))
   ctx.restore()
+ }
+ if(cloudy){
+  ctx.fillStyle=gradient(0,32,kind==='storm'?'#203865aa':'#6896c045','#b3e6ff00')
+  ctx.fillRect(0,0,240,32)
+  cloud(44,16,.88);cloud(86,21,.6);cloud(155,14,.72);cloud(215,16,.91)
  }
  cloud(19,23,.86);cloud(59,28,.55);cloud(185,24,1.15);cloud(229,18,.6)
  fill('M0 37 Q24 22 59 32 L87 22 L97 26 L111 21 L148 34 Q177 16 204 27 L231 17 L240 22 V60H0Z',gradient(21,41,night?'#2846a1':'#60becc','#b7f8ef'))
@@ -48,6 +57,10 @@ function drawAero(ctx,night,phase,lunar){
   fill('M'+a+' 60q-1 -'+(h*.75)+' -'+(h*.46)+' -'+h+'q4 4 4 '+h+'Z',i%3?'#338e0b98':'#e2ff45c4')
  }
  if(night){ctx.fillStyle=gradient(22,60,'#14218a00','#052267ae');ctx.fillRect(0,22,240,38)}
+ if(kind==='fog'){
+  ctx.fillStyle=gradient(8,56,'#eafaff00','#eafaffac','#eafaff00')
+  ctx.fillRect(0,8,240,48)
+ }
  for(const [a,b,r] of [[204,17,10],[219,29,4],[186,7,2.2],[34,33,5],[26,19,2.2],[14,44,3.5]]){
   const g=ctx.createRadialGradient(a-r*.16,b-r*.2,r*.36,a,b,r)
   g.addColorStop(0,'#ffffff08');g.addColorStop(.75,'#98fbff77');g.addColorStop(.91,'#1874b970');g.addColorStop(1,'#ffffffed')

@@ -20,9 +20,9 @@ function paintSky(canvas,d){
  const scale=aero?4:1
  if(canvas.width!==240*scale){canvas.width=240*scale;canvas.height=60*scale}
  ctx.setTransform(scale,0,0,scale,0,0)
- if(aero)drawAero(ctx,night,phase,lunar.phase)
- else drawScene(ctx,scene,night,phase,colors,lunar.phase)
- weatherFrames(canvas,ctx,skyWeather(d,prefs),colors,prefs)
+ if(!aero)drawScene(ctx,scene,night,phase,colors,lunar.phase)
+ const renderAero=aero?(kind,frame)=>drawAero(ctx,night,phase,lunar.phase,kind,frame):null
+ weatherFrames(canvas,ctx,skyWeather(d,prefs),colors,prefs,renderAero)
 }
 function drawScene(ctx,scene,night,phase,[sky,far,mid,near,sun,glint],lunar){
   let seed=731

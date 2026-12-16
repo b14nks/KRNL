@@ -1,5 +1,11 @@
 # Changelog
 
+## KRNL 1.23.2
+
+Fixed the duplicate, blocky clouds in Frutiger Aero’s Mountain sunset landscape. Clouds now drift behind the hills and glass bubbles during the day and at night. Other landscapes keep their pixel-art weather effects.
+
+Update over KRNL 1.23.1 with Obtainium. The package, signing certificate and permissions are unchanged.
+
 ## KRNL 1.23.1
 
 Dashboard Headlines now scrolls inside the widget. Swipe up through long titles to reach the last item without opening All apps. The widget keeps its scroll position when Home refreshes. Tap to open the full list.
