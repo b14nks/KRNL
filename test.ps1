@@ -6,7 +6,7 @@ try {
   $classes='build/test-classes'
   New-Item -ItemType Directory -Force $classes | Out-Null
   $tests=Get-ChildItem tests/*Test.java
-  $sources='UsageDay','AgendaWindow','SurfaceColors','ZeroTarget','SpacePolicy','MediaPolicy','NoticePolicy','SearchPolicy','Weather','ProtonLink' |
+  $sources='BackupCipher','UsageDay','AgendaWindow','SurfaceColors','ZeroTarget','SpacePolicy','MediaPolicy','NoticePolicy','SearchPolicy','Weather','ProtonLink' |
     ForEach-Object { "src/$_.java" }
   & "$jdk/javac.exe" --release 8 -encoding UTF-8 -cp .tools/json.jar -d $classes @sources $tests.FullName
   if($LASTEXITCODE){throw 'Java test compilation failed'}

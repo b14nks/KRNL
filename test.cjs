@@ -51,7 +51,7 @@ const assert=require('node:assert')
  await click('settings');await click('appearance');await click('colors');await click('theme:'+i);await click('applyLook');await click('close')
  await p.evaluate(()=>homePage());await p.screenshot({path:'build/theme'+i+'.png'})
  }
-await click('playlist');await click('addpage');await p.selectOption('#slot1','world');await p.selectOption('#slot2','weather');await p.selectOption('#slot3','rss');await click('savepage')
+await click('playlist');await click('addpage');for(const [i,k] of ['world','weather','rss'].entries()){const slot=p.locator('#slot'+(i+1));await slot.click();const n=JSON.parse(await slot.getAttribute('data-entries')).findIndex(([key])=>key===k);await p.click('#settingPicker [data-index="'+n+'"]')};await click('savepage')
  assert.equal(await p.locator('.tile').count(),4)
  await p.reload()
  assert.equal(await p.evaluate(()=>state.pages.length),3)

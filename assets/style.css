@@ -169,6 +169,11 @@ dialog button:focus-visible,dialog input:focus-visible{outline:2px solid var(--a
 .unitOptions [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 #invalid{font-size:14px;color:var(--accent)}
 .row b{max-width:56%;overflow:hidden;text-overflow:ellipsis}
+.scoreOption{display:flex;align-items:center;gap:12px;min-height:56px}
+.scoreOption input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+aside details{overflow-wrap:anywhere}
+aside summary{padding-block:14px}
+#backupWarning{color:var(--accent)}
 .prompt,.clock,.homepage .date{touch-action:manipulation;-webkit-touch-callout:none}
 .trackCopy{flex:1;min-width:0}
 .trackCopy>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -309,3 +314,10 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 #alertApps .row b{flex:none}
 #noticeOptions .row span,#alertApps .row span{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:365px){#noticeOptions .row b{font-size:12px}#noticeOptions .row span{font-size:14px}}
+.settingChoice,input[data-picker]{display:flex;align-items:center;justify-content:space-between;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);margin:7px 0 14px;padding:12px;width:100%;text-align:left;cursor:pointer}
+.settingChoice::after{content:'⌄';color:var(--accent)}
+#settingPicker [aria-pressed=true]{background:var(--panel);font-weight:bold;box-shadow:inset 3px 0 var(--accent);padding-inline:10px}
+.pickerParts{display:flex;gap:8px;margin-top:16px}
+.pickerParts label{flex:1;min-width:0}
+.pickerParts input{padding:10px 4px;text-align:center;font-variant-numeric:tabular-nums}
+#settingPicker .dialogButtons button{flex:1}

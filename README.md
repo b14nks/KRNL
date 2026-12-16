@@ -4,6 +4,22 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
+## Encrypted backup and restore
+
+Open **Settings → Backup & restore** or type `backup`. Create a password of at least 12 characters and confirm it. KRNL encrypts the file before Android opens the save picker. Choose local storage to keep the file on the device. A cloud folder sends the encrypted file to that provider. KRNL has no password recovery.
+
+The backup includes display settings, widget positions, page names and schedules, context settings and app selections, favorites, ordinary hidden apps, aliases, pins and structured macros. Search and time-based scores are optional on both export and import. No launch history is collected. Live Android shortcuts and widget bindings are supplied by the destination device.
+
+It excludes notes, note action text, event contents, contacts, Private Space, feed URLs and weather locations, credentials, notifications, permissions and sharing consent. Names you enter for pages and macros are included. Avoid putting secrets in names.
+
+Choose **Restore from file**, enter the password, review the changes and confirm. KRNL checks the encrypted file and settings format first. Apps already hidden stay hidden. Missing app references and macros requiring unavailable apps are skipped. Note actions require re-entering text. No imported macro runs during restore. **Undo last restore** is available during the current launcher session until another restore, clearing learned scores or a process restart. Make a separate encrypted backup first if you need a lasting rollback.
+
+Version 1 uses a random 16-byte salt, PBKDF2-HMAC-SHA256 with 600,000 iterations, and AES-256-GCM with a random 12-byte nonce and a 16-byte authentication tag. The header is authenticated. Unencrypted profile size is limited to 512 KiB.
+
+## Landscape sharing
+
+With a compatible ZeroHour version, enable landscape following there and then **Settings → App connections → Zero Hour → Share landscape** in KRNL. This works independently of Share preset. Only the applied scene identifier or None is sent to the same Android profile. Weather, coordinates and custom colors stay in KRNL.
+
 ## Home layout and device panels
 
 Open **Settings → Home widgets → Arrange Home** or type `arrange home`. Select a widget and choose Full (2×2), Half (1×2) or Compact (1×1). Drag it onto the preview grid, tap a free space or use the arrows. If you drop onto another widget, KRNL moves it to an available space. Save applies the layout. Back cancels edits. Automatic layout keeps the widgets and removes manual positions. Layout codes carry the grid across devices. ZeroHour and ODMT keep their native controls in the strip above the grid.
@@ -43,7 +59,7 @@ Open **Settings → Appearance** and choose a preset. **Preview** uses your real
 | --- | --- | --- |
 | ![Paper](previews/Terminal-Paper.png) | ![Nothing](previews/Terminal-Nothing.png) | ![EVA-UI](previews/Terminal-EVA.png) |
 
-[Download KRNL 1.21](https://github.com/b14nks/KRNL/releases/download/v1.21/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
+[Download KRNL 1.22](https://github.com/b14nks/KRNL/releases/download/v1.22/KRNL.apk) · [Changelog](CHANGELOG.md). The previews use sample data. Physical device testing is still pending.
 
 **Upgrading from 1.8 or earlier?** KRNL 1.9 and later use `app.krnl.home` with a KRNL certificate. Install separately, set KRNL as your default home, and remove the previous tracking entry from Obtainium before adding https://github.com/b14nks/KRNL again. Keep the previous installation until you have copied what you need. Permissions and saved data stay separate. Settings → Transfer layout copies visual preferences, panel choices and widget order between builds with this feature.
 

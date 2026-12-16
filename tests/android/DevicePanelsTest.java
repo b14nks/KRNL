@@ -45,11 +45,23 @@ public class DevicePanelsTest {
   assertFalse(Home.themeReceiverAllowed(r,1));
   assertEquals(19,Home.THEME_NAMES.size());
   assertFalse(Home.THEME_NAMES.contains("EVA"));
+  r.name=r.packageName+".KrnlLandscapeReceiver";
+  assertFalse(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
+  r.applicationInfo.uid=android.os.Process.myUid();
+  assertFalse(Home.themeReceiverAllowed(r,1));
+  assertTrue(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
+  assertFalse(Home.receiverAllowed(r,0,"KrnlLandscapeReceiver"));
+  r.permission=null;
+  assertFalse(Home.receiverAllowed(r,1,"KrnlLandscapeReceiver"));
+  assertEquals(10,Home.SCENE_NAMES.size());
+  assertFalse(Home.SCENE_NAMES.contains("CITY|#FFFFFF"));
  }
  @Test public void unsupportedCompanionIsQuiet(){
   TestHome activity=Robolectric.buildActivity(TestHome.class).get();
   Home.Bridge bridge=activity.new Bridge();
   assertFalse(bridge.acceptsTheme());
+  assertFalse(bridge.acceptsLandscape());
+  assertFalse(bridge.shareLandscape("CITY"));
   assertFalse(bridge.shareTheme("Paper"));
   assertFalse(bridge.shareTheme("Paper|#ffffff"));
  }

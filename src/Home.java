@@ -25,6 +25,7 @@ public class Home extends Activity {
  ProtonFeed proton;
  NowPlaying playing;
  NoticeCenter notices;
+ final BackupFiles backups=new BackupFiles(this);
  final DevicePanels panels=new DevicePanels(this);
  PrivateSpace space;
  final ExecutorService pool=Executors.newFixedThreadPool(3);
@@ -76,6 +77,7 @@ public class Home extends Activity {
   view.addJavascriptInterface(terminal,"TerminalDevice");
   search=new UniversalSearch(this);
   view.addJavascriptInterface(search,"SearchSources");
+  view.addJavascriptInterface(backups,"BackupDevice");
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
  }
@@ -83,7 +85,8 @@ public class Home extends Activity {
  protected void onStop(){if(space!=null)space.stop();zero.stop();super.onStop();}
  protected void onSaveInstanceState(Bundle out){zero.save(out);super.onSaveInstanceState(out);}
  protected void onActivityResult(int request,int result,Intent data){
-  if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
+  if(request==BackupFiles.CREATE||request==BackupFiles.OPEN)backups.result(request,result,data);
+  else if(request==ZeroHourHost.REQUEST)zero.finish(result==RESULT_OK);
   else super.onActivityResult(request,result,data);
  }
  protected void onResume(){super.onResume();panels.foreground(true);macros.foreground(true);search.resume();if(space!=null)space.resume();zero.sync();if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0)js("window.receiveAgenda?.(null)");view.onResume();notices.resume();playing.resume();refresh();js("window.resumeHome?.()");}
@@ -174,7 +177,7 @@ public class Home extends Activity {
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
   if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.21 (https://github.com/b14nks/KRNL)");
+   h.setRequestProperty("User-Agent","KRNL/1.22 (https://github.com/b14nks/KRNL)");
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -205,11 +208,16 @@ public class Home extends Activity {
  static final String THEME_PERMISSION="app.krnl.home.permission.SHARE_THEME";
  static final Set<String> THEME_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
   "Paper","Nothing","EVA-UI","Frost","Phosphor","Amber","Blueprint","Sakura","Midnight","Monochrome","Solaris","Industrial","Ocean","Bonsai","Vapor","Oxide","Gameboy","EVA-UI Modern","EVA-UI Mono")));
+ static final Set<String> SCENE_NAMES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+  "NONE","MOUNTAINS","CITY","FOREST","WAVES","DUNES","TORII","LUNAR","SYNTH","CASTLE")));
  static boolean themeReceiverAllowed(ActivityInfo r,int setting){
+  return receiverAllowed(r,setting,"KrnlThemeReceiver");
+ }
+ static boolean receiverAllowed(ActivityInfo r,int setting,String cls){
   boolean on=setting==PackageManager.COMPONENT_ENABLED_STATE_ENABLED||
     (setting==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT&&r.enabled);
   return on&&r.exported&&r.applicationInfo!=null&&r.applicationInfo.enabled&&r.applicationInfo.uid>=0
-   &&ZeroTarget.PACKAGE.equals(r.packageName)&&(ZeroTarget.PACKAGE+".KrnlThemeReceiver").equals(r.name)
+   &&ZeroTarget.PACKAGE.equals(r.packageName)&&(ZeroTarget.PACKAGE+"."+cls).equals(r.name)
    &&THEME_PERMISSION.equals(r.permission)
    &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
  }
@@ -304,18 +312,28 @@ public class Home extends Activity {
   }
   // Opt-in companion contract. ZeroHour enables this receiver only when following KRNL.
   private final ComponentName receiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlThemeReceiver");
-  @JavascriptInterface public boolean acceptsTheme(){
+  private final ComponentName landscapeReceiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlLandscapeReceiver");
+  @JavascriptInterface public boolean acceptsTheme(){return accepts(receiver);}
+  @JavascriptInterface public boolean acceptsLandscape(){return accepts(landscapeReceiver);}
+  private boolean accepts(ComponentName receiver){
    try{
     PackageManager pm=getPackageManager();
     ActivityInfo r=pm.getReceiverInfo(receiver,0);
     int setting=pm.getComponentEnabledSetting(receiver);
-    return themeReceiverAllowed(r,setting)&&checkSelfPermission(THEME_PERMISSION)==PackageManager.PERMISSION_GRANTED;
+    return receiverAllowed(r,setting,receiver==landscapeReceiver?"KrnlLandscapeReceiver":"KrnlThemeReceiver")&&checkSelfPermission(THEME_PERMISSION)==PackageManager.PERMISSION_GRANTED;
    }catch(Exception ignored){return false;}
   }
   @JavascriptInterface public boolean shareTheme(String name){
    if(!THEME_NAMES.contains(name)||!acceptsTheme())return false;
    try{
     sendBroadcast(new Intent("app.krnl.home.THEME_V1").setComponent(receiver).putExtra("theme",name));
+    return true;
+   }catch(RuntimeException ignored){return false;}
+  }
+  @JavascriptInterface public boolean shareLandscape(String scene){
+   if(!SCENE_NAMES.contains(scene)||!acceptsLandscape())return false;
+   try{
+    sendBroadcast(new Intent("app.krnl.home.LANDSCAPE_V1").setComponent(landscapeReceiver).putExtra("scene",scene));
     return true;
    }catch(RuntimeException ignored){return false;}
   }

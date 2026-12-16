@@ -64,6 +64,13 @@ function paintColors(el,c){
  for(const [k,v] of Object.entries({...c,muted:blend(.82),line:blend(.27),panel:blend(.045)}))el.style.setProperty('--'+k,v)
 }
 let appliedToken='',displayKey='',sharedName=''
+let sharedScene=''
+function landscapeSharing(){
+ const ready=phone.acceptsLandscape?.()
+ return '<p class="explain">Share only the applied landscape or None. Weather, location and colors stay in KRNL.</p>'+
+  (state.shareLandscape||ready?row('landscapeSharing','Share landscape',state.shareLandscape?(ready?'On ✓':'Paused · turn off'):'Off'):
+   '<p class="explain">Enable landscape following in a compatible ZeroHour version first.</p>')
+}
 function themeSharing(){
  const ready=phone.acceptsTheme?.()
  return '<p class="explain">Hosted widgets use KRNL colors automatically. Optional app sync sends only the active preset name to ZeroHour on this profile. Custom colors stay in KRNL.</p>'+
@@ -97,6 +104,11 @@ function styleHome(d){
  if(!preview&&state.shareTheme===true&&sharedName!==theme){
   sharedName=theme
   if(phone.acceptsTheme?.())phone.shareTheme?.(theme)
+ }
+ const scene=state.plain?'NONE':state.scene
+ if(!preview&&state.shareLandscape===true&&sharedScene!==scene){
+  sharedScene=scene
+  if(phone.acceptsLandscape?.())phone.shareLandscape?.(scene)
  }
  return theme
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## KRNL 1.22
+
+Open Settings → Backup & restore or type backup to create an encrypted .krnl file. Use a password of at least 12 characters and keep it safe. KRNL cannot recover it. Review changes before restoring. Learned scores are optional. Feed links, note text, credentials, Private Space and permission grants stay out of backups.
+
+In [ZeroHour](https://github.com/b14nks/Zero-Hour/releases/latest), enable Follow KRNL landscape under Display and tap Apply. In KRNL, enable Settings → App connections → Zero Hour → Share landscape. Only the applied scene ID is shared. Theme syncing remains independent.
+
+Page panels, rotation, macro choices, dates and times now use KRNL’s themed dialogs. Android manages file selection and permissions.
+
 ## KRNL 1.21
 
 Open Settings → Context-aware Home to add Morning, Workday, Evening and Night panels with editable start times. Pick up to three apps per period. Your manual widgets, favorites and pins stay in place.

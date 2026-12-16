@@ -72,9 +72,9 @@ const assert=require('node:assert/strict')
   await time('07:30')
   await p.evaluate(()=>{toggleHidden('chat/Main');goHome()})
   assert.ok(!String(await scores()).includes('chat/Main'))
-  await settings();await click('context:times');await p.fill('#period0','10:00');await click('context:apply')
+  await settings();await click('context:times');await require('./set-time')(p,'#period0','10:00');await click('context:apply')
   assert.equal(await p.isVisible('dialog'),true)
-  await p.fill('#period0','08:00');await click('context:apply');await click('close')
+  await require('./set-time')(p,'#period0','08:00');await click('context:apply');await click('close')
   assert.equal(await p.locator('.contextHome').getAttribute('data-period'),'3')
   assert.ok(await p.evaluate(()=>{
    for(const theme of themes)for(const cards of [false,true]){

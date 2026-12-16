@@ -39,6 +39,7 @@ function storePeriods(){
  }catch{return false}
 }
 function clearPeriods(){
+ if(backupUndo)backupUndo.scores.periods=timeScores.map(()=>[])
  for(const b of timeScores)b.clear()
  return storePeriods()
 }
