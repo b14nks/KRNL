@@ -14,7 +14,7 @@ const assert=require('node:assert/strict')
    window.Phone={battery:()=>71,radar:(...args)=>requests.push(args)}
   })
   await start()
-  await click('settings');await click('widgets')
+  await click('settings');await click('menu:home');await click('widgets')
   for(const k of ['astronomy','rain','queue','count'])await click('widget:'+k)
   await click('close')
   await p.evaluate(()=>{

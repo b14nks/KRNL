@@ -48,7 +48,7 @@ function macroEditor(){
  show('macroEditor',existing?'Edit macro':'New macro',
   '<label>Command name<input id="macroName" maxlength="40" autocomplete="off" placeholder="Bedtime" value="'+esc(m.name)+'"></label>'+
   '<h3>Actions <span>'+m.steps.length+'</span></h3>'+steps+row('macro:step:'+m.steps.length,'Add action','＋')+
-  '<div class="dialogButtons">'+btn('macro:test','Test steps')+btn('macro:save','Save macro','primary')+'</div>'+
+  row('macro:test','Test steps')+editButtons('macro:save','Save macro')+
   (existing?row('macro:preview:'+m.id,'Run saved macro','›')+
    row('macro:pin',state.pins.includes(macroKey(m))?'Unpin macro':'Pin macro','★')+
    row('macro:copy','Duplicate')+row('macro:delete','Delete macro'):''))

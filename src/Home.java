@@ -241,6 +241,7 @@ public class Home extends Activity {
   @JavascriptInterface public void spaceConfig(boolean leave,int seconds,String theme){
    runOnUiThread(()->{if(space!=null)space.configure(leave,seconds,theme);});
   }
+  @JavascriptInterface public void widgetHeader(int options,String preview){runOnUiThread(()->zero.configure(options,preview));}
   @JavascriptInterface public void widgetBar(boolean visible){runOnUiThread(()->zero.display(visible));}
   @JavascriptInterface public void zeroWidget(String kind){runOnUiThread(()->zero.toggle(kind));}
   @JavascriptInterface public String status(){
@@ -371,6 +372,10 @@ public class Home extends Activity {
     }catch(Exception e){js("notice('No compatible app found')");}
    });
   }
+  @JavascriptInterface public String versionName(){
+   try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+   catch(PackageManager.NameNotFoundException e){return "Unknown";}
+  }
   @JavascriptInterface public void open(String id){
    runOnUiThread(()->{
     try{
@@ -379,6 +384,7 @@ public class Home extends Activity {
      switch(id){
       case "mediaAccess":i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);break;
       case "permissions":i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));break;
+      case "krnlProject":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/KRNL"));break;
       case "zeroDownload":i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/b14nks/Zero-Hour/releases/latest"));break;
       case "odmtApp":i=Intent.makeMainActivity(new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".Home"));break;
       case "zeroApp":i=Intent.makeMainActivity(new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.MAIN));break;

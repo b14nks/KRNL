@@ -107,9 +107,9 @@ function receiveAgenda(a,list=[],selected='all',issue=''){
  agenda=a;calendars=list;calendarSource=selected;agendaIssue=issue
  refreshEvents()
  render()
- if(screen==='feeds'){
+ if(screen==='connections'){
   if(a===null&&modal.querySelector('.calendarList')){modal.close();modal.replaceChildren()}
-  if(!modal.open)sources()
-  else if(modal.querySelector('.calendarList'))editSource('calendar')
+  appConnections()
+  if(modal.open&&modal.querySelector('.calendarList'))editSource('calendar')
  }
 }

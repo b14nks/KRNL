@@ -28,12 +28,12 @@ body[data-theme="Frutiger Aero"]:not(.customPalette) :is(em,.record,.player [dat
 body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.primary,.meter div){
  background:var(--lime);color:#154308;border:1px solid #559e19;box-shadow:inset 0 1px 2px white,0 2px 3px #07531633;border-radius:24px
 }
-body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.clock h1,.face .readout){
+body[data-theme="Frutiger Aero"]:not(.customPalette) .clock h1,.face[data-theme="Frutiger Aero"]:not(.customPalette) .readout{
  font-family:"Segoe UI",Roboto,Arial,sans-serif;font-weight:600;color:#064c86;text-shadow:0 1px #fff,0 3px 5px #167bc036
 }
 body[data-theme="Frutiger Aero"]:not(.customPalette) main .date{color:#053864;text-shadow:0 1px 1px white;font-weight:600}
-body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.landscape,.face){border-radius:18px;box-shadow:0 0 0 1px #fff,0 2px 5px #0755854d}
-[data-theme="Frutiger Aero"] .landscape[data-scene="MOUNTAINS"]{image-rendering:auto}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main .landscape,.face[data-theme="Frutiger Aero"]:not(.customPalette){border-radius:18px;box-shadow:0 0 0 1px #fff,0 2px 5px #0755854d}
+body[data-theme="Frutiger Aero"] main .landscape[data-scene="MOUNTAINS"],.face[data-theme="Frutiger Aero"] .landscape[data-scene="MOUNTAINS"]{image-rendering:auto}
 body[data-theme="Frutiger Aero"]:not(.customPalette) main>.landscape{margin-top:5px}
 body[data-theme="Frutiger Aero"]:not(.customPalette) .dashboard{margin-bottom:10px}
 body[data-theme="Frutiger Aero"]:not(.customPalette) .terminal .dashboard{padding:0 12px}

@@ -103,7 +103,7 @@ function countdown(d){
 }
 function countEditor(){
  show('count','Countdown',field('event','Label',state.event)+field('target','Date',state.target,'date')+
-  field('targetTime','Time (optional)',state.targetTime,'time')+row('apply','Save','✓')+
+  field('targetTime','Time (optional)',state.targetTime,'time')+editButtons('apply','Save')+
   '<p class="explain">Pick an upcoming Agenda event to copy its date and time. Add your own label. Changes in the calendar won’t move this countdown.</p><div id="dates"></div>')
  const input=$('#targetTime')
  if(state.targetInstant)input.dataset.instant=state.targetInstant

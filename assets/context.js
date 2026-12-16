@@ -133,13 +133,13 @@ function periodHome(d){
 }
 function contextSettings(){
  const c=contextPrefs
- show('context','Context Home',row('context:toggle','Context-aware Home',c.enabled?'On ✓':'Off')+
+ show('context','Smart Home layout',row('context:toggle','Smart Home layout',c.enabled?'On ✓':'Off')+
   '<p class="explain">Show a time-based panel above your widgets. Your grid, favorites and pins stay in place. Times follow the device clock every day.</p>'+
   row('context:times','Start times','Edit')+
   periods.map((name,i)=>row('periodPick:'+i,contextTime(c.times[i])+' · '+name,c.picks[i].length+(c.picks[i].length===1?' app':' apps'))).join('')+
   '<p class="explain">Pick up to three apps per period. Empty spots use pinned apps, optional suggestions and favorites, in that order.</p>'+
   row('context:learn','Learn by time',c.learn?(contextLearning()?'On ✓':'Paused'):'Off')+
-  '<p class="explain">Only successful app launches in KRNL count. Scores stay on this device, separated by period and weekday or weekend. No launch log or usage access. Incognito hides this panel’s apps. Turning off search learning pauses scoring. Turning off Learn by time clears its scores.</p>'+
+  '<p class="explain">Only successful app launches in KRNL count. Scores stay on this device, separated by period and weekday or weekend. No launch log or usage access. Incognito hides this panel’s apps. Turning off personalized suggestions pauses scoring. Turning off Learn by time clears its scores.</p>'+
   row('context:clear','Clear time scores'))
 }
 let editingPeriod=0

@@ -74,6 +74,7 @@ function paintNotices(){
  const widget=main.querySelector('.w-notifications'),bell=main.querySelector('.noticeBell')
  if(widget)widget.outerHTML=noticeWidget()
  if(bell)bell.outerHTML=noticeBell()
+ if(screen==='widgetInfo'&&inspected==='notifications')refreshWidgetSample()
  if(screen==='notices')paintCenter()
  if(screen==='noticeSettings')paintNoticeSettings()
 }
@@ -122,6 +123,7 @@ function paintNoticeSettings(){
  const target=$('#noticeOptions')
  if(!target)return
  const on=noticePrefs.enabled
+ const previousTop=sheet.scrollTop
  target.innerHTML=row('alert:toggle','Notification center',on?'On ✓':'Off')+
   '<p class="explain">The center is optional, even if Media already has Android access. KRNL groups active alerts from visible launcher apps in the owner profile. No history is saved or sent.</p>'+
   (on?row('notifications','Open center',noticeMode==='ready'?noticeCount()+' active':'›')+
@@ -132,6 +134,7 @@ function paintNoticeSettings(){
     (noticeMode==='unsupported'?'<p>'+esc(noticeMessages.unsupported)+'</p>':accessDisclosure()):'')+
   '<p class="explain">Turning the center off clears it. Android access stays unchanged for Media. Revoking Android access disables both features.</p>'+
   (!on?row('open:mediaAccess','Manage Android access','↗'):'')
+ sheet.scrollTop=previousTop
 }
 function noticeFilters(){
  show('noticeFilters','Filter apps','<input type="search" id="alertQuery" placeholder="Find an app" autocomplete="off"><p class="explain">Exclusions apply to both the center and widget. New visible apps are included by default.</p><div id="alertApps"></div>')

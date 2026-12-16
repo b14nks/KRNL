@@ -39,16 +39,17 @@ function dashboardGrid(content){
 }
 const ordered=g=>Object.keys(g).sort((a,b)=>g[a].y-g[b].y||g[a].x-g[b].x)
 let draft,selected
-function editGrid(){
+function editGrid(key){
  if(!state.widgets.length)return notice('Enable a widget first')
  draft=arrange(state.widgets,state.grid)
- selected=ordered(draft)[0]
+ selected=known(key,draft)?key:ordered(draft)[0]
  show('grid','Arrange Home','<div id="tools"></div><p>Drag a tile or select it and tap a space. Overlapping tiles move to free spaces.</p><div id="board"></div>')
  paintGrid()
+ if(key)$('#board .chosen')?.scrollIntoView({block:'center'})
 }
 function paintGrid(){
  const p=draft[selected],board=$('#board')
- $('#tools').innerHTML='<div><strong>'+esc(widgets[selected])+'</strong>'+btn('grid:save','Save','primary')+'</div><div>'+
+ $('#tools').innerHTML='<div><strong>'+esc(widgets[selected])+'</strong>'+btn('cancelEdit','Cancel')+btn('grid:save','Save','primary')+'</div><div>'+
  ['Full','Half','Compact'].map(label=>btn('grid:'+label.toLowerCase(),label,p.size===label.toLowerCase()?'chosen':'')).join('')+
  '</div><div>'+['Left','Up','Down','Right'].map((v,i)=>'<button aria-label="Move '+v+'" data-action="grid:'+v+'">'+'←↑↓→'[i]+'</button>').join('')+'</div>'
  const rows=Math.min(80,Math.max(...Object.values(draft).map(q=>q.y+sizes[q.size][1]))+2)
@@ -58,6 +59,14 @@ function paintGrid(){
   return fits(p,draft)?cell(p,i,'+','empty'):''
  }).join('')+
  ordered(draft).map(k=>cell(draft[k],k,esc(widgets[k]),'piece '+(selected===k?'chosen':''))).join('')+'<div id="preview" hidden></div>'
+ for(const button of sheet.querySelectorAll('#tools button[data-action^="grid:"],#board .piece')){
+  const key=button.dataset.action.slice(5)
+  if(known(key,sizes)||known(key,draft))button.setAttribute('aria-pressed',button.classList.contains('chosen'))
+  if(known(key,draft)){
+   const pos=draft[key]
+   button.setAttribute('aria-label',widgets[key]+', '+pos.size+', row '+(pos.y+1)+', column '+(pos.x+1))
+  }
+ }
  board.onpointerdown=e=>{
   const target=e.target.closest('.piece')
   if(!target||!e.isPrimary||e.button!==0)return
@@ -101,5 +110,6 @@ function gridAction(k){
  }
  paintGrid()
  $('#board .chosen').scrollIntoView({block:'nearest'})
- $('#tools [data-action="grid:'+k+'"]')?.focus({preventScroll:true})
+ const next=$('#tools [data-action="grid:'+k+'"]')||$('#board .chosen')
+ next?.focus({preventScroll:true})
 }

@@ -30,7 +30,7 @@ const assert=require('node:assert/strict')
   const grid=()=>p.evaluate(()=>JSON.stringify([state.widgets,state.grid,state.pins,state.fav]))
   const original=await grid()
   assert.equal(await p.locator('.contextHome').count(),0)
-  const settings=async()=>{await click('settings');await click('context:settings')}
+  const settings=async()=>{await click('settings');await click('menu:home');await click('context:settings')}
   await settings();await click('context:toggle');await click('periodPick:0')
   assert.equal(await p.locator('[data-action="periodChoose:hidden/Two"]').count(),0)
   await click('periodChoose:notes/Main');await click('back');await click('close')

@@ -1,7 +1,7 @@
 'use strict'
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
 const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
-const widgets={astronomy:'Astronomy',rain:'Precipitation',queue:'Media queue',monitor:'System monitor',health:'Device health',controls:'Quick controls',privacyDash:'Privacy dashboard',screenTime:'Screen time',media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
+const widgets={astronomy:'Astronomy',rain:'Precipitation',queue:'Media queue',monitor:'System monitor',health:'Device health',controls:'Device controls',quickTools:'Quick Tools',privacyDash:'Privacy dashboard',screenTime:'Screen time',media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',reminders:'Reminders',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 const defaultWidgets=['media','weather','calendar','agenda','power','system']
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const known=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnProperty.call(map,value)
@@ -50,6 +50,8 @@ function save(){
  return written
 }
 const state=loadPreferences()
+const validHostLayout=v=>Number.isInteger(v)&&v>=0&&v<=31
+if(!validHostLayout(state.hostLayout))state.hostLayout=0
 
 // Upgrade the old two-page layout while retaining unrelated pages and stored task text.
 function upgradeLayout(layout){

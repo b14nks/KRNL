@@ -57,6 +57,7 @@ function themeAt(base,p,d){
  }
 }
 function paintColors(el,c){
+ if(el.classList.contains('face'))el.classList.toggle('customPalette',!!c)
  for(const k of [...Object.keys(themeFields),'muted','line','panel'])el.style.removeProperty('--'+k)
  if(!c)return
  const bg=rgb(c.bg),fg=rgb(c.fg)
@@ -74,7 +75,7 @@ function landscapeSharing(){
 function themeSharing(){
  const ready=phone.acceptsTheme?.()
  return '<p class="explain">Hosted widgets use KRNL colors automatically. Optional app sync sends only the active preset name to ZeroHour on this profile. Custom colors stay in KRNL.</p>'+
-  (state.shareTheme||ready?row('themeSharing','Share preset',state.shareTheme?(ready?'On ✓':'Paused · turn off'):'Off'):
+  (state.shareTheme||ready?row('themeSharing','Sync theme',state.shareTheme?(ready?'On ✓':'Paused · turn off'):'Off'):
   '<p class="explain">App sync needs a compatible ZeroHour version with theme sharing enabled.</p>')
 }
 function styleHome(d){
@@ -118,30 +119,76 @@ function themeToken(){
 }
 darkQuery.addEventListener('change',()=>{if(state.design.mode==='system')render()})
 reduceQuery.addEventListener('change',()=>render())
+function appearanceChanged(){
+ return look.cards!==!!state.cards||look.twelve!==!!state.twelve||look.theme!==state.theme||
+  look.scene!==(state.plain?'NONE':state.scene)||JSON.stringify(look.design)!==JSON.stringify(state.design)
+}
+function colorSamples(c){
+ return Object.keys(themeFields).map(k=>'<i style="background:'+c[k]+'"></i>').join('')
+}
 function editDesign(reset){
- if(reset)look={theme:state.theme,scene:state.plain?'NONE':state.scene,design:designPrefs(state.design),slot:'theme'}
- const p=look.design,theme=draftTheme(),auto=p.mode!=='manual'
- const palette=p.colors[theme]||baseColors(theme)
- const chips=Object.keys(themeFields).map(k=>'<i style="background:'+palette[k]+'"></i>').join('')
+ if(reset)look={theme:state.theme,scene:state.plain?'NONE':state.scene,design:designPrefs(state.design),
+  cards:!!state.cards,twelve:!!state.twelve,slot:'theme'}
+ const p=look.design,theme=draftTheme(),auto=p.mode!=='manual',system=p.mode==='system'
+ const palette=p.colors[theme]||baseColors(theme),now=new Date()
+ const modeHint={
+  manual:'Keep one theme all day.',
+  system:'Switch when Android changes between light and dark mode.',
+  solar:'Follow sunrise and sunset at your weather location. Without a forecast, daytime runs from 06:00 to 18:00.',
+  schedule:'Switch at these times on your device clock.'
+ }
+ const slot=(id,label,name)=>'<button data-action="design:'+id+'" aria-pressed="'+
+  ((look.slot==='theme')===(id==='day'))+'">'+label+'<strong>'+name+'</strong></button>'
+ const time=look.twelve?((now.getHours()+11)%12+1)+':'+pad(now.getMinutes()):hm(now)
+ const group=(label,rows)=>'<div class="lookGroup"><h3>'+label+'</h3>'+rows+'</div>'
  show('appearance','Appearance',
-  '<div class="face" data-theme="'+theme+'"><div class="date">KRNL <span>'+theme+'</span></div>'+
-  '<div class="readout">'+digits('09:41',theme)+'</div>'+banner(look.scene)+'</div>'+
-  '<div class="lookButtons">'+btn('cancelLook','Cancel')+btn('design:preview','Preview')+btn('applyLook','Apply','primary')+'</div>'+
-  row('design:mode','Switch themes',styleModes[p.mode])+
-  (auto?'<div class="switchPair">'+btn('design:day',p.mode==='system'?'Light':'Day',look.slot==='theme'?'primary':'')+
-   btn('design:night',p.mode==='system'?'Dark':'Night',look.slot==='dark'?'primary':'')+'</div>':'')+
-  (p.mode==='schedule'?row('design:times','Daytime',p.day+' – '+p.night):'')+
-  row('colors','Theme',theme+' ›')+
-  btn('design:palette','<span>Custom colors</span><b class="swatches">'+chips+'</b>','row')+
-  row('art','Landscape',scenes[look.scene]+' ›')+
-  row('design:motion','Weather effects',motionNames[p.motion])+
-  row('design:type','Text & cursor',cursorNames[p.cursor])+
-  '<p class="explain">Preview shows your selected theme on Home. Solar switching uses your weather location, with 06:00–18:00 local time as a fallback. Scheduled times use your device clock.</p>'+
-  '<p>Home · applied immediately</p>'+row('layout','Home layout',state.cards?'Dashboard':'Terminal')+
-  row('format','Clock',state.twelve?'12 hour':'24 hour'))
+  '<div class="face lookSample" data-theme="'+theme+'"><div class="date">'+theme+'<span>'+scenes[look.scene]+'</span></div>'+
+  '<div class="readout">'+digits(time,theme)+(look.twelve?'<sup>'+(now.getHours()<12?'AM':'PM')+'</sup>':'')+'</div>'+banner(look.scene)+'</div>'+
+  group('Theme',
+   (auto?'<div class="switchPair">'+slot('day',system?'Light':'Day',look.theme)+slot('night',system?'Dark':'Night',p.dark)+'</div>':'')+
+   row('colors',auto?(look.slot==='theme'?system?'Light theme':'Day theme':system?'Dark theme':'Night theme'):'Choose theme',theme+' ›')+
+   btn('design:palette','<span>Custom colors</span><b class="swatches">'+colorSamples(palette)+'</b>','row')+
+   row('design:mode','Switch themes',styleModes[p.mode])+
+   (p.mode==='schedule'?row('design:times','Daytime',p.day+' – '+p.night):'')+
+   '<p class="explain">'+modeHint[p.mode]+'</p>')+
+  group('Landscape',row('art','Scene',scenes[look.scene]+' ›')+row('design:motion','Weather effects',motionNames[p.motion]))+
+  group('Home screen',row('layout','Home layout',look.cards?'Dashboard':'Terminal')+
+   row('format','Clock format',look.twelve?'12 hour':'24 hour')+
+   row('design:type','Text & cursor',(14+p.size)+' · '+cursorNames[p.cursor]))+
+  '<div class="lookDock"><small role="status">'+(appearanceChanged()?'Unsaved changes':'Saved appearance')+'</small>'+
+  '<div class="lookButtons">'+btn('cancelLook','Cancel')+btn('design:preview','Preview')+btn('applyLook','Apply','primary')+'</div></div>')
  const face=sheet.querySelector('.face')
  paintColors(face,p.colors[theme])
- paintSky(face.querySelector('canvas'),new Date())
+ paintSky(face.querySelector('canvas'),now)
+}
+function gallery(colors){
+ modal.classList.add('gallery')
+ const entries=colors?themes:Object.keys(scenes)
+ const filters=colors?'<div class="lookFilters">'+['All','Light','Dark','Custom'].map(name=>
+  '<button data-action="filterLooks:'+name+'" aria-pressed="'+(name==='All')+'">'+name+'</button>').join('')+'</div>':''
+ modal.innerHTML='<div class="galleryHead"><h2 id="dialogTitle">'+(colors?'Theme':'Landscape')+'</h2>'+
+  btn('dismiss','Cancel')+'</div>'+filters+'<div class="lookGrid">'+entries.map((value,i)=>{
+   const theme=colors?value:draftTheme(),custom=look.design.colors[theme],palette=custom||baseColors(theme)
+   const selected=value===(colors?draftTheme():look.scene)
+   const label=colors?theme:scenes[value]
+   return '<button class="face lookChoice" aria-label="'+label+'" aria-pressed="'+selected+'" data-theme="'+theme+
+    '" data-tone="'+(luminance(palette.bg)>.179?'Light':'Dark')+'" data-custom="'+!!custom+'" data-action="'+(colors?'theme:'+i:'scene:'+value)+'">'+
+    '<span class="lookLabel">'+label+(selected?'<b aria-hidden="true">✓</b>':'')+'</span>'+
+    (colors?'<span class="readout">'+digits('09:41',theme)+'</span><span class="swatches">'+colorSamples(palette)+'</span>':
+     banner(value)||'<span class="plainScene">—</span>')+'</button>'
+  }).join('')+'</div><p id="noLooks" hidden>No custom palettes yet. Choose a theme and edit Custom colors.</p>'
+ for(const card of modal.querySelectorAll('.lookChoice'))paintColors(card,look.design.colors[card.dataset.theme])
+ modal.showModal()
+ modal.querySelectorAll('canvas').forEach(c=>paintSky(c,new Date()))
+ modal.scrollTop=0
+ const chosen=modal.querySelector('.lookChoice[aria-pressed=true]')
+ if(chosen&&chosen.getBoundingClientRect().bottom>modal.getBoundingClientRect().bottom)chosen.scrollIntoView({block:'center'})
+}
+function filterLooks(name){
+ for(const button of modal.querySelectorAll('.lookFilters button'))button.setAttribute('aria-pressed',button.textContent===name)
+ for(const card of modal.querySelectorAll('.lookChoice'))card.hidden=name==='Custom'?card.dataset.custom!=='true':name!=='All'&&card.dataset.tone!==name
+ $('#noLooks').hidden=!!modal.querySelector('.lookChoice:not([hidden])')
+ modal.scrollTop=0
 }
 function styleDialog(title,html){
  modal.innerHTML='<h2 id="dialogTitle">'+esc(title)+'</h2>'+html+btn('dismiss','Cancel','cancel')
@@ -171,7 +218,7 @@ function paletteEditor(){
   Object.entries(themeFields).map(([k,label])=>btn('color:'+k,'<span>'+label+'</span><b>'+c[k].toUpperCase()+' <i style="background:'+c[k]+'"></i></b>','row')).join('')+
   '<p class="explain">'+contrastLabel(c)+'</p>'+
   row('design:reset','Restore theme colors')+row('design:return','Back to Appearance','✓'))
- paintColors($('.colorDemo'),c)
+ paintColors($('.colorDemo'),look.design.colors[name])
 }
 function contrastLabel(c){
  const ratio=k=>contrast(c.bg,c[k]).toFixed(2)+'∶1'

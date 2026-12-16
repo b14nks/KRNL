@@ -1,0 +1,28 @@
+/* Settings navigation inherits the selected preset and user palette. */
+.menuPath{color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 10px;overflow-wrap:anywhere}
+.settingsSearch{display:flex;gap:6px;align-items:center;margin:0 0 12px}
+.settingsSearch input{flex:1;min-width:0;margin:0;border:1px solid var(--line);border-radius:var(--radius)}
+.settingsSearch button{min-width:44px;color:var(--accent)}
+.settingsSearch input::-webkit-search-cancel-button{display:none}
+#categories,#settingsMatches{display:block}
+.switchRow b{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.switchRow b i{display:block;flex:none;width:44px;height:25px;border:2px solid var(--muted);background:var(--bg);border-radius:18px;padding:2px}
+.switchRow i::before{content:"";display:block;width:17px;height:17px;border-radius:50%;background:var(--muted)}
+.switchRow[aria-checked=true] i{background:var(--accent);border-color:var(--accent)}
+.switchRow[aria-checked=true] i::before{margin-left:auto;background:var(--bg)}
+body[data-theme^=EVA] .switchRow i,body[data-theme^=EVA] .switchRow i::before,body[data-theme=Gameboy] .switchRow i,body[data-theme=Gameboy] .switchRow i::before{border-radius:2px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .switchRow[aria-checked=true] i{background:var(--lime);border-color:#337617}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .switchRow[aria-checked=true] i::before{background:#17480b}
+aside .row:is(.switchRow,.foundSetting) span{white-space:normal;overflow-wrap:anywhere}
+aside .row.foundSetting{outline:2px solid var(--accent);outline-offset:-3px}
+aside .row:disabled{color:var(--muted);cursor:default}
+#discardDraft .dialogButtons button{flex:1;white-space:normal}
+aside .category{width:100%}
+.categoryIcon{flex:none;width:22px;height:22px;stroke:var(--accent);stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;fill:none}
+aside .row.category small{font-family:inherit;text-transform:none}
+aside .row.category:focus-visible,aside .switchRow:focus-visible,.settingsSearch input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:360px){aside .row.category{gap:8px}.categoryIcon{width:19px;height:19px}}
+.editButtons{display:flex;gap:12px;margin-block:18px}
+.editButtons button{flex:1;white-space:normal;padding:8px;border:1px solid var(--line);border-radius:var(--radius)}
+#tools strong{overflow-wrap:anywhere}
+#tools button{min-width:0;white-space:normal}

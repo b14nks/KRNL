@@ -73,6 +73,45 @@ public class HostedTripTest {
    themes++;
   }
   assertEquals(20,themes);
+  Map<String,Integer> active=ReflectionHelpers.getField(host,"active");
+  active.put("odmt",1);
+  LinearLayout strip=ReflectionHelpers.getField(host,"strip");
+  host.configure(4,"odmt");
+  assertSame(widget,strip.getChildAt(0));
+  int tall=widget.getLayoutParams().height;
+  assertEquals(View.VISIBLE,strip.getVisibility());
+  assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,widget.getImportantForAccessibility());
+  widget.setOnClickListener(v->clicks.add("clicked"));
+  clicks.clear();
+  for(int kind:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+   MotionEvent event=MotionEvent.obtain(0,1,kind,5,5,0);
+   assertTrue(widget.dispatchTouchEvent(event));
+   event.recycle();
+  }
+  assertTrue(clicks.isEmpty());
+  host.configure(0,"");
+  assertEquals(View.GONE,strip.getVisibility());
+  assertTrue(widget.getLayoutParams().height<tall);
+  for(String key:new String[]{"Clock","Alarm"}){
+   AppWidgetHostView item=(AppWidgetHostView)constructor.newInstance(host,home,ZeroTarget.PACKAGE);
+   AppWidgetProviderInfo p=new AppWidgetProviderInfo();
+   ReflectionHelpers.setField(p,"providerInfo",provider);
+   p.provider=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+"."+key+"Widget");
+   int id=bound.size()+1;
+   item.setAppWidget(id,p);bound.add(item);active.put(key.toLowerCase(Locale.ROOT),id);
+  }
+  host.display(true);
+  host.configure(24,"");
+  assertSame(widget,strip.getChildAt(0));
+  assertSame(bound.get(2),((LinearLayout)strip.getChildAt(1)).getChildAt(0));
+  host.configure(0,"clock");
+  assertEquals(1,strip.getChildCount());
+  assertEquals(1,((LinearLayout)strip.getChildAt(0)).getChildCount());
+  host.configure(0,"unknown");
+  assertSame(bound.get(1),((LinearLayout)strip.getChildAt(0)).getChildAt(0));
+  assertSame(widget,strip.getChildAt(1));
+  assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,widget.getImportantForAccessibility());
+  assertEquals(1,widget.getAppWidgetId());
  }
  @Test public void macroGuards(){
   Home home=Robolectric.buildActivity(Home.class).get();

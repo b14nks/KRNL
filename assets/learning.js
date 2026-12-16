@@ -98,7 +98,7 @@ function frequentChoices(commands){
  return [...top(commands.filter(item=>item[1].startsWith('run:'))),...top(launches)].sort(compareSuggestions)
 }
 function learningSettings(){
- show('learning','Search learning',
+ show('learning','Personalized suggestions',
   row('toggleLearning','Learn from selections',state.learning===false?'Off':'On ✓')+(incognito?'<p>Paused during incognito search</p>':'')+
   '<p class="explain">Tap the empty command bar to see up to three frequently used apps and three commands. Frequent choices also move up among similar matches as you type. Recent choices count more. Exact matches still come first.</p>'+
   '<p class="explain">Scores stay on this device. KRNL counts apps opened from Home, All apps and search, and built-in commands you select. It excludes Private Space activity, typed text and web searches.</p>'+

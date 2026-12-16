@@ -8,12 +8,13 @@ const assert=require('node:assert/strict')
   const errors=[]
   p.on('pageerror',e=>errors.push(String(e)))
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('assets/index.html')).href)
-  await p.click('main [data-action=playlist]')
+  await p.click('main [data-action=launcherMenu]')
+  await p.click('aside [data-action=playlist]')
   await p.click('[data-action="edit:1"]')
   assert.equal(await p.inputValue('#name'),'Desk')
   await p.fill('#name','Draft')
   await p.click('#slot2')
-  assert.equal(await p.textContent('#settingTitle'),'Panel 3')
+  assert.equal(await p.textContent('#settingTitle'),'Widget slot 3')
   assert.equal(await p.locator('select,input[type=time],input[type=date]').count(),0)
   const count=await p.evaluate(()=>{
    const d=document.querySelector('#settingPicker'),old=document.body.dataset.theme
@@ -42,6 +43,6 @@ const assert=require('node:assert/strict')
   await p.click('[data-set]')
   assert.equal(await p.inputValue('#target'),'2028-02-29')
   assert.deepEqual(errors,[])
-  console.log('Desk Panel 3, cancellation, time and leap dates passed across '+count+' themes')
+  console.log('Desk Widget slot 3, cancellation, time and leap dates passed across '+count+' themes')
  }finally{await browser.close()}
 })()

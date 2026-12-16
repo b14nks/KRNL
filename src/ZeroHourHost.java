@@ -5,6 +5,7 @@ import android.appwidget.*;
 import android.content.*;
 import android.os.Bundle;
 import android.view.View;
+import android.view.MotionEvent;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import java.util.*;
@@ -59,6 +60,36 @@ final class ZeroHourHost {
    this.pkg=pkg;
    try{resources=context.getPackageManager().getResourcesForApplication(pkg);}
    catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ignored){}
+  }
+  private float downX,downY;
+  private boolean held;
+  private final Runnable openEditor=()->{
+   String type=typeOf(getAppWidgetInfo());
+   if(type==null||!visible||!isShown()||!home.hasWindowFocus()||
+       !Integer.valueOf(getAppWidgetId()).equals(active.get(type)))return;
+   held=true;
+   long now=android.os.SystemClock.uptimeMillis();
+   MotionEvent cancel=MotionEvent.obtain(now,now,MotionEvent.ACTION_CANCEL,downX,downY,0);
+   try{super.dispatchTouchEvent(cancel);}finally{cancel.recycle();}
+   home.js("window.editHostedWidget?.("+org.json.JSONObject.quote(type)+")");
+  };
+  @Override public boolean dispatchTouchEvent(MotionEvent event){
+   if(!preview.isEmpty())return true;
+   int action=event.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){
+    removeCallbacks(openEditor);
+    held=false;downX=event.getX();downY=event.getY();
+    postDelayed(openEditor,600);
+   }else if(action!=MotionEvent.ACTION_MOVE||event.getPointerCount()!=1||
+     Math.hypot(event.getX()-downX,event.getY()-downY)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()){
+    removeCallbacks(openEditor);
+   }
+   if(held)return true;
+   return super.dispatchTouchEvent(event)||action==MotionEvent.ACTION_DOWN;
+  }
+  @Override protected void onDetachedFromWindow(){
+   removeCallbacks(openEditor);
+   super.onDetachedFromWindow();
   }
   private View part(String name){
    int id=resources.getIdentifier(name,"id",pkg);
@@ -135,16 +166,47 @@ final class ZeroHourHost {
   try{host.startListening();sync();}catch(RuntimeException e){unavailable();}
  }
  void stop(){try{host.stopListening();}catch(RuntimeException ignored){}}
+ // Only reflow existing, verified host views. No provider data crosses into the WebView.
+ private int layout;
+ private String preview="";
+ void configure(int options,String type){
+  if(options<0||options>31)return;
+  String next=active.containsKey(type)?type:"";
+  if(layout!=options||!preview.equals(next)){
+   layout=options;preview=next;arrangeStrip();
+  }
+  display(visible);
+ }
+ private void arrangeStrip(){
+  strip.removeAllViews();
+  LinearLayout clocks=new LinearLayout(home);
+  for(ThemedWidget v:bound){
+   if(v.getParent() instanceof android.view.ViewGroup)
+    ((android.view.ViewGroup)v.getParent()).removeView(v);
+   String key=typeOf(v.getAppWidgetInfo());
+   if(key==null||!Integer.valueOf(v.getAppWidgetId()).equals(active.get(key)))continue;
+   if(!preview.isEmpty()&&!preview.equals(key))continue;
+   v.setImportantForAccessibility(preview.isEmpty()?View.IMPORTANT_FOR_ACCESSIBILITY_AUTO:View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+   if("odmt".equals(key)){
+    strip.addView(v,new LinearLayout.LayoutParams(-1,dp((layout&4)==0?76:104)));
+   }else{
+    int bit="clock".equals(key)?1:2;
+    int at=(layout&8)!=0&&bit==2?0:clocks.getChildCount();
+    clocks.addView(v,at,new LinearLayout.LayoutParams(0,dp((layout&bit)==0?80:104),1));
+   }
+  }
+  if(clocks.getChildCount()>0)strip.addView(clocks,(layout&16)==0?0:strip.getChildCount(),new LinearLayout.LayoutParams(-1,-2));
+ }
  void display(boolean show){
   visible=show;
-  strip.setVisibility(visible&&!active.isEmpty()?View.VISIBLE:View.GONE);
+  strip.setVisibility((visible||!preview.isEmpty())&&!active.isEmpty()?View.VISIBLE:View.GONE);
  }
  void report(){
   home.js("window.zeroState?.("+providers.containsKey("clock")+","+providers.containsKey("alarm")+","+
     active.containsKey("clock")+","+active.containsKey("alarm")+","+providers.containsKey("odmt")+","+active.containsKey("odmt")+")");
  }
  private void unavailable(){
-  active.clear();providers.clear();bound.clear();strip.removeAllViews();display(visible);report();
+  preview="";active.clear();providers.clear();bound.clear();strip.removeAllViews();display(visible);report();
  }
  void sync(){
   try{
@@ -166,8 +228,7 @@ final class ZeroHourHost {
    }
    if(!next.equals(active)){
     bound.clear();strip.removeAllViews();active.clear();
-    LinearLayout clocks=new LinearLayout(home);
-    if(next.containsKey("clock")||next.containsKey("alarm"))strip.addView(clocks,new LinearLayout.LayoutParams(-1,dp(80)));
+
     for(String type:new String[]{"clock","alarm","odmt"}){
      Integer id=next.get(type);
      if(id==null)continue;
@@ -182,10 +243,10 @@ final class ZeroHourHost {
       if(w>0&&h>0)widget.updateAppWidgetSize(null,w,h,w,h);
      });
      bound.add((ThemedWidget)widget);
-     if("odmt".equals(type))strip.addView(widget,new LinearLayout.LayoutParams(-1,dp(76)));
-     else clocks.addView(widget,new LinearLayout.LayoutParams(0,dp(80),1));
      active.put(type,id);
     }
+    if(!active.containsKey(preview))preview="";
+    arrangeStrip();
    }
    display(visible);report();
   }catch(RuntimeException e){unavailable();}

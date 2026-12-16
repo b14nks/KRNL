@@ -1,5 +1,15 @@
 # Changelog
 
+## KRNL 1.23
+
+- Search eight Settings categories. Back restores your place, and editable menus warn before discarding unsaved changes.
+- Tap the page name to switch pages or open Quick Tools. Hold it to arrange Home.
+- Browse the Widget library, preview individual widgets, and hold a widget on Home to edit it. The new Reminders widget shows the next due time without revealing reminder text. Resize and reorder ZeroHour and [ODMT](https://github.com/b14nks/ODMT) widgets in their Android header.
+- Browse 20 themes with light, dark and custom filters. Home layout, clock format and other Appearance edits now save together when you tap Apply.
+- Keyboard focus, page labels, widget positions and text wrapping have been improved for small screens.
+
+This update retains the Android package, signing certificate and permissions from 1.22.1. Install over your existing KRNL app to keep its data. Thanks to Maetryx, creator of [TRMNL](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring the launcher.
+
 ## KRNL 1.22.1
 
 Choose Settings → Appearance → Theme → Frutiger Aero. Select Mountain sunset for rolling hills, a lake, and a sky that follows the time of day. [View the screenshots](https://github.com/b14nks/KRNL/blob/v1.22.1/previews/Frutiger-Aero.png).

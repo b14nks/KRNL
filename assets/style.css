@@ -322,3 +322,8 @@ body[data-theme="EVA-UI Mono"] .albumArt{filter:grayscale(1)}
 .pickerParts label{flex:1;min-width:0}
 .pickerParts input{padding:10px 4px;text-align:center;font-variant-numeric:tabular-nums}
 #settingPicker .dialogButtons button{flex:1}
+aside .row.category{padding-block:12px;gap:12px;white-space:normal}
+aside .row.category span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+aside .row.category small{display:block;margin:4px 0 0;font-size:12px;line-height:1.4;font-weight:400;letter-spacing:0}
+aside .row.category b{font-size:20px}
+aside header h2{min-width:0;text-align:center;overflow-wrap:anywhere}

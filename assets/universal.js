@@ -13,7 +13,7 @@ function universalSettings(){
  const contacts=sourcesBridge?.contactsAllowed()
  if(!contacts&&state.searchContacts){state.searchContacts=false;save()}
  const host=sourcesBridge?.shortcutsAllowed()
- show('universal','Universal search',
+ show('universal','Search sources',
   '<p class="explain">Apps and commands are always searchable. Other sources appear after two letters. Incognito skips personal sources. Results stay out of learned scores.</p>'+
   row('searchToggle:settings','Android settings',state.noSettings?'Off':'On')+
   row('searchToggle:events','Calendar events',state.searchEvents?'On':'Off')+

@@ -11,7 +11,7 @@ const backupCopy=v=>JSON.parse(JSON.stringify(v))
 function profileData(withScores){
  const s=state
  const config={theme:s.theme,scene:s.scene,design:designPrefs(s.design),widgets:s.widgets,
-  grid:s.grid?arrange(s.widgets,s.grid):null,interval:s.interval,zone:s.zone,minutes:s.minutes,
+  hostLayout:s.hostLayout,grid:s.grid?arrange(s.widgets,s.grid):null,interval:s.interval,zone:s.zone,minutes:s.minutes,
   sleep:s.sleep||'',until:s.until||'',learning:s.learning!==false,
   pages:s.pages.map(p=>({name:p.name,tiles:p.tiles,from:p.from||'',to:p.to||'',week:!!p.week,off:!!p.off})),
   context:{enabled:contextPrefs.enabled,times:contextPrefs.times,picks:contextPrefs.picks},
@@ -37,6 +37,7 @@ function readProfile(data){
  const visible=id=>component(id)&&!hidden.has(packageOf(id))
  const visibleList=(arr,n)=>[...new Set(backupList(arr,n).filter(visible))]
  const out={hiddenApps,fav:visibleList(s.fav,4),grid:null}
+ if(s.hostLayout!==undefined){backupCheck(validHostLayout(s.hostLayout));out.hostLayout=s.hostLayout}
  for(const k of [...backupBool,'learning']){backupCheck(typeof s[k]==='boolean');out[k]=s[k]}
  // An import cannot resume learning or network access paused on this device.
  out.learning=out.learning&&state.learning!==false
@@ -133,8 +134,9 @@ function leaveBackup(){
 function backupMenu(message=''){
  leaveBackup()
  show('backup','Backup & restore',(message?'<p role="status" class="explain">'+esc(message)+'</p>':'')+
-  row('backup:export','Create encrypted backup')+row('backup:import','Restore from file')+
+  row('backup:export','Create encrypted backup')+row('backup:import','Restore from file')+row('layoutTransfer','Share layout')+
   (backupUndo?row('backup:undo','Undo last restore','Review'):'')+
+  row('defaults','Reset Home widgets')+
   '<p class="explain">Back up themes, pages, widget positions, favorites, hidden apps, aliases, pins, context settings and macros. Learned scores are optional. Choose a device folder to keep your file local.</p>'+
   '<p class="explain">Includes your page and macro names. Excludes notes, macro note text, events, contacts, Private Space, notifications, passwords, feed settings, Android grants and sharing consent. Android supplies live shortcuts and hosted widgets on each device.</p>'+
   '<p class="explain">Keep your password safe. KRNL cannot recover it. Undo is available until the launcher process restarts or you perform another restore.</p>')
@@ -169,6 +171,7 @@ function reviewSelections(out){
  const pin=k=>k.startsWith('open:')?app(k.slice(5)):k.startsWith('run:')?k.slice(4):macroNames.get(k)
  const list=(title,values)=>'<h3>'+esc(title)+'</h3><div>'+esc(values.join(' · ')||'None')+'</div>'
  return '<details><summary>Inspect incoming settings</summary>'+
+  (out.hostLayout!==undefined&&out.hostLayout!==state.hostLayout?'<p>Connected widget size or order will change. Connections stay as they are.</p>':'')+
   list('Home widgets',out.widgets.map(k=>widgets[k]+(out.grid?' ('+out.grid[k].size+')':'')))+
   list('Pages',out.pages.map(p=>p.name))+
   list('Favorites',out.fav.map(app))+list('Pins',out.pins.map(pin))+

@@ -1,0 +1,38 @@
+/* Keep actions legible at larger WebView text scales. */
+:where(button,input,textarea,select,summary,[tabindex]):focus-visible{outline:2px solid var(--fg);outline-offset:-3px}
+button.primary:focus-visible,button.chosen:focus-visible{outline-color:var(--bg)}
+aside,dialog{scroll-padding-block:76px 24px}
+aside header{gap:4px}
+aside header button{flex-shrink:0;min-width:44px;min-height:48px}
+aside header button:last-child{min-width:44px}
+aside header h2{margin-block:10px;line-height:1.2}
+aside .row:not(.searchItem),dialog .row{white-space:normal;overflow-wrap:anywhere;gap:8px;padding-block:9px}
+:is(aside,dialog) .row :is(span,b){white-space:normal;overflow-wrap:anywhere;min-width:0}
+:is(aside,dialog) .row b{text-align:right}
+aside .row:not(.switchRow)>b,dialog .row>b{flex-shrink:0}
+aside .row.switchRow b{overflow:visible;flex:none}
+aside .row.switchRow i{flex:none}
+aside :is(.libraryRow button,.typeOptions button,.lookFilters button,.lookDock button),#tools button{min-height:48px}
+aside .typeOptions{display:flex;flex-wrap:wrap}
+aside .typeOptions button,body aside .typeOptions button.primary{flex:1 0 52px;white-space:normal;overflow-wrap:anywhere}
+aside .libraryMore{max-width:46%;overflow-wrap:anywhere;white-space:normal}
+aside .quickGrid span,.launcherActions button,#board .piece{min-width:0;white-space:normal;overflow-wrap:anywhere}
+aside .lookFilters button,dialog .lookFilters button{overflow-wrap:anywhere}
+aside .lookDock button{overflow-wrap:anywhere}
+#tools strong{min-width:0}
+#tools>div button{overflow-wrap:anywhere}
+#tools>div:first-child{flex-wrap:wrap}
+#tools>div:first-child strong{flex-basis:100%;line-height:1.25}
+#tools>div:first-child button{flex:1}
+#board button{scroll-margin-top:295px}
+nav button:not(.mediaTab){min-width:clamp(31px,10vw,44px)}
+main nav{justify-content:safe center}
+@media(max-height:550px){
+ #tools{position:static}
+ #board button{scroll-margin-top:8px}
+ aside[data-screen=appearance] .lookDock{position:static;padding-inline:0;margin-top:12px}
+ aside[data-screen=appearance]{padding-bottom:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

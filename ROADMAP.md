@@ -14,3 +14,12 @@ This is the implementation sequence, not a release schedule. Phase 1 shipped as 
 10. **Encrypted backup and restore.** Password-protected export of preferences, layouts, themes, shortcuts, aliases, pins, hidden apps, macros and optional learned scores. Validate versions and integrity before modifying data. Preview changes, handle missing apps and allow rollback. Exclude credentials, feed secrets, live notifications, contacts, private data and permission grants. Never execute imported macros during restore.
 
 For each phase, test launcher entry points, denied and revoked access, small screens, theme compatibility and restarts. Check live Android behavior on GrapheneOS before claiming device verification. Keep release signing and package identity unchanged.
+
+## KRNL 1.23 interface overhaul
+
+1. **Settings organization**. Eight categories, clearer labels, existing command names and stored preferences preserved.
+2. **Navigation and controls**. Back history and scroll position, breadcrumbs, settings search, themed switches, explanations and save behavior.
+3. **KRNL menu and Quick Tools**. Page shortcuts, long-press editing and tools accessible from Home.
+4. **Widget library**. Grouped widgets, previews, individual settings and long-press editing.
+5. **Appearance**. Filterable preset gallery, landscape previews, theme-specific menus and one draft for all appearance changes.
+6. **Accessibility and release preparation**. Keyboard focus, screen reader labels, narrow screens, enlarged text, regression tests and signed upgrade checks. Physical GrapheneOS installation and TalkBack checks remain unverified.

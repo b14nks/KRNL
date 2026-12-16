@@ -24,7 +24,7 @@ const {resolve}=require('node:path')
   const click=a=>p.locator('[data-action="'+a+'"]:visible').last().click()
   const type=q=>p.fill('#query',q)
   const read=()=>p.locator('#answers').innerText()
-  const configure=async()=>{await click('settings');await click('universal')}
+  const configure=async()=>{await click('settings');await click('menu:commands');await click('universal')}
   await p.evaluate(()=>{
    receiveApps([['mail/Main','Mailbox'],['hidden/Main','Hidden']])
    receiveAgenda([['Lunch with Jamie',Date.now()+3600000,0]])
@@ -37,7 +37,7 @@ const {resolve}=require('node:path')
   assert.equal(await p.evaluate(()=>state.searchContacts),false)
   await p.evaluate(()=>{window.grant=true;contactPermission(true)})
   await click('searchToggle:events');await click('searchToggle:shortcuts')
-  await click('back');await click('hiddenApps');await click('hide:hidden/Main');await click('close')
+  await click('back');await click('back');await click('menu:privacy');await click('hiddenApps');await click('hide:hidden/Main');await click('close')
   await click('command');await type('jamie')
   await p.waitForSelector('#localMatches button')
   assert.match(await read(),/Lunch with Jamie/)

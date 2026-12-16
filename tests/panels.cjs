@@ -19,7 +19,7 @@ const assert=require('node:assert/strict')
    state.hiddenApps=['secret/one'];state.offline=true;state.custom='private-url'
    receiveApps([['secret/one','Hidden'],['secret/two','Hidden alias'],['safe/app','Sample app']])
   })
-  await click('settings');await click('widgets')
+  await click('settings');await click('menu:home');await click('widgets')
   for(const k of ['privacyDash','controls','monitor','health','screenTime'])await click('widget:'+k)
   await click('close')
   await click('panel:privacyDash')

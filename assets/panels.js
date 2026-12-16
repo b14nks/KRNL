@@ -12,7 +12,7 @@ const dailyTotal=()=>dailyStatus||elapsed(daily.reduce((sum,a)=>sum+a[1],0))
 function clearDaily(){
  dailyTicket++;daily=[];dailyDate='';dailyStatus=state.screenTime===true?'Unavailable':'Off'
  if(screen==='daily')dailyPanel()
- if(main.querySelector('.w-screenTime'))render()
+ if(main.querySelector('.w-screenTime')||screen==='widgetInfo'&&inspected==='screenTime')render()
 }
 function requestDaily(){
  dailyTicket++;daily=[];dailyDate=new Date().toDateString()
@@ -51,7 +51,7 @@ function devicePanel(k){
  case 'monitor':return show('monitor','System monitor',row('open:system','RAM available',gb(s.free)+' / '+gb(s.ram))+
   row('open:storage','Free storage',gb(s.space)+' / '+gb(s.disk))+row('diagnostics','Battery temperature',batteryTemp(s))+
   row('panel:monitor','Uptime · refresh',s.uptime==null?'—':elapsed(s.uptime*60000)))
- case 'controls':return show('controls','Quick controls',row('menu:brightness','Screen brightness','%')+
+ case 'controls':return show('controls','Device controls',row('menu:brightness','Screen brightness','%')+
   row('menu:volume','Media volume','%')+row('media:down','Volume down','−')+row('media:up','Volume up','＋')+
   '<p>Flashlight</p>'+row('flash:toggle','Flashlight','Toggle')+row('flash:on','Turn on')+row('flash:off','Turn off')+row('flash:status','Check status')+
   '<p>Android settings</p>'+Object.entries({wifi:'Wi-Fi',internet:'Internet',bluetooth:'Bluetooth',display:'Display',volume:'Volume mixer',sound:'Sound',dnd:'Do Not Disturb',location:'Location',airplane:'Airplane mode',nfc:'NFC',vpn:'VPN',network:'Network',storage:'Storage',power:'Battery saver',system:'Android settings'}).map(([key,label])=>row('open:'+key,label,'↗')).join(''))
@@ -71,6 +71,7 @@ function panelTile(k,s,card){
  case 'health':return tile(s.charge?'Charging':s.charge===false?'On battery':'Battery',batteryTemp(s)+' · '+gb(s.space)+' free','diagnostics')
  case 'privacyDash':return tile(state.offline?'Offline':s.online?'Online':'No internet',Object.values(grants()).filter(Boolean).length+' grants · Review')
  case 'controls':return tile('Flashlight','Volume · Settings')
+ case 'quickTools':return tile('Open tools','Timer · Calculator · Notes','quickTools')
  case 'screenTime':return tile(dailyTotal(),daily[0]?.[0]||'Today')
  }
 }

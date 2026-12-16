@@ -25,13 +25,15 @@ const {resolve}=require('node:path')
   })
   await p.reload()
   assert(await p.evaluate(()=>!cache.weather&&!state.rss&&!!document.querySelector('.clock')))
-  await click('settings');await click('feeds')
+  await click('settings');await click('connections');await click('feeds')
   for(const kind of ['weather','rss','custom']){
    await click('source:'+kind)
    await p.fill('#sourceInput','https://calendar.proton.me/api/calendar/v1/url/test/calendar.ics?Key=sample')
    await click('sourceSave:'+kind)
    assert.match(await p.innerText('#invalid'),/Proton Calendar/)
    await click('dismiss')
+   assert.doesNotMatch(await p.innerText('#discardDraft'),/Key=sample/)
+   await p.click('#discardDraft [data-discard]')
   }
   assert(!await p.evaluate(()=>JSON.stringify(localStorage).includes('Key=sample')))
   await p.evaluate(()=>{

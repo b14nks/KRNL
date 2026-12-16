@@ -1,0 +1,105 @@
+const {chromium}=require('../.tools/node_modules/playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:360,height:780},hasTouch:true,isMobile:true})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(String(e)))
+  p.setDefaultTimeout(4000)
+  await p.addInitScript(()=>{
+   window.calls=[]
+   window.Phone={battery:()=>79,widgetHeader:(bits,key)=>window.header=[bits,key],zeroWidget:k=>calls.push(k),open:k=>calls.push(k)}
+   window.TerminalDevice={reminders:()=>JSON.stringify([[Date.now()+600000,'secret reminder','id']])}
+   if(!localStorage.krnl)localStorage.krnl=JSON.stringify({theme:'Frutiger Aero',cards:true,offline:true})
+  })
+  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('assets/index.html')).href)
+  const click=a=>p.locator('[data-action="'+a+'"]:visible').last().click()
+  const back=()=>p.evaluate(()=>goBack())
+  const view=()=>p.evaluate(()=>screen)
+  const shot=name=>p.screenshot({path:'build/KRNL-'+name+'.png'})
+  await click('settings');await click('menu:home');await click('widgets')
+  assert.equal(await p.locator('.widgetGroup').count(),7)
+  assert.equal(await p.evaluate(()=>new Set(libraryGroups.flatMap(g=>g[1])).size===Object.keys(widgets).length+4),true)
+  await shot('Widgets')
+  await p.setViewportSize({width:320,height:640})
+  const overflow=await p.evaluate(()=>{
+   const bad=themes.filter(theme=>{
+    document.body.dataset.theme=theme
+    return sheet.scrollWidth>sheet.clientWidth+1
+   })
+   document.body.dataset.theme=state.theme
+   return bad
+  })
+  assert.deepEqual(overflow,[])
+  await p.setViewportSize({width:360,height:780})
+  await p.fill('#libraryFilter','batt')
+  assert.equal(await p.locator('.libraryRow').count(),1)
+  await click('inspect:power')
+  assert.match(await p.innerText('#widgetSample'),/79%/)
+  await shot('WidgetDetails')
+  await back()
+  assert.equal(await p.inputValue('#libraryFilter'),'batt')
+  await p.fill('#libraryFilter','')
+  for(const k of await p.evaluate(()=>Object.keys(widgets))){
+   await click('inspect:'+k)
+   assert.equal(await view(),'widgetInfo',k)
+   assert.ok(await p.locator('#widgetSample[inert]').innerText(),k)
+   if(k==='reminders'){
+    const sample=await p.innerText('#widgetSample')
+    assert.match(sample,/1 pending/)
+    assert.doesNotMatch(sample,/secret reminder/)
+    await click('widget:reminders')
+   }
+   if(k==='media'){
+    await p.evaluate(()=>receiveMedia({mode:'session',title:'Test song',state:'Playing'}))
+    assert.match(await p.innerText('#widgetSample'),/Test song/)
+    await p.evaluate(()=>receiveMedia({mode:'off'}))
+    assert.doesNotMatch(await p.innerText('#widgetSample'),/Test song/)
+   }
+   await back()
+   assert.equal(await view(),'widgets',k)
+  }
+  await click('inspect:odmt')
+  assert.equal(await p.locator('[data-action="zeroWidget:odmt"]').count(),0)
+  await p.evaluate(()=>zeroState(true,true,false,false,true,false))
+  await click('zeroWidget:odmt')
+  assert.deepEqual(await p.evaluate(()=>[calls,header]),[['odmt'],[0,'']])
+  await p.evaluate(()=>zeroState(true,true,true,true,true,true))
+  await click('headerOption:4');await click('headerOption:16')
+  assert.deepEqual(await p.evaluate(()=>header),[20,'odmt'])
+  await back()
+  assert.deepEqual(await p.evaluate(()=>header),[20,''])
+  await p.evaluate(()=>{goHome();editHostedWidget('alarm')})
+  await click('headerOption:8')
+  assert.deepEqual(await p.evaluate(()=>header),[28,'alarm'])
+  await click('resetWidget');await click('resetOne')
+  assert.deepEqual(await p.evaluate(()=>header),[20,'alarm'])
+  await p.evaluate(()=>{zeroState(false,false,false,false);goHome()})
+  await p.reload()
+  assert.equal(await p.evaluate(()=>state.hostLayout),20)
+  const cdp=await p.context().newCDPSession(p)
+  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const el=p.locator('main .w-power')
+  await el.scrollIntoViewIfNeeded()
+  const box=await el.boundingBox()
+  await touch('touchStart',[{x:box.x+11,y:box.y+14,id:1}])
+  await p.waitForFunction(()=>screen==='widgetInfo')
+  await touch('touchEnd',[])
+  assert.deepEqual(await p.evaluate(()=>[inspected,calls]),['power',[]])
+  await click('arrangeWidget')
+  assert.equal(await p.evaluate(()=>selected),'power')
+  await click('grid:compact');await click('grid:save')
+  const neighbor=await p.evaluate(()=>state.grid.weather)
+  assert.equal(await p.evaluate(()=>state.grid.power.size),'compact')
+  await p.evaluate(()=>{goHome();customize()})
+  await click('inspect:power');await click('resetWidget');await click('resetOne')
+  assert.deepEqual(await p.evaluate(()=>state.grid.weather),neighbor)
+  assert.equal(await p.evaluate(()=>state.grid.power.size),'half')
+  await back()
+  await click('widget:reminders')
+  assert.equal(await p.evaluate(()=>state.widgets.includes('reminders')),false)
+  assert.deepEqual(errors,[])
+  console.log('Widget library, live previews, consent, long press, individual reset and layout persistence passed')
+ }finally{await browser.close()}
+})()
