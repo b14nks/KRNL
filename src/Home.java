@@ -434,7 +434,10 @@ public class Home extends Activity {
        if(target==null)return;
        i=Intent.makeMainActivity(target);
      }
-     startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+     // Reusing the Settings task can surface its previous screen instead of the requested panel.
+     if(i.getAction()==null||!i.getAction().startsWith("android.settings."))
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+     startActivity(i);
      if(apps.containsKey(id))js("window.appLaunched?.("+JSONObject.quote(id)+")");
     }catch(Exception e){js("notice('Unable to open on this device')");}
    });

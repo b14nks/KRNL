@@ -1,6 +1,8 @@
 package app.krnl.home;
 
 import android.app.*;
+import android.content.Intent;
+import android.provider.Settings;
 import android.os.*;
 import org.json.JSONObject;
 import org.junit.*;
@@ -12,6 +14,25 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public class DevicePanelsTest {
+ @Test public void settingsRoutesDoNotResumeAnUnrelatedTask(){
+  try(org.robolectric.android.controller.ActivityController<Home> controller=Robolectric.buildActivity(Home.class).create()){
+   Home launcher=controller.get();
+   Home.Bridge bridge=launcher.new Bridge();
+   String[][] routes={{"permissions",Settings.ACTION_APPLICATION_DETAILS_SETTINGS},
+    {"display",Settings.ACTION_DISPLAY_SETTINGS},{"bluetooth",Settings.ACTION_BLUETOOTH_SETTINGS},
+    {"dnd","android.settings.ZEN_MODE_SETTINGS"},{"wifi",Settings.Panel.ACTION_WIFI},
+    {"volume",Settings.Panel.ACTION_VOLUME},{"system",Settings.ACTION_SETTINGS}};
+   int taskFlags=Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
+   for(String[] route:routes){
+    bridge.open(route[0]);
+    Intent intent=Shadows.shadowOf(launcher).getNextStartedActivity();
+    assertEquals(route[1],intent.getAction());
+    assertEquals(route[0],0,intent.getFlags()&taskFlags);
+   }
+   bridge.open("zeroApp");
+   assertEquals(taskFlags,Shadows.shadowOf(launcher).getNextStartedActivity().getFlags()&taskFlags);
+  }
+ }
  @Test public void launcherEdges(){
   try(org.robolectric.android.controller.ActivityController<Home> controller=Robolectric.buildActivity(Home.class).create()){
    Home launcher=controller.get();

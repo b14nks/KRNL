@@ -158,9 +158,9 @@ function appConnections(){
   '<p>App connections</p>'+
   row('zero','Zero Hour',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':zero.hasClock||zero.hasAlarm?'Off':'Unavailable')+
   row('odmt','ODMT',odmt.enabled?'On':odmt.available?'Off':'Unavailable')+
-  '<p class="explain">Connected widgets follow your KRNL theme. Android may ask you to approve each widget.</p>'+
   row('lstn','LSTN',state.shareLstnTheme?(phone.acceptsLstnTheme?.()?'On':'Paused'):'Off')+
-  row('protonSettings','Proton Calendar',protonLabel()))
+  row('protonSettings','Proton Calendar',protonLabel())+
+  '<p class="explain">Connected widgets follow your KRNL theme. Android may ask you to approve each widget.</p>')
 }
 function lstnSettings(){
  const ready=phone.acceptsLstnTheme?.()

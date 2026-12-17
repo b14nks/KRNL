@@ -24,7 +24,8 @@ const {resolve}=require('node:path')
   const click=k=>p.locator('[data-action="'+k+'"]:visible').last().click()
   await p.evaluate(()=>zeroState(true,true,false,false,true,false))
   await click('settings');await click('connections')
-  for(const k of ['zero','odmt','protonSettings'])assert(await p.locator('aside [data-action="'+k+'"]').isVisible())
+  for(const k of ['zero','odmt','lstn','protonSettings'])assert(await p.locator('aside [data-action="'+k+'"]').isVisible())
+  assert.equal(await p.locator('aside [data-action="odmt"] + [data-action="lstn"]').count(),1)
   const seen=new Set()
   let previous=0
   for(const expected of [1,3,2,6,7,5,4,0]){

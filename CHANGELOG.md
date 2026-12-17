@@ -1,5 +1,10 @@
 # Changelog
 
+## KRNL 1.24.4
+
+- Fixed system commands reopening a previous Android Settings screen, such as App info, instead of the requested control.
+- Moved LSTN directly below ODMT in Settings → Connections & data. Widget guidance now follows the app list.
+
 ## KRNL 1.24.3
 
 - Fixed the theme fallback when appearance settings are incomplete. KRNL follows Android with Paper in light mode and Monochrome in dark mode when no preset or switching mode is saved.
