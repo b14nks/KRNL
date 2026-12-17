@@ -22,7 +22,8 @@ function loadPreferences(){
  }
  const prefs={...defaults,...saved}
  // Older installs may have a saved preset without a switching preference.
- if(!saved.theme&&!saved.design)prefs.design={mode:'system',dark:'Monochrome'}
+ if(!themes.includes(saved.theme)&&!saved.design?.mode)
+  prefs.design={...(isRecord(saved.design)?saved.design:{}),mode:'system'}
  if(!themes.includes(prefs.theme))prefs.theme=defaults.theme
  if(!known(prefs.scene,scenes)||prefs.scene==='NONE')prefs.scene='MOUNTAINS'
  if(!isRecord(prefs.space))delete prefs.space

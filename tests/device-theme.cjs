@@ -19,6 +19,18 @@ const assert=require('node:assert/strict')
   await p.evaluate(()=>localStorage.krnl=JSON.stringify({theme:'EVA-UI'}))
   await p.reload();await theme('EVA-UI')
   assert.equal(await p.evaluate(()=>state.design.mode),'manual')
+  for(const [saved,mode,dark,light] of [
+   [{design:{size:1}},'system','Monochrome','Paper'],
+   [{design:{mode:'system'}},'system','Monochrome','Paper'],
+   [{design:{mode:'manual'}},'manual','Paper','Paper'],
+   [{theme:'Frost',design:{mode:'system',dark:'Midnight'}},'system','Midnight','Frost']
+  ]){
+   await p.evaluate(s=>localStorage.krnl=JSON.stringify(s),saved)
+   await p.emulateMedia({colorScheme:'dark'});await p.reload();await theme(dark)
+   assert.equal(await p.evaluate(()=>state.design.mode),mode)
+   if(saved.design.size)assert.equal(await p.evaluate(()=>state.design.size),saved.design.size)
+   await p.emulateMedia({colorScheme:'light'});await theme(light)
+  }
   console.log('KRNL device theme, manual override, reset, restart and legacy theme passed')
  }finally{await browser.close()}
 })()

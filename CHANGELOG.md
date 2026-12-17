@@ -1,5 +1,10 @@
 # Changelog
 
+## KRNL 1.24.3
+
+- Fixed the theme fallback when appearance settings are incomplete. KRNL follows Android with Paper in light mode and Monochrome in dark mode when no preset or switching mode is saved.
+- A missing dark preset now defaults to Monochrome. Existing preset choices and switching preferences stay intact.
+
 ## KRNL 1.24.2
 
 - Android now encrypts locally stored preferences, notes, feed URLs, caches, learned scores and reminders. Existing data migrates automatically. Use Settings > Privacy & security > Clear personal data to remove selected categories.

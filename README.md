@@ -4,7 +4,9 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
-## Launcher and companion sharing (1.24.2)
+## Launcher and companion sharing (1.24.3)
+
+KRNL defaults to Paper in light mode and Monochrome in dark mode, even when appearance settings are incomplete. To return to this pairing, choose **Settings → Appearance → Switch themes → Device defaults** and tap **Apply**. Updating preserves your saved choices.
 
 For LSTN 0.2 or newer, choose **Themes → Follow KRNL** in LSTN. In KRNL, open **Settings → Connections & data → LSTN** and enable **Sync theme**. Only the applied preset name is sent. This switch is independent of ODMT and ZeroHour.
 

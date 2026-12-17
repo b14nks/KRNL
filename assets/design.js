@@ -43,7 +43,7 @@ function designPrefs(raw){
  const clock=(v,fallback)=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:fallback
  const day=clock(r.day,'07:00'),night=clock(r.night,'19:00')
  return {colors,day,night,mode:known(r.mode,styleModes)&&!(r.mode==='schedule'&&day===night)?r.mode:'manual',
-  dark:themes.includes(r.dark)?r.dark:'Midnight',cursor:known(r.cursor,cursorNames)?r.cursor:'line',
+  dark:themes.includes(r.dark)?r.dark:'Monochrome',cursor:known(r.cursor,cursorNames)?r.cursor:'line',
   motion:known(r.motion,motionNames)?r.motion:'system',
   size:[-1,0,1,2].includes(r.size)?r.size:0,weight:[400,500,600,700].includes(r.weight)?r.weight:0,
   space:[-1,0,1,2].includes(r.space)?r.space:0}
