@@ -4,7 +4,9 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
-## Launcher and ODMT sharing (1.24.1)
+## Launcher and companion sharing (1.24.2)
+
+For LSTN 0.2 or newer, choose **Themes → Follow KRNL** in LSTN. In KRNL, open **Settings → Connections & data → LSTN** and enable **Sync theme**. Only the applied preset name is sent. This switch is independent of ODMT and ZeroHour.
 
 Tap the KRNL logo at the top left to open the launcher menu or hold it to arrange widgets. EVA themes show the page number and name in swipe order, including renamed and custom pages.
 
@@ -256,10 +258,14 @@ In Obtainium, choose Add App and paste https://github.com/b14nks/KRNL as the sou
 6. Under Appearance select a theme, landscape and clock format, then tap Apply.
 
 ## Data
-Calendar is optional and reads visible events for the next seven days. Notes, preferences and cached feeds use local WebView storage. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Failed public feeds wait five minutes before automatic retries. Refresh feeds bypasses this delay. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
+Calendar is optional and reads visible events for the next seven days. On Android, KRNL encrypts the launcher settings, notes, feed URLs and caches, learned scores and reminder payloads with AES-GCM using Android Keystore. Migration verifies each saved record before removing its legacy copy. If storage is unavailable, unlock Android and retry before making changes. The desktop web preview uses browser storage and should only contain sample data. No accounts or GPS. Weather sends the city or postal code to Open-Meteo's geocoder and coordinates to its forecast service. RSS/Atom and custom JSON requests go directly to the HTTPS addresses you enter. Use trusted public URLs without credentials. Feed size limit is 2 MB. Custom JSON accepts an object such as {"title":"Commute","message":"24 min"}. Refresh runs while the launcher is active, normally every 30 minutes. Failed public feeds wait five minutes before automatic retries. Refresh feeds bypasses this delay. Clearing app storage removes saved data. Focus is a visual countdown without an alarm.
+
+Use **Settings → Privacy & security → Clear personal data** to clear notes and countdowns, weather and feeds, the Proton subscription, scheduled reminders, or learned scores. You can clear all five together. This keeps your Home layout, hidden apps, macros (including their contents), pins and preferences. Existing backups, Android notification history and data held by other services are separate. Disconnecting a Proton link does not revoke it at Proton.
 
 ## Build and checks
-On Windows with Node installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Supply your own Android debug keystore as .tools/krnl.jks for an independent build, then run ./build.ps1 from PowerShell 7. The local debug signing key stays in .tools and is excluded from the source archive. Keep it for upgrades. Another key requires uninstalling the existing build and losing its data.
+On Windows with Node, Git and Python 3 installed, unpack Amazon Corretto 17 under .tools/jdk*, Android platform 35 under .tools/android-35, and Android build tools 35 under .tools/android-15. Run `./build.ps1 -VerifyOnly` from PowerShell 7 to build without signing. Independent builds require their own signing identity. The release build checks the existing KRNL certificate and obtains its password from Windows user protection. Keep a recoverable offline backup of the original signing key and its password in a secure location. Windows account protection alone does not provide recovery on a different computer.
+
+Run `python -I scripts/scan_release.py --self-test` before pushing. The Windows build checks the source tree before signing and scans the signed APK before copying it to the project root. GitHub Actions also checks pushes and pull requests. These pattern checks supplement manual review.
 
 ### Verification
 

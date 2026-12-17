@@ -54,9 +54,9 @@ function loadCache(){
 }
 const cache=loadCache()
 function persistCache(){
- try{localStorage.setItem('cache',JSON.stringify(cache))}
+ try{records.setItem('cache',JSON.stringify(cache))}
  catch{
-  try{localStorage.removeItem('cache')}catch{}
+  try{records.removeItem('cache')}catch{}
   notice('Feed cache unavailable. Using memory only.')
  }
 }

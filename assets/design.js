@@ -65,7 +65,7 @@ function paintColors(el,c){
  const blend=f=>hexColor(bg.map((n,i)=>n+(fg[i]-n)*f))
  for(const [k,v] of Object.entries({...c,muted:blend(.82),line:blend(.27),panel:blend(.045)}))el.style.setProperty('--'+k,v)
 }
-let appliedToken='',displayKey='',sharedOdmt='',sharedName=''
+let appliedToken='',displayKey='',sharedOdmt='',sharedLstn='',sharedName=''
 let sharedScene='',odmtSceneSent=''
 function landscapeSharing(){
  const ready=phone.acceptsLandscape?.()
@@ -111,6 +111,10 @@ function styleHome(d){
  if(!preview&&state.shareOdmtTheme===true&&sharedOdmt!==theme){
   sharedOdmt=theme
   if(phone.acceptsOdmtTheme?.())phone.shareOdmtTheme?.(theme)
+ }
+ if(!preview&&state.shareLstnTheme===true&&sharedLstn!==theme){
+  sharedLstn=theme
+  if(phone.acceptsLstnTheme?.())phone.shareLstnTheme?.(theme)
  }
  const scene=state.plain?'NONE':state.scene
  if(!preview&&state.shareOdmtLandscape===true&&odmtSceneSent!==scene){

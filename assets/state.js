@@ -8,12 +8,13 @@ const known=(value,map)=>typeof value==='string'&&Object.prototype.hasOwnPropert
 
 function readRecord(key){
  try{
-  const value=JSON.parse(localStorage.getItem(key))
+  const value=JSON.parse(records.getItem(key))
   if(isRecord(value))return value
  }catch{} // Preferences and replaceable feed data must fail independently.
  return {}
 }
 function loadPreferences(){
+ if(!records)throw Error('Storage initialization failed')
  const saved=readRecord('krnl')
  const defaults={
   pages:[{name:'Today',tiles:['month','agenda']},{name:'Desk',tiles:['note','focus']}],
@@ -40,12 +41,12 @@ function save(){
  if(state.grid)state.grid=arrange(state.widgets,state.grid)
  let written=true
  try{
-  localStorage.setItem('krnl',JSON.stringify(state))
+  records.setItem('krnl',JSON.stringify(state))
  }catch{
   // A large cached feed should never prevent saving a layout or note.
   try{
-   localStorage.removeItem('cache')
-   localStorage.setItem('krnl',JSON.stringify(state))
+   records.removeItem('cache')
+   records.setItem('krnl',JSON.stringify(state))
   }catch{written=false;notice('Changes are temporary. Check device storage.')}
  }
  render()

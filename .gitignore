@@ -10,3 +10,9 @@ local.properties
 *-source.zip
 *.keystore
 .env
+.env.*
+*.dpapi
+*.p12
+*.pfx
+*.key
+*.pem

@@ -30,6 +30,18 @@ const path=require('node:path')
    return {profile:profileData(false),prefs:JSON.parse(localStorage.krnl)}
   })
   dir=process.argv[3]
+  // Simulate only the Android storage transport, not cryptography. Cipher tests run on the JVM.
+  await p.addInitScript(()=>{
+   const saved=JSON.parse(window.name||'{}')
+   window.KrnlVault={
+    read:key=>saved[key]||'',
+    write:(key,value)=>{
+     if(value===null)delete saved[key];else saved[key]=value
+     window.name=JSON.stringify(saved)
+     return true
+    }
+   }
+  })
   await p.goto('https://krnl.invalid/new/index.html')
   assert.deepEqual(errors,[])
   assert.equal(await p.evaluate(()=>typeof homeSettings),'function')
@@ -43,8 +55,9 @@ const path=require('node:path')
   const current=await p.evaluate(old=>{
    receiveApps([['pkg/Main','Mail'],['hide/Main','Hidden']])
    readProfile(old)
-   return {prefs:JSON.parse(localStorage.krnl),profile:profileData(false)}
+   return {prefs:JSON.parse(records.getItem('krnl')),profile:profileData(false),legacy:localStorage.getItem('krnl')}
   },previous.profile)
+  assert.equal(current.legacy,null)
   assert.equal(current.prefs.hostLayout,0)
   for(const key of Object.keys(previous.prefs))assert.deepEqual(current.prefs[key],previous.prefs[key],key)
   if(previous.profile.config.hostLayout===undefined)delete current.profile.config.hostLayout

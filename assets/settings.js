@@ -53,6 +53,7 @@ function privacySettings(){
   '<p class="explain">Incognito hides pins and personal suggestions and pauses learning until switched off or KRNL restarts.</p>'+
   row('offline','Offline mode',state.offline?'On ✓':'Off')+
   '<p class="explain">Pauses new feed requests and web searches. Cached data stays available.</p>'+
+  row('personalData','Clear personal data')+
   row('panel:privacyDash','Privacy dashboard')+row('open:permissions','App permissions','Android ↗'))
 }
 function systemSettings(){

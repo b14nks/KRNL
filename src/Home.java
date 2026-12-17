@@ -80,6 +80,8 @@ public class Home extends Activity {
   search=new UniversalSearch(this);
   view.addJavascriptInterface(search,"SearchSources");
   view.addJavascriptInterface(backups,"BackupDevice");
+  view.addJavascriptInterface(new LocalVault(this),"KrnlVault");
+  pool.execute(()->Reminders.migrate(this));
   view.addJavascriptInterface(new Bridge(),"Phone");
   view.loadUrl("file:///android_asset/index.html");
  }
@@ -227,11 +229,16 @@ public class Home extends Activity {
    &&android.os.Process.myUserHandle().equals(UserHandle.getUserHandleForUid(r.applicationInfo.uid));
  }
  public class Bridge {
+  @JavascriptInterface public boolean clearReminders(){return Reminders.clear(Home.this);}
   @JavascriptInterface public boolean protonEnabled(){return proton.enabled();}
   @JavascriptInterface public int protonFetch(String input){return proton.fetch(input);}
   @JavascriptInterface public String protonBody(int id){return proton.take(id);}
   @JavascriptInterface public boolean protonFinish(int id,boolean ok){return proton.finish(id,ok);}
-  @JavascriptInterface public void protonRemove(){proton.disconnect();calendarVersion.incrementAndGet();pool.execute(Home.this::agenda);}
+  @JavascriptInterface public boolean protonRemove(){
+   boolean cleared=proton.disconnect();
+   calendarVersion.incrementAndGet();pool.execute(Home.this::agenda);
+   return cleared;
+  }
   @JavascriptInterface public void flashlight(String action){
    runOnUiThread(()->{
     if(isDestroyed()||isFinishing()||!hasWindowFocus())return;
@@ -320,6 +327,9 @@ public class Home extends Activity {
   private final ComponentName receiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlThemeReceiver");
   private final ComponentName landscapeReceiver=new ComponentName(ZeroTarget.PACKAGE,ZeroTarget.PACKAGE+".KrnlLandscapeReceiver");
   private final ComponentName odmtReceiver=new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".KrnlThemeReceiver");
+  private final ComponentName lstnReceiver=new ComponentName("local.lstn","local.lstn.KrnlThemeReceiver");
+  @JavascriptInterface public boolean acceptsLstnTheme(){return accepts(lstnReceiver);}
+  @JavascriptInterface public boolean shareLstnTheme(String name){return sendTheme(lstnReceiver,name);}
   private final ComponentName odmtLandscape=new ComponentName(ZeroTarget.ODMT,ZeroTarget.ODMT+".KrnlLandscapeReceiver");
   @JavascriptInterface public boolean acceptsOdmtLandscape(){return accepts(odmtLandscape);}
   @JavascriptInterface public boolean shareOdmtLandscape(String scene){return sendLandscape(odmtLandscape,scene);}

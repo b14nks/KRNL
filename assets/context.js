@@ -33,8 +33,8 @@ if(contextPrefs.learn){
 }
 function storePeriods(){
  try{
-  if(timeScores.some(b=>b.size))localStorage.setItem('krnlPeriods',JSON.stringify(Object.fromEntries(timeScores.map((b,i)=>[i,Object.fromEntries(b)]))))
-  else localStorage.removeItem('krnlPeriods')
+  if(timeScores.some(b=>b.size))records.setItem('krnlPeriods',JSON.stringify(Object.fromEntries(timeScores.map((b,i)=>[i,Object.fromEntries(b)]))))
+  else records.removeItem('krnlPeriods')
   return true
  }catch{return false}
 }

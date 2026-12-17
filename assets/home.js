@@ -159,7 +159,15 @@ function appConnections(){
   row('zero','Zero Hour',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':zero.hasClock||zero.hasAlarm?'Off':'Unavailable')+
   row('odmt','ODMT',odmt.enabled?'On':odmt.available?'Off':'Unavailable')+
   '<p class="explain">Connected widgets follow your KRNL theme. Android may ask you to approve each widget.</p>'+
+  row('lstn','LSTN',state.shareLstnTheme?(phone.acceptsLstnTheme?.()?'On':'Paused'):'Off')+
   row('protonSettings','Proton Calendar',protonLabel()))
+}
+function lstnSettings(){
+ const ready=phone.acceptsLstnTheme?.()
+ const sync=ready||state.shareLstnTheme?row('lstnSharing','Sync theme',state.shareLstnTheme?(ready?'On ✓':'Paused · turn off'):'Off'):''
+ show('lstn','LSTN',sync+'<p class="explain">'+(ready?
+  'Share the applied theme name with LSTN. Previews and custom colors stay in KRNL.':
+  'In LSTN, choose Themes → Follow KRNL. Then return here to turn on Sync theme.')+'</p>')
 }
 function odmtSettings(){
  let content='<p class="explain">Start and stop a business trip from Home. ODMT handles GPS and saves the mileage on this device.</p>'
@@ -584,12 +592,17 @@ function editSource(k){
  }else{
   const city=k==='weather'
   const hint=city?'Try Boston MA, Boston, MA or a ZIP code. Enter latitude, longitude (42.36, -71.06) to skip city lookup. Open-Meteo receives the location. No GPS required.':k==='rss'?'Use a public HTTPS link to an RSS or Atom feed.':'Use a public HTTPS link to a JSON object with title and message fields.'
-  body='<p class="explain">'+hint+'</p>'+field('sourceInput',city?'City name':'Feed URL',state[k],city?'text':'url')+
+  body='<p class="explain">'+hint+'</p>'+field('sourceInput',city?'City name':state[k]?'Replace saved feed URL':'Feed URL',city?state[k]:'',city?'text':'password')+
    '<div id="invalid" role="alert"></div><div class="dialogButtons">'+(state[k]?btn('disconnect:'+k,city?'Clear city':'Disconnect'):'')+btn('sourceSave:'+k,'Save','primary')+'</div>'
  }
  modal.innerHTML='<h2 id="dialogTitle">'+sourceTitles[k]+'</h2>'+body+btn('dismiss','Cancel','cancel')
  if(!modal.open)modal.showModal()
- $('#sourceInput')?.focus()
+ const input=$('#sourceInput')
+ if(input){
+  input.autocomplete='off';input.spellcheck=false
+  if(input.type==='password')input.dataset.initial=''
+  input.focus()
+ }
 }
 function commitSource(kind,input){
  if(!feeds.includes(kind))return
@@ -614,6 +627,9 @@ function act(action){
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
  case 'close':return requestExit(true)
+ case 'personalData':return personalData()
+ case 'askErase':return askErase(k)
+ case 'eraseData':return eraseData(k)
  case 'findSetting':return findSetting(i)
  case 'clearSettings':{
   const input=$('#settingsQuery')
@@ -648,11 +664,14 @@ function act(action){
  }
  case 'connections':return appConnections()
  case 'odmt':return odmtSettings()
+ case 'lstn':return lstnSettings()
  case 'zero':return zeroSettings()
  case 'zeroWidget':return phone.zeroWidget?.(k)
  case 'source':return editSource(k)
  case 'unit':state.f=i===1;save();modal.close();return sources()
- case 'sourceSave':return commitSource(k,val('sourceInput'))
+ case 'sourceSave':
+  if(k!=='weather'&&!val('sourceInput'))return notice('Enter a replacement link or choose Disconnect')
+  return commitSource(k,val('sourceInput'))
  case 'disconnect':return commitSource(k,'')
  case 'dismiss':return requestExit()
  case 'protonSettings':appConnections();return protonDialog()
@@ -781,6 +800,9 @@ function act(action){
  case 'odmtSharing':
   if(!state.shareOdmtTheme&&!phone.acceptsOdmtTheme?.())return notice('Choose Follow KRNL in ODMT first')
   state.shareOdmtTheme=!state.shareOdmtTheme;sharedOdmt='';save();return odmtSettings()
+ case 'lstnSharing':
+  if(!state.shareLstnTheme&&!phone.acceptsLstnTheme?.())return notice('Choose Follow KRNL in LSTN first')
+  state.shareLstnTheme=!state.shareLstnTheme;sharedLstn='';save();return lstnSettings()
  case 'themeSharing':
   if(!state.shareTheme&&!phone.acceptsTheme?.())return notice('Enable a compatible ZeroHour receiver first')
   state.shareTheme=!state.shareTheme;sharedName='';save();return zeroSettings()
@@ -894,7 +916,9 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(screen==='backupPass'||screen==='backupReview')backupMenu();clearSearchView();receiveMedia({mode:'off'});stopGesture();clearTimeout(clockTimer);clockTimer=null}
 })
 function resumeHome(){
- odmtSceneSent=sharedOdmt=sharedName=sharedScene=''
+ odmtSceneSent=sharedOdmt=sharedLstn=sharedName=sharedScene=''
+ if(screen==='lstn')lstnSettings()
+ if(screen==='connections')appConnections()
  if(screen==='odmt')odmtSettings()
  if(screen==='zero')zeroSettings()
  requestDaily();configureNotices(true)
@@ -911,3 +935,4 @@ setInterval(()=>{
  else if(state.end&&state.end>=Date.now()-1500&&!screen&&(state.pages[index]?.tiles||state.widgets).includes('focus'))render()
 },1000)
 resumeHome()
+if(records.blocked?.size)notice('Protected storage unavailable. Unlock and restart KRNL to retry.')

@@ -1,0 +1,36 @@
+const {chromium}=require('../.tools/node_modules/playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:true})
+  p.setDefaultTimeout(4000)
+  await p.addInitScript(()=>{
+   window.sent=[];window.ready=false
+   window.Phone={battery:()=>80,acceptsLstnTheme:()=>ready,shareLstnTheme:(...args)=>sent.push(args)}
+  })
+  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('assets/index.html')).href)
+  const click=a=>p.locator('[data-action="'+a+'"]:visible').last().click()
+  await click('settings');await click('connections');await click('lstn')
+  const toggle=p.locator('[data-action="lstnSharing"][role=switch]')
+  assert.equal(await toggle.count(),0)
+  await p.evaluate(()=>{ready=true;resumeHome()})
+  assert.equal(await toggle.getAttribute('aria-checked'),'false')
+  assert.deepEqual(await p.evaluate(()=>sent),[])
+  await click('lstnSharing')
+  assert.deepEqual(await p.evaluate(()=>sent),[[await p.evaluate(()=>document.body.dataset.theme)]])
+  await click('close');await click('settings');await click('appearance');await click('colors');await click('theme:14')
+  await click('design:preview');await click('back')
+  assert.equal(await p.evaluate(()=>sent.length),1)
+  await p.evaluate(()=>{state.design.mode='manual';state.theme='Ocean';render();render();lstnSettings()})
+  assert.deepEqual(await p.evaluate(()=>sent.slice(1)),[['Ocean']])
+  await p.evaluate(()=>{ready=false;resumeHome()})
+  assert.match(await toggle.innerText(),/Paused/)
+  await click('lstnSharing')
+  await p.evaluate(()=>{ready=true;resumeHome()})
+  assert.equal(await toggle.getAttribute('aria-checked'),'false')
+  assert.equal(await p.evaluate(()=>sent.length),2)
+  assert.ok(!await p.evaluate(()=>layoutCode().includes('shareLstnTheme')))
+  console.log('LSTN opt-in, preset-only updates, preview suppression and opt-out passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

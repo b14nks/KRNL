@@ -5,11 +5,11 @@ const menuBuilders={
  launcherMenu:()=>launcherMenu(),quickTools:()=>quickTools(),
  settings:()=>settings(),appearance:()=>appearance(),homeSettings:()=>homeSettings(),
  commandSettings:()=>commandSettings(),connections:()=>appConnections(),noticeSettings:()=>noticeSettings(),
- privacySettings:()=>privacySettings(),backup:()=>backupMenu(),systemSettings:()=>systemSettings(),
+ personalData:()=>personalData(),privacySettings:()=>privacySettings(),backup:()=>backupMenu(),systemSettings:()=>systemSettings(),
  widgetInfo:()=>widgetInfo(inspected),widgets:()=>customize(),playlist:()=>playlist(),context:()=>contextSettings(),aliases:()=>aliasList(),
  macros:()=>macroList(),tools:()=>toolsMenu(),controls:()=>devicePanel('controls'),reminders:()=>reminderList(),
  privacyDash:()=>devicePanel('privacyDash'),notices:()=>openNotices(),monitor:()=>devicePanel('monitor'),
- feeds:()=>sources(),zero:()=>zeroSettings(),odmt:()=>odmtSettings(),privacy:()=>privateSettings(),
+ feeds:()=>sources(),zero:()=>zeroSettings(),odmt:()=>odmtSettings(),lstn:()=>lstnSettings(),privacy:()=>privateSettings(),
  universal:()=>universalSettings(),learning:()=>learningSettings()
 }
 let menuTrail=[],menuTitle='',settingsQuery='',restoreMenu=null
@@ -90,12 +90,14 @@ const settingsIndex=[
  ['Connections & data','Proton Calendar','connections','protonSettings','ics subscription'],
  ['Connections & data','Zero Hour','zero','','zerohour alarm clock sync theme landscape'],
  ['Connections & data','ODMT','odmt','','trip mileage tracking'],
+ ['Connections & data','LSTN','lstn','','audiobook player sync theme'],
  ['Connections & data','Refresh feeds','connections','refresh','update'],
  ['Notifications','Notification center','noticeOptions','alert:toggle','widget alerts access previews filters'],
  ['Privacy & security','Private Space','privacy','','stealth unlock lock gestures'],
  ['Privacy & security','Hide apps','hiddenApps','','hidden'],
  ['Privacy & security','Incognito search','menu:privacy','incognito','pause learning'],
  ['Privacy & security','Offline mode','menu:privacy','offline','network internet'],
+ ['Privacy & security','Clear personal data','personalData','','erase delete notes reminders feeds scores history'],
  ['Privacy & security','Privacy dashboard','panel:privacyDash','','permissions access grants'],
  ['Privacy & security','App permissions','menu:privacy','open:permissions','android'],
  ['Backup & restore','Encrypted backup','backup:menu','backup:export','export password'],
@@ -153,7 +155,7 @@ function findSetting(i){
  }
 }
 function settingRow(action,title,value){
- const toggle=/^(?:offline|incognito|toggleLearning|themeSharing|odmtSharing|odmtLandscape|landscapeSharing|panel:toggle|alert:(?:toggle|widget|preview)|context:(?:toggle|learn)|spaceToggle:.+|searchToggle:.+|zeroWidget:.+|widget:.+)$/.test(action)
+ const toggle=/^(?:offline|incognito|toggleLearning|themeSharing|odmtSharing|lstnSharing|odmtLandscape|landscapeSharing|panel:toggle|alert:(?:toggle|widget|preview)|context:(?:toggle|learn)|spaceToggle:.+|searchToggle:.+|zeroWidget:.+|widget:.+)$/.test(action)
  if(action==='widget:notifications'&&!noticePrefs.enabled&&!state.widgets.includes('notifications'))return btn(action,'<span>Notifications</span><b>Set up ›</b>','row')
  if(!toggle)return btn(action,'<span>'+esc(title)+'</span><b>'+esc(value)+'</b>','row')
  const paused=String(value).startsWith('Paused')

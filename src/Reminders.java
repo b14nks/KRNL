@@ -19,10 +19,33 @@ public final class Reminders extends BroadcastReceiver {
  private static void schedule(Context c,String id,long when){
   c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,token(c,id));
  }
+ private static JSONArray entry(Context c,String id)throws Exception{
+  String saved=data(c).getString(id,"");
+  LocalVault vault=new LocalVault(c);
+  if(!saved.startsWith("["))return new JSONArray(vault.open("reminder:"+id,saved));
+  JSONArray original=new JSONArray(saved);
+  String encrypted=vault.seal("reminder:"+id,saved);
+  if(!saved.equals(vault.open("reminder:"+id,encrypted)))throw new java.io.IOException();
+  data(c).edit().putString(id,encrypted).apply();
+  return original;
+ }
+ static synchronized void migrate(Context c){
+  for(String id:data(c).getAll().keySet()){
+   try{if(data(c).getString(id,"").startsWith("["))entry(c,id);}
+   catch(Exception ignored){ /* Preserve the original until the next attempt. */ }
+  }
+ }
+ static synchronized boolean clear(Context c){
+  try{
+   for(String id:data(c).getAll().keySet())c.getSystemService(AlarmManager.class).cancel(token(c,id));
+   return data(c).edit().clear().commit();
+  }catch(RuntimeException error){return false;}
+ }
  static synchronized void add(Context c,long when,String text)throws Exception{
   if(when<=System.currentTimeMillis()||text==null||text.trim().isEmpty()||text.length()>180)throw new IllegalArgumentException();
   String id=java.util.UUID.randomUUID().toString();
   String value=new JSONArray().put(when).put(text).toString();
+  value=new LocalVault(c).seal("reminder:"+id,value);
   schedule(c,id,when);
   data(c).edit().putString(id,value).apply();
  }
@@ -34,7 +57,7 @@ public final class Reminders extends BroadcastReceiver {
  static synchronized String list(Context c){
   JSONArray rows=new JSONArray();
   for(String id:data(c).getAll().keySet()){
-   try{rows.put(new JSONArray(data(c).getString(id,"")).put(id));}catch(JSONException ignored){}
+   try{rows.put(entry(c,id).put(id));}catch(Exception ignored){}
   }
   return rows.toString();
  }
@@ -45,7 +68,7 @@ public final class Reminders extends BroadcastReceiver {
    for(String id:data(c).getAll().keySet()){
     if(!restore&&!id.equals(action))continue;
     try{
-     JSONArray entry=new JSONArray(data(c).getString(id,""));
+     JSONArray entry=entry(c,id);
      long when=entry.getLong(0);
      if(when>System.currentTimeMillis()){schedule(c,id,when);continue;}
      if(enabled(c)){
@@ -56,7 +79,7 @@ public final class Reminders extends BroadcastReceiver {
        .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();
       c.getSystemService(NotificationManager.class).notify(id,1,n);
      }
-    }catch(Exception ignored){}
+    }catch(Exception ignored){continue;}
     data(c).edit().remove(id).apply();
    }
   }

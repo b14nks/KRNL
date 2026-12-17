@@ -106,8 +106,8 @@ final class ProtonFeed {
   return success&&enabled;
  }
  synchronized void cancel(){generation++;pending=body=null;}
- synchronized void disconnect(){
+ synchronized boolean disconnect(){
   cancel();enabled=false;
-  prefs.edit().clear().apply();
+  return prefs.edit().clear().commit();
  }
 }

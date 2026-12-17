@@ -14,8 +14,8 @@ android_merged_manifest=AndroidManifest.xml
 android_merged_resources=res
 android_custom_package=app.krnl.home
 "@
-& "$jdk/javac.exe" -encoding UTF-8 -cp ".tools/android-35/android.jar;$libs/*" -d $out tests/android/NoticeCenterTest.java tests/android/DevicePanelsTest.java tests/android/QueueTest.java tests/android/BackupFilesTest.java (Get-ChildItem src/*.java).FullName
+& "$jdk/javac.exe" -encoding UTF-8 -cp ".tools/android-35/android.jar;$libs/*" -d $out tests/android/NoticeCenterTest.java tests/android/DevicePanelsTest.java tests/android/QueueTest.java tests/android/BackupFilesTest.java tests/android/LocalVaultTest.java (Get-ChildItem src/*.java).FullName
 if($LASTEXITCODE){throw 'compile'}
-& "$jdk/java.exe" -Xmx768m '-Drobolectric.offline=true' "-Drobolectric.dependency.dir=$libs" -cp "$out;$libs/*" org.junit.runner.JUnitCore app.krnl.home.NoticeCenterTest app.krnl.home.DevicePanelsTest app.krnl.home.QueueTest app.krnl.home.BackupFilesTest
+& "$jdk/java.exe" -Xmx768m '-Drobolectric.offline=true' "-Drobolectric.dependency.dir=$libs" -cp "$out;$libs/*" org.junit.runner.JUnitCore app.krnl.home.NoticeCenterTest app.krnl.home.DevicePanelsTest app.krnl.home.QueueTest app.krnl.home.BackupFilesTest app.krnl.home.LocalVaultTest
 if($LASTEXITCODE){throw 'notification tests'}
 }finally{Pop-Location}

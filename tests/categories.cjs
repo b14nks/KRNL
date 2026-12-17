@@ -21,7 +21,7 @@ const assert=require('node:assert/strict')
    appearance:['colors','art','format'],
    'menu:home':['widgets','apps','playlist','context:settings','timing'],
    'menu:commands':['learning','universal','macros','menu:aliases','menu:pins','guide'],
-   connections:['feeds','source:calendar','zero','odmt','protonSettings','refresh'],
+   connections:['feeds','source:calendar','zero','odmt','lstn','protonSettings','refresh'],
    noticeOptions:['alert:toggle'],
    'menu:privacy':['offline','hiddenApps','incognito','open:permissions','panel:privacyDash'],
    'backup:menu':['layoutTransfer','backup:export','backup:import','defaults'],

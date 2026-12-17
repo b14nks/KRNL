@@ -45,15 +45,15 @@ const calendar=(...events)=>['BEGIN:VCALENDAR','VERSION:2.0',...events.map(e=>'B
  const click=k=>p.locator('[data-action="'+k+'"]:visible').last().click()
  await click('settings');await click('connections');await click('protonSettings')
  await p.screenshot({path:'build/proton.png'})
- const fake='https://calendar.proton.me/api/calendar/v1/url/test/calendar.ics?Key=syntheticKey'
+ const fake='https://calendar.proton.me/api/calendar/v1/url/test/calendar.ics?Key=testOnly'
  await p.fill('#protonLink',fake);await click('protonConnect')
  await p.evaluate(()=>protonResult(jobId,'ready'))
  await p.waitForFunction(()=>proton.active&&!proton.job)
  await click('dismiss');await click('close')
  assert((await p.textContent('.w-agenda')).includes('Coffee with'))
  assert.equal(await p.locator('.w-agenda img').count(),0)
- assert(!/syntheticKey|Coffee with/.test(await p.evaluate(()=>JSON.stringify(localStorage))))
- assert(!(await p.content()).includes('syntheticKey'))
+ assert(!/testOnly|Coffee with/.test(await p.evaluate(()=>JSON.stringify(localStorage))))
+ assert(!(await p.content()).includes('testOnly'))
  await click('tile:agenda');await click('protonSettings');await click('protonReplace')
  await p.fill('#protonLink',fake);await click('protonConnect')
  await p.evaluate(()=>{window.sample='not an ICS';protonResult(jobId,'ready')})

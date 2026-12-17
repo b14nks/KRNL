@@ -50,8 +50,8 @@ function pinnedChoices(){
 
 function storeUsage(){
  try{
-  if(usage.size)localStorage.setItem('krnlUsage',JSON.stringify(Object.fromEntries(usage)))
-  else localStorage.removeItem('krnlUsage')
+  if(usage.size)records.setItem('krnlUsage',JSON.stringify(Object.fromEntries(usage)))
+  else records.removeItem('krnlUsage')
   return true
  }catch{return false}
 }

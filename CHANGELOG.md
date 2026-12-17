@@ -1,5 +1,12 @@
 # Changelog
 
+## KRNL 1.24.2
+
+- Android now encrypts locally stored preferences, notes, feed URLs, caches, learned scores and reminders. Existing data migrates automatically. Use Settings > Privacy & security > Clear personal data to remove selected categories.
+- Feed editors hide saved URLs. The build checks for sensitive files before release.
+
+- LSTN can follow the applied KRNL theme. Enable **Follow KRNL** in LSTN, then **Sync theme** in KRNL’s **Settings → Connections & data → LSTN**.
+
 ## KRNL 1.24.1
 
 - The Home header and launcher menu now use the new KRNL icon. All three EVA themes number pages in swipe order, starting with **01 / HOME**, **02 / TODAY** and **03 / DESK** on the default layout.

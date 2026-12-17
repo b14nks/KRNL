@@ -213,10 +213,10 @@ function restoreProfile(out,scores){
   ['krnl',JSON.stringify(merged)]
  ]
  const previous=[]
- const write=(k,v)=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v)
+ const write=(k,v)=>v===null?records.removeItem(k):records.setItem(k,v)
  try{
   for(const [k,v] of updates){
-   const before=localStorage.getItem(k)
+   const before=records.getItem(k)
    if(before===v)continue
    write(k,v);previous.push([k,before])
   }
