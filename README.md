@@ -4,7 +4,7 @@ KRNL is an Android launcher with a command bar, customizable text widgets, and a
 
 **Credit to Maetryx, creator of [TRMNL Minimal Launcher](https://play.google.com/store/apps/details?id=com.maetryx.trmnl), for inspiring KRNL’s terminal home screen, command bar, and text-based widgets.** KRNL is an independent project with no affiliation to Maetryx.
 
-## Launcher and companion sharing (1.24.6)
+## Launcher and companion sharing (1.25)
 
 KRNL defaults to Paper in light mode and Monochrome in dark mode, even when appearance settings are incomplete. To return to this pairing, choose **Settings → Appearance → Switch themes → Device defaults** and tap **Apply**. Updating preserves your saved choices.
 
@@ -126,6 +126,12 @@ Under **Settings → Home screen → Home widgets**, enable Astronomy, Precipita
 - Media shows up to eight shared queue titles from the verified session. **Up next** starts after the player’s current item. **Player queue** means the current position is unknown. Titles remain in memory only.
 
 ## Weather
+
+Tap the upper-left KRNL logo → **Add page → Use Weather preset**. Use **+** and **−** to show or hide panels, the arrows to reorder them, then **Save page**. Tap **Edit panels** on the page to adjust it later. Vertical scrolling reveals the rest of the page. Swipe horizontally within the hourly forecast to see later hours. Tap its heading for the detailed list. Ordinary pages still use four slots.
+
+Choose from 24 panels covering current conditions, a seven-day outlook, hourly temperatures and apparent temperatures, precipitation, wind, sun, moon, air and more. The weather page requests extended data for the existing city. Wind uses km/h with Celsius and mph with Fahrenheit. Rain timing is an hourly estimate. Solar and lunar graphics are approximate. Yesterday’s figures are modeled values.
+
+Air quality and pollen use the [Open-Meteo air service](https://open-meteo.com/en/docs/air-quality-api) with CAMS data when those panels are included. Pollen coverage is seasonal in Europe. U.S. alerts require **Check NWS alerts** to send the forecast point rounded to three decimals to the [National Weather Service](https://www.weather.gov/documentation/services-web-alerts). Check again for updates and keep official emergency alerts enabled. Radar requires separate consent for a RainViewer snapshot rounded to 0.1°. Offline mode uses cached forecasts and blocks new requests. Weather layouts transfer without the city, cached readings or alert data.
 
 Use Settings → Connections & data → Weather & feeds → City. Try Boston MA, Boston, MA, a ZIP code, or a latitude and longitude pair such as 42.36, -71.06. Verify the resolved city. Coordinates skip geocoding. Open-Meteo provides model estimates for the requested location. Check KRNL’s Network permission on GrapheneOS if requests fail.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## KRNL 1.25
+
+- Added a scrollable Weather dashboard with 24 selectable panels. Tap the KRNL logo → Add page → Use Weather preset, choose and order the panels, then tap Save page.
+- Added themed hourly charts, a seven-day outlook, a wind compass, sun and moon graphics, air quality and seasonal European pollen data.
+- Check U.S. alerts and load radar snapshots on demand. Offline mode keeps cached forecasts available. Backups and shared layouts preserve panel choices and order without including the weather location.
+
 ## KRNL 1.24.6
 
 - The Nothing theme now shows solid, slightly larger AM and PM labels centered beside the dot-matrix clock. The 24-hour clock stays unchanged.

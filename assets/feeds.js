@@ -64,9 +64,10 @@ function fetchFeed(kind,force=false){
  const source=state[kind],now=Date.now()
  if(state.offline||!source||pending.get(kind)===source)return
  const age=now-cache[kind]?.time
- if(!force&&(now<retryAfter.get(kind)||(age>=0&&age<refreshMs)))return
+ const needsExtended=kind==='weather'&&needsWeatherForecast()
+ if(!force&&(now<retryAfter.get(kind)||(!needsExtended&&age>=0&&age<refreshMs)))return
  pending.set(kind,source)
- try{phone.fetch(kind,source)}catch{receiveData(kind,source,null)}
+ try{phone.fetch(kind==='weather'?weatherFeedKind():kind,source)}catch{receiveData(kind,source,null)}
 }
 function update(force=false){
  if(!sleeping())for(const kind of feeds)fetchFeed(kind,force)
@@ -86,13 +87,14 @@ function receiveData(kind,source,data){
  }
  persistCache()
  render()
- if(kind==='weather'&&(screen==='sun'||screen==='rain'))skyPanel(screen)
+ if(kind==='weather'&&['sun','rain','wind'].includes(screen))skyPanel(screen)
+ if(kind==='weather'&&screen==='weatherDetail')weatherDetail(openWeatherPanel)
  if(kind==='weather'&&screen==='feeds'&&!modal.open)sources()
 }
 function changeSource(kind,value){
  pending.delete(kind)
  retryAfter.delete(kind)
- if(kind==='weather')weatherError=''
+ if(kind==='weather'){weatherError='';resetWeatherAlerts()}
  state[kind]=value
  delete cache[kind]
  persistCache()

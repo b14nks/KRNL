@@ -13,7 +13,7 @@ function profileData(withScores){
  const config={theme:s.theme,scene:s.scene,design:designPrefs(s.design),widgets:s.widgets,
   hostLayout:s.hostLayout,grid:s.grid?arrange(s.widgets,s.grid):null,interval:s.interval,zone:s.zone,minutes:s.minutes,
   sleep:s.sleep||'',until:s.until||'',learning:s.learning!==false,
-  pages:s.pages.map(p=>({name:p.name,tiles:p.tiles,from:p.from||'',to:p.to||'',week:!!p.week,off:!!p.off})),
+  pages:s.pages.map(p=>({name:p.name,tiles:p.tiles,...(p.weatherPage?{weatherPage:true}:{}),from:p.from||'',to:p.to||'',week:!!p.week,off:!!p.off})),
   context:{enabled:contextPrefs.enabled,times:contextPrefs.times,picks:contextPrefs.picks},
   hiddenApps:s.hiddenApps,fav:s.fav,pins:s.pins,aliases:s.aliases.map(([name,target])=>[name,target]),
   macros:s.macros.map(({id,name,steps})=>({id,name,steps:steps.map(({kind,value})=>({kind,value:kind==='note'?'':value}))}))}
@@ -67,9 +67,9 @@ function readProfile(data){
  new Intl.DateTimeFormat('en',{timeZone:out.zone})
  out.sleep=backupClock(s.sleep);out.until=backupClock(s.until)
  out.pages=backupList(s.pages,100).map(p=>{
-  const tiles=backupList(p.tiles,4)
-  backupCheck(tiles.every(t=>known(t,panels))&&typeof p.off==='boolean'&&typeof p.week==='boolean')
-  return {name:backupString(p.name,128),tiles,from:backupClock(p.from),to:backupClock(p.to),off:p.off,week:p.week}
+  const weather=p.weatherPage===true,tiles=backupList(p.tiles,weather?Object.keys(weatherPanels).length:4)
+  backupCheck((weather?validWeatherPanels(tiles):tiles.every(t=>known(t,panels)))&&typeof p.off==='boolean'&&typeof p.week==='boolean')
+  return {name:backupString(p.name,128),tiles,...(weather?{weatherPage:true}:{}),from:backupClock(p.from),to:backupClock(p.to),off:p.off,week:p.week}
  })
  backupCheck(out.pages.length>0)
  const c=s.context
@@ -230,7 +230,8 @@ function restoreProfile(out,scores){
  timeScores.forEach((b,i)=>{b.clear();for(const [k,v] of buckets[i])b.set(k,v)})
  macroDraft=macroPreview=macroPending=null;macroSerial++
  index=-1;wake=true;last=Date.now()
- if(state.offline){stopProton();pending.clear()}
+ if(state.offline){stopProton();pending.clear();resetWeatherAlerts()}
+ else ensureWeatherForecast()
  receiveApps(installedApps)
  return undo
 }

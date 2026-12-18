@@ -33,6 +33,20 @@ function outlook(d,v){
  }
  return result
 }
+function windReadings(current){
+ const speed=n=>Number.isFinite(n)&&n>=0?Math.round(state.f?n/1.609344:n)+(state.f?' mph':' km/h'):null
+ const deg=current?.wind_direction_10m
+ const points=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+ const direction=Number.isFinite(deg)&&deg>=0&&deg<=360&&current.wind_speed_10m>0?
+  points[Math.round(deg/22.5)%16]+' · '+Math.round(deg)+'°':null
+ return {speed:speed(current?.wind_speed_10m),gust:speed(current?.wind_gusts_10m),direction}
+}
+function windTile(entry){
+ const {speed,gust,direction}=windReadings(entry?.data.current)
+ if(!speed)return '<small>'+(!state.weather?'Set weather city':state.offline?'Wind unavailable offline':'Refresh forecast')+'</small>'
+ return '<strong>'+speed+'</strong>'+(direction?'<small>From '+direction+'</small>':'')+
+  (gust?'<small>Gusts '+gust+'</small>':'')+(staleForecast(entry)?'<small>Cached</small>':'')
+}
 function forecastCard(k,d,card){
  const entry=cache.weather,v=entry?.data
  if(k==='astronomy'){
@@ -54,6 +68,11 @@ function skyPanel(which){
  const entry=cache.weather,v=entry?.data,d=new Date(),sun=sunAt(d,v),moon=moonAt(d)
  const source=v?'<p class="explain">'+esc(v.city)+' · '+esc(v.timezone||'UTC')+'<br>Open-Meteo · '+(staleForecast(entry)?'Cached ':'')+esc(new Date(entry.time).toLocaleString())+'</p>':''
  const manage=(state.weather&&!state.offline?row('sky:update','Refresh forecast','↻'):'')+row('feeds','Weather settings')
+ if(which==='wind'){
+  const {speed,gust,direction}=windReadings(v?.current)
+  return show('wind','Wind',source+(speed?stat('Wind speed',speed)+(direction?stat('From',direction):'')+
+   (gust?stat('Gusts',gust):''):'<p>'+(!state.weather?'Set a weather city to see wind conditions':'Wind unavailable in this forecast')+'</p>')+manage)
+ }
  if(which==='sun')return show('sun','Astronomy',source+
   (sun?stat('Sunrise',sun.rise)+stat('Sunset',sun.set)+stat('Daylight',sun.label):'<p>'+(v?'Solar times unavailable for today':'Set a weather location for solar times')+'</p>')+
   stat('Moon phase',moon.name)+stat('Illuminated','≈ '+moon.light+'%')+manage)
@@ -77,17 +96,18 @@ function radarPrompt(v){
 }
 function loadRadar(v){
  const target=$('#radar')
- if(screen!=='rain'||!target||!v||state.offline||!phone.radar)return notice('Radar unavailable')
+ if(!['rain','radarMap'].includes(screen)||!target||!v||state.offline||!phone.radar)return notice('Radar unavailable')
  target.innerHTML='<p>Loading radar…</p>'
  phone.radar(++radarJob,Math.round(v.latitude*10),Math.round(v.longitude*10))
 }
 function receiveRadar(id,time,image){
  const target=$('#radar')
- if(id!==radarJob||!target||screen!=='rain'||document.hidden||state.offline)return
+ if(id!==radarJob||!target||!['rain','radarMap'].includes(screen)||document.hidden||state.offline||!cache.weather)return
  if(!Number.isFinite(time)||Math.abs(Date.now()/1000-time)>3600||typeof image!=='string'||image.length>700000||!/^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(image)){
   target.innerHTML='<p>Recent radar unavailable</p>'+radarPrompt(cache.weather.data);return
  }
- target.innerHTML='<div class="radarFrame"><img alt="Radar centered near forecast location" src="data:image/png;base64,'+image+'"></div><p class="explain">RainViewer · '+esc(cityTime(time,cache.weather.data))+' · North up. Center marks approximate location. Blank areas may lack coverage.</p>'
+ target.innerHTML='<div class="radarFrame"><img alt="Radar centered near forecast location" src="data:image/png;base64,'+image+'"></div>'+btn('radarZoom','Zoom in','wxZoom')+
+  '<p class="explain">RainViewer · '+esc(cityTime(time,cache.weather.data))+' · North up. Center marks approximate location. Blank areas may lack coverage.</p>'
 }
 function countdown(d){
  if(!state.target)return 'Choose a date'

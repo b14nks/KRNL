@@ -24,8 +24,29 @@ public class WeatherTest {
   assert Weather.resolve("91,-70",u->{throw new AssertionError();})==null;
   assert w.load("Unknown",u->"{}").getString("error").contains("not found");
   assert w.load("Boston MA",u->{throw new UnknownHostException();}).getString("error").contains("DNS");
-  assert w.load("42,-71",u->{assert u.contains("forecast?latitude=42.0");assert u.contains("hourly=precipitation_probability,precipitation,weather_code");throw new IOException("429");}).getString("error").contains("rate limited");
+  assert w.load("42,-71",u->{
+   assert u.contains("forecast?latitude=42.0");
+   assert u.contains("hourly=precipitation_probability,precipitation,weather_code");
+   assert u.contains("apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m");
+   assert u.contains("&wind_speed_unit=kmh&");
+   throw new IOException("429");
+  }).getString("error").contains("rate limited");
   assert w.load("42,-71",u->"{}").getString("error").contains("incomplete");
+  JSONObject extended=w.load("42,-71",u->{
+   if(u.startsWith("https://air-quality-api.open-meteo.com/")){
+    assert u.contains("us_aqi,pm2_5,pm10,ozone")&&u.contains("grass_pollen");
+    throw new IOException("unavailable");
+   }
+   assert u.contains("forecast_days=7")&&u.contains("pressure_msl")&&u.contains("daylight_duration");
+   return "{\"current\":{\"temperature_2m\":10,\"weather_code\":1},\"daily\":{\"temperature_2m_min\":[0,1],\"temperature_2m_max\":[12,13]}}";
+  },true,true);
+  assert extended.getBoolean("extended")&&extended.getBoolean("airRequested")&&!extended.has("air");
+  JSONArray alerts=Weather.alerts(42.36001,-71.06111,u->{
+   assert u.equals("https://api.weather.gov/alerts/active?point=42.360,-71.061");
+   return "{\"type\":\"FeatureCollection\",\"features\":[{\"properties\":{\"event\":\"Test\",\"expires\":\"2027-01-01T00:00:00Z\",\"ignored\":1}}]}";
+  });
+  assert alerts.length()==1&&!alerts.getJSONObject(0).has("ignored");
+  try{Weather.alerts(91,1,u->{throw new AssertionError();});throw new AssertionError();}catch(IOException expected){}
   System.out.println("Weather parsing and error paths passed");
   if(args.length>0)for(String q:new String[]{"Boston \"MA\"","Springfield IL","Portland, ME","42.3584,-71.0598"}){
    JSONObject data=w.load(q,WeatherTest::request);

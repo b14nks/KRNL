@@ -116,8 +116,10 @@ function tile(k,d){
  const c=cache[k],v=c?.data
  if(k==='weather'&&!v&&weatherError)return sub(weatherError)
  if(feeds.includes(k)&&!v)return sub(state[k]?'Waiting for data · Tap to edit':'Connect '+panels[k].toLowerCase()+' ↗')
- const stamp=c?sub((c.failed?'Cached '+new Date(c.time).toLocaleDateString()+' · ':'')+hm(new Date(c.time))+(k==='weather'?' · Open-Meteo':'')):''
+ const stamp=c?sub((c.failed||k==='weather'&&staleForecast(c)?'Cached '+new Date(c.time).toLocaleDateString()+' · ':'')+hm(new Date(c.time))+(k==='weather'?' · Open-Meteo':'')):''
  switch(k){
+ case 'astronomy':case 'rain':return forecastCard(k,d,(_key,_action,_name,html)=>html)
+ case 'wind':return windTile(cache.weather)
  case 'agenda':return agendaIssue?big(agendaIssue)+sub('Choose a calendar ↗'):agenda===null?big('Connect calendar')+sub('Show the next seven days ↗'):agenda.map(([t,n,all])=>{
  let x=new Date(n);return item(date(x,{weekday:'short',timeZone:all?'UTC':undefined})+' '+(all?'All day':hm(x)),t)
  }).join('')||big('No upcoming events')
@@ -130,7 +132,11 @@ function tile(k,d){
  case 'rss':return v.map((s,i)=>item(pad(i+1),s)).join('')+stamp
  case 'custom':return big(feedText(v.title??'',180))+sub(feedText(v.message??v.value??v,400))+stamp
  case 'weather':{const day=forecastDay(d,v);let temp=n=>Math.round(state.f?n*1.8+32:n)+'°',w=v.current.weather_code
- return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub(conditions(w)+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+stamp}
+ const extra=[]
+ if(Number.isFinite(v.current.apparent_temperature))extra.push('Feels like '+temp(v.current.apparent_temperature))
+ const humidity=v.current.relative_humidity_2m
+ if(Number.isFinite(humidity)&&humidity>=0&&humidity<=100)extra.push('Humidity '+Math.round(humidity)+'%')
+ return big(temp(v.current.temperature_2m)+(state.f?'F':'C')+' · '+v.city)+sub(conditions(w)+' · '+temp(v.daily.temperature_2m_min[day])+' / '+temp(v.daily.temperature_2m_max[day]))+(extra.length?sub(extra.join(' · ')):'')+stamp}
  }
 }
 let statusData={}
@@ -445,6 +451,8 @@ function specialCommand(web){
 }
 let homeFocus=-1
 function render(){
+ const weatherScroll=main.querySelector('.wxPage')&&lastPage===index?main.scrollTop:0
+ const hourScroll=lastPage===index?main.querySelector('.wxHours')?.scrollLeft:0
  const headlinesTop=main.querySelector('.w-rss')?.scrollTop
  const focused=main.contains(document.activeElement)?document.activeElement.dataset.action:''
  configureNotices()
@@ -460,10 +468,12 @@ function render(){
  main.innerHTML='<header>'+btn('launcherMenu',krnlMark+pageTitle)+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
  (page===-1&&zero.clock?'':btn('alarm','<h1>'+digits(time,theme)+(homeLook.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
- (preview?banner(look.scene):state.plain?'':banner(state.scene))+(page===-1?dashboard(d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
+ (preview?banner(look.scene):state.plain?'':banner(state.scene))+(page===-1?dashboard(d):p.weatherPage?weatherPage(p,d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
  '<nav>'+btn('prev','‹')+btn('page:-1',page===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(page+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===page?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
  '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(page===-1?btn('command','<b>›'+cursorGlyph(preview?look.design:state.design)+'</b> Type a command or app <span>↵</span>','prompt'):'')
  if(headlinesTop)main.querySelector('.w-rss')?.scrollTo(0,headlinesTop)
+ if(weatherScroll)main.scrollTop=weatherScroll
+ if(hourScroll)main.querySelector('.wxHours')?.scrollTo(hourScroll,0)
  if(focused&&!screen)Array.from(main.querySelectorAll('button')).find(el=>el.dataset.action===focused)?.focus({preventScroll:true})
  const pageNames=['Previous page','Home',...state.pages.map(page=>page.name)]
  for(const button of main.querySelectorAll('nav button')){
@@ -505,7 +515,7 @@ function goBack(){requestExit()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
  return JSON.stringify({version:1,design:designPrefs(state.design),theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
-  hostLayout:state.hostLayout,grid:state.grid?arrange(state.widgets,state.grid):undefined,fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.tiles)})
+  hostLayout:state.hostLayout,grid:state.grid?arrange(state.widgets,state.grid):undefined,fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.weatherPage?{weatherPage:true,tiles:page.tiles}:page.tiles)})
 }
 function layoutTransfer(){
  show('layoutTransfer','Share layout','<p class="explain">This code contains your theme, display preferences, widget order, sizes, positions and panel choices. Copy it to another KRNL installation, or paste a saved code below. Applying a layout keeps your existing page names and schedules. Additional pages are appended.</p>'+
@@ -520,17 +530,17 @@ function applyLayout(){
   if(data.version!==1||!themes.includes(data.theme)||!Array.isArray(data.widgets)||
     !data.widgets.every(k=>known(k,widgets)||k==='tasks'||k==='progress')||new Set(data.widgets).size!==data.widgets.length||
     !Array.isArray(data.pages)||!data.pages.length||data.pages.length>100||
-    !data.pages.every(a=>Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>known(k,panels)||k==='tasks'||k==='progress')))throw Error()
-  data.pages=data.pages.map(tiles=>({tiles}))
+    !data.pages.every(a=>a?.weatherPage===true?validWeatherPanels(a.tiles):Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>known(k,panels)||k==='tasks'||k==='progress')))throw Error()
+  data.pages=data.pages.map(a=>Array.isArray(a)?{tiles:a}:{tiles:a.tiles,weatherPage:true})
   upgradeLayout(data)
   if(validHostLayout(data.hostLayout))state.hostLayout=data.hostLayout
   state.grid=data.grid?arrange(data.widgets,data.grid):undefined
-  data.pages.forEach(({tiles},n)=>{
-   if(state.pages[n])state.pages[n].tiles=tiles
-   else state.pages.push({name:'Page '+(n+1),tiles})
+  data.pages.forEach(({tiles,weatherPage},n)=>{
+   if(state.pages[n])Object.assign(state.pages[n],{tiles,weatherPage})
+   else state.pages.push({name:weatherPage?'Weather':'Page '+(n+1),tiles,weatherPage})
   })
   Object.assign(state,{design:designPrefs(data.design),theme:data.theme,cards:!!data.cards,twelve:!!data.twelve,plain:!!data.plain,scene:Object.keys(scenes).slice(1).includes(data.scene)?data.scene:'MOUNTAINS',f:!!data.fahrenheit,widgets:data.widgets})
-  save();sendSpaceConfig();goHome();notice('Layout applied')
+  save();ensureWeatherForecast();sendSpaceConfig();goHome();notice('Layout applied')
  }catch{notice('Invalid KRNL layout code')}
 }
 function playlist(){
@@ -539,7 +549,8 @@ function playlist(){
 let editing
 function editor(i){
  editing=i;let p=state.pages[i]||{name:'New page',tiles:['month']}
- show('editor','Edit page',field('name','Page name',p.name)+[0,1,2,3].map(n=>select('slot'+n,'Widget slot '+(n+1),n?{'':'None',...panels}:panels,p.tiles[n]||'')).join('')+
+ show('editor',state.pages[i]?'Edit page':'Add page',(state.pages[i]?'':row('weatherPreset','Use Weather preset','Choose panels'))+
+ field('name','Page name',p.name)+'<div id="pageSlots">'+(p.weatherPage?weatherEditor(p.tiles):[0,1,2,3].map(n=>select('slot'+n,'Widget slot '+(n+1),n?{'':'None',...panels}:panels,p.tiles[n]||'')).join(''))+'</div>'+
  select('days','Automatic rotation',{daily:'Every day',week:'Weekdays',off:'Manual only'},p.off?'off':p.week?'week':'daily')+
  field('from','Start',p.from,'time')+field('to','End',p.to,'time')+editButtons('savepage','Save page')+(i>0&&state.pages[i]?row('first','Move to front'):'')+(state.pages.length>1&&state.pages[i]?row('delete','Delete page'):''))
 }
@@ -548,6 +559,7 @@ function filterApps(){
  $('#list').innerHTML=apps.filter(a=>a[1].toLowerCase().includes(q)).map(([id,name])=>'<div class="app">'+btn('open:'+id,esc(name))+btn('pin:'+id,state.fav.includes(id)?'★':'☆')+'</div>').join('')||'<p>No matching apps</p>'
 }
 function editTile(k){
+ if(k==='astronomy'||k==='rain'||k==='wind')return skyPanel(k==='astronomy'?'sun':k)
  if(k==='count')return countEditor()
  if(feeds.includes(k)){
  if(!cache[k])return sources()
@@ -646,6 +658,11 @@ function act(action){
  case 'menu':return settingsMenu(action)
  case 'context':case 'periodPick':case 'periodOpen':case 'periodChoose':return periodAction(action)
  case 'sky':return skyPanel(k)
+ case 'radarZoom':{
+  const map=$('#radar .radarFrame')
+  if(map)$('#radar .wxZoom').textContent=map.classList.toggle('zoomed')?'Zoom out':'Zoom in'
+  return
+ }
  case 'pickDate':return pickDate(i)
  case 'grid':return gridAction(k)
  case 'panel':return devicePanel(k)
@@ -723,7 +740,7 @@ function act(action){
  }
  case 'offline':
   state.offline=!state.offline
-  if(state.offline){stopProton();pending.clear()}
+  if(state.offline){stopProton();pending.clear();resetWeatherAlerts()}
   save();privacySettings()
   if(!state.offline){update();syncProton()}
   return notice(state.offline?'New feed requests paused · cached data remains':'Feeds enabled')
@@ -831,6 +848,17 @@ function act(action){
  case 'pause':paused=!paused;break
  case 'edit':return editor(i)
  case 'addpage':return editor(state.pages.length)
+ case 'weatherPreset':{
+  if(screen!=='editor'||state.pages[editing])return
+  const name=$('#name')
+  if(!name.value.trim()||name.value===name.defaultValue)name.value='Weather'
+  $('#pageSlots').innerHTML=weatherEditor(weatherDefaults,true)
+  sheet.querySelector('[data-action="weatherPreset"]').remove()
+  return
+ }
+ case 'wx':return weatherDetail(k)
+ case 'wxAlerts':return requestWeatherAlerts()
+ case 'wxChange':return changeWeatherPanels(k,action.split(':')[2])
  case 'first':
   if(hasDraft(false))return notice('Save your page before moving it')
   state.pages.unshift(...state.pages.splice(editing,1));index=0;break
@@ -838,7 +866,15 @@ function act(action){
  case 'confirmDeletePage':
   if(screen!=='editor'||!modal.open||state.pages.length<=1||!state.pages[editing])return
   modal.close();state.pages.splice(editing,1);index=0;break
- case 'savepage':state.pages[editing]={name:val('name')||'Page',tiles:[0,1,2,3].map(n=>val('slot'+n)).filter(Boolean),from:val('from'),to:val('to'),week:val('days')==='week',off:val('days')==='off'};index=editing;break
+ case 'savepage':{
+  const weatherPage=!!$('#wxOrder')
+  const tiles=weatherPage?val('wxOrder').split(','):[0,1,2,3].map(n=>val('slot'+n)).filter(Boolean)
+  if(weatherPage&&!validWeatherPanels(tiles))return notice('Choose at least one weather panel')
+  state.pages[editing]={name:val('name')||'Page',tiles,...(weatherPage?{weatherPage:true}:{}),from:val('from'),to:val('to'),week:val('days')==='week',off:val('days')==='off'}
+  index=editing;main.scrollTop=0
+  if(weatherPage)ensureWeatherForecast()
+  break
+ }
  case 'wake':wake=true;break
  case 'apply':
  if(screen==='timing'&&!!val('sleep')!==!!val('until'))return notice('Set both sleep and wake times or clear both')
@@ -906,6 +942,7 @@ main.addEventListener('touchend',e=>{
  if(!start||sleeping())return
  let x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
  stopGesture()
+ if(e.target.closest('.wxHours')&&Math.abs(x)>Math.abs(y))return
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)){e.preventDefault();move(x<0?1:-1)}
  else if(y< -85&&!e.target.closest('.homepage:not(.terminal) .w-rss')&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
@@ -931,7 +968,11 @@ setInterval(()=>{
  let now=new Date
  if(!range(state.sleep,state.until)||Date.now()-last>300000)wake=false
  if(!screen&&!sleeping()&&!paused&&state.interval&&Date.now()-last>=state.interval*1000)move(1,true)
- if(now.getMinutes()!==minute){minute=now.getMinutes();checkProton();render();update();if(!proton.active&&agenda&&minute%5===0)phone.reloadCalendar?.()}
+ if(now.getMinutes()!==minute){
+  minute=now.getMinutes();checkProton();render();update()
+  if(screen==='weatherDetail'&&openWeatherPanel==='alerts'&&alertState?.items)weatherDetail('alerts')
+  if(!proton.active&&agenda&&minute%5===0)phone.reloadCalendar?.()
+ }
  else if(state.end&&state.end>=Date.now()-1500&&!screen&&(state.pages[index]?.tiles||state.widgets).includes('focus'))render()
 },1000)
 resumeHome()

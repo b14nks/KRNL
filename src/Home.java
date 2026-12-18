@@ -180,8 +180,12 @@ public class Home extends Activity {
   if(!"https".equals(u.getProtocol()))throw new IOException();
   HttpURLConnection h=(HttpURLConnection)u.openConnection();
   h.setConnectTimeout(8000);h.setReadTimeout(10000);
-  if(u.getHost().endsWith(".open-meteo.com")){
-   h.setRequestProperty("User-Agent","KRNL/1.22.1 (https://github.com/b14nks/KRNL)");
+  if(u.getHost().endsWith(".open-meteo.com")||u.getHost().equals("api.weather.gov")){
+   h.setRequestProperty("User-Agent","KRNL (https://github.com/b14nks/KRNL)");
+   if(u.getHost().equals("api.weather.gov")){
+    h.setInstanceFollowRedirects(false);
+    h.setRequestProperty("Accept","application/geo+json");
+   }
    try{if(h.getResponseCode()==429)throw new IOException("429");}
    catch(IOException err){h.disconnect();throw err;}
   }
@@ -471,18 +475,27 @@ public class Home extends Activity {
     }catch(Exception e){js("receiveRadar("+ticket+",0,null)");}
    });
   }
+  @JavascriptInterface public void weatherAlerts(int ticket,double lat,double lon){
+   pool.execute(()->{
+    JSONArray alerts=null;
+    try{alerts=Weather.alerts(lat,lon,Home.this::read);}catch(Exception unavailable){}
+    js("receiveWeatherAlerts("+ticket+","+alerts+")");
+   });
+  }
   @JavascriptInterface public void fetch(String kind,String source){
    pool.execute(()->{
     Object data;
     try{
      switch(kind){
       case "weather":data=weather.load(source,Home.this::read);break;
+      case "weatherPage":case "weatherAir":data=weather.load(source,Home.this::read,true,kind.equals("weatherAir"));break;
       case "rss":data=headlines(read(source));break;
       case "custom":data=new JSONObject(read(source));break;
       default:return;
      }
     }catch(Exception e){data=null;}
-    js("receiveData("+JSONObject.quote(kind)+","+JSONObject.quote(source)+","+data+")");
+    String target=kind.equals("weatherPage")||kind.equals("weatherAir")?"weather":kind;
+    js("receiveData("+JSONObject.quote(target)+","+JSONObject.quote(source)+","+data+")");
    });
   }
  }

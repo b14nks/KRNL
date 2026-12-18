@@ -33,7 +33,7 @@ function eraseData(k){
   for(const name of ['note','target','targetTime','targetInstant','event'])delete state[name]
  }
  if(selected('feeds')){
-  radarJob++;pending.clear();retryAfter.clear();weatherError=''
+  radarJob++;resetWeatherAlerts();pending.clear();retryAfter.clear();weatherError=''
   for(const name of feeds){delete cache[name];delete state[name]}
   try{records.removeItem('cache')}catch{ok=false}
  }

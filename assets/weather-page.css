@@ -1,0 +1,58 @@
+/* Forecast pages grow with their content and share the launcher's scroll container. */
+.wxPage{flex:0 0 auto;grid-auto-rows:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;margin-top:0}
+.wxTools,.wxSources,.wxChoice,.wxEnds{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wxTools,.wxSources{font:600 13px monospace;flex-wrap:wrap;margin:5px 0}
+.wxTools button,.wxSources button,.wxChoice button{white-space:normal;overflow-wrap:anywhere;color:var(--accent)}
+.wxTools .wxSource{color:var(--muted);text-align:left;flex:1 1 145px}
+.wxSources small{margin:0}
+.wxPage .wxCard{padding:13px;min-width:0;gap:5px;justify-content:center;overflow:visible}
+.wxPage .wxWide{grid-column:1/-1}
+.wxPage .wxCard h3{font-size:11px;letter-spacing:.06em;width:100%;margin:0 0 3px;white-space:normal;overflow-wrap:anywhere}
+.wxPage h3 .wxTitle{color:var(--muted)}
+.wxPage .wxCard strong,.wxDetail strong{margin:0;font-size:clamp(19px,5vw,25px);line-height:1.13;font-variant-numeric:tabular-nums}
+.wxPage .wxCard small,.wxDetail small{margin:0;line-height:1.4;display:block}
+.wxPage .wxCard h3+strong{margin-top:7px}
+.wxPage .wx-weather strong{font-size:clamp(24px,6vw,34px)}
+.wxPage .wx-weather strong~small:last-child{display:none}
+.wxPage .wx-alerts strong{font-size:17px}
+.wxExpand{width:100%;min-height:36px;text-align:left}
+.wxHours{display:flex;gap:14px;overflow-x:auto;padding:3px 0 9px;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity}
+.wxHours>div{display:grid;flex:0 0 5.4em;gap:4px;align-content:start;scroll-snap-align:start;border-right:1px solid var(--line);padding-right:6px}
+.wxHours>div strong{color:var(--accent)}
+.wxDay{display:grid;grid-template-columns:2.5em 1fr 3.1em minmax(5.5em,auto);align-items:center;gap:4px;line-height:1.4;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.wxDay span:nth-child(3){color:var(--accent);text-align:right}
+.wxDay b:last-child{text-align:right}
+.wxEnds{font:12px monospace;color:var(--muted)}
+.wxArt{width:100%;height:auto;max-height:90px;color:var(--fg);display:block;margin:3px auto}
+.wxDetail .wxArt{max-height:190px}
+.wxActual{color:var(--accent);stroke:currentColor;stroke-width:2.5}
+.wxGrid{opacity:.38}
+.wxFeels path{stroke-dasharray:4 5}
+.wxFeels circle{display:none}
+.wxDetail{display:grid;gap:7px;overflow-wrap:anywhere;margin:16px 0}
+.wxDetail article{white-space:pre-line}
+.wxDetail article p{font:inherit;text-transform:none;line-height:1.5}
+.wxChoice{border-bottom:1px solid var(--line);padding:4px 0;gap:2px}
+.wxChoice span{flex:1;min-width:0;overflow-wrap:anywhere}
+.wxChoice button,.wxChoice i{font-size:21px;flex:0 0 44px}
+aside[data-screen=editor]:has(#wxOrder) .editButtons{position:sticky;bottom:0;z-index:1;background:var(--bg);padding:8px 0}
+aside[data-screen=editor]:has(#wxOrder){scroll-padding-bottom:86px}
+.wxZoom{width:100%;border:1px solid var(--line);border-radius:var(--radius)}
+.radarFrame.zoomed img{transform:scale(2)}
+[data-theme=Nothing] .wxPage .wxArt path:not(.wxActual),[data-theme=Nothing] .wxDetail .wxArt path:not(.wxActual){stroke-dasharray:.1 4;stroke-width:2.5}
+[data-theme=Nothing] .wxActual path{display:none}
+[data-theme=Nothing] .wxArt .wxFeels circle{display:block;opacity:.55}
+[data-theme=Nothing] .wxPage .rainBars i{background:radial-gradient(circle,var(--accent) 45%,transparent 50%) center bottom/5px 5px}
+[data-theme=Nothing] .wxPage strong{font-family:monospace}
+[data-theme^="EVA-UI"] .wxCard{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+[data-theme^="EVA-UI"] .wxArt{background:repeating-linear-gradient(to right,transparent 0 15px,var(--line) 15px 16px)}
+[data-theme^="EVA-UI"] .wxPage .rainBars i{border-radius:0;mask-image:repeating-linear-gradient(to top,black 0 3px,transparent 3px 4px)}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .wxCard{background:linear-gradient(#ffffffce,#efffffb8 55%,#d8f6ffbd);border:1px solid #fff;box-shadow:inset 0 2px 3px #fff,0 3px 9px #19688a28;border-radius:18px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .wxArt{filter:drop-shadow(0 2px 2px #0285a533)}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .wxPage .rainBars i{background:linear-gradient(#5edcf3,var(--accent))}
+@media(max-width:355px){
+ .wxPage .wxCard{padding:10px}
+ .wxDay{font-size:12px}
+}
+@media(max-width:300px){.wxPage{grid-template-columns:100%}.wxDay{grid-template-columns:1fr 1fr}}
+@media(min-width:650px){.wxPage{grid-template-columns:repeat(3,minmax(0,1fr))}}

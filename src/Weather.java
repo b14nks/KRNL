@@ -41,6 +41,9 @@ final class Weather {
  }
 
  synchronized JSONObject load(String source,Reader reader)throws JSONException{
+  return load(source,reader,false,false);
+ }
+ synchronized JSONObject load(String source,Reader reader,boolean extended,boolean air)throws JSONException{
   String stage="City lookup",error;
   try{
    if(!source.equals(last)){
@@ -49,10 +52,29 @@ final class Weather {
     place=p;last=source;
    }
    stage="Forecast";
-   JSONObject data=new JSONObject(reader.read("https://api.open-meteo.com/v1/forecast?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code&past_days=1&forecast_days=3&timezone=auto&timeformat=unixtime"));
+   String coords="latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude");
+   JSONObject data=new JSONObject(reader.read("https://api.open-meteo.com/v1/forecast?"+coords+
+    "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh"+
+    "&hourly=precipitation_probability,precipitation,weather_code"+
+    (extended?",temperature_2m,apparent_temperature,pressure_msl,dew_point_2m,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,uv_index,freezing_level_height,snowfall,rain,showers":"")+
+    "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code"+
+    (extended?",uv_index_max,precipitation_probability_max,daylight_duration,snowfall_sum":"")+
+    "&past_days=1&forecast_days="+(extended?7:3)+"&timezone=auto&timeformat=unixtime"));
    data.getJSONObject("current").getDouble("temperature_2m");
    data.getJSONObject("current").getInt("weather_code");
    for(String key:new String[]{"temperature_2m_max","temperature_2m_min"})data.getJSONObject("daily").getJSONArray(key).getDouble(1);
+   if(extended){
+    data.put("extended",true).put("country",place.optString("country_code"));
+    data.put("pointLat",place.getDouble("latitude")).put("pointLon",place.getDouble("longitude"));
+   }
+   if(air){
+    data.put("airRequested",true);
+    try{
+     JSONObject quality=new JSONObject(reader.read("https://air-quality-api.open-meteo.com/v1/air-quality?"+coords+
+      "&current=us_aqi,pm2_5,pm10,ozone,alder_pollen,birch_pollen,olive_pollen,grass_pollen,ragweed_pollen,mugwort_pollen&timeformat=unixtime"));
+     data.put("air",quality.getJSONObject("current"));
+    }catch(Exception unavailable){ /* Air data must never block a usable forecast. */ }
+   }
    return data.put("city",place.getString("name"));
   }catch(SocketTimeoutException e){error=" timed out. Retry later.";}
   catch(javax.net.ssl.SSLException e){error=" failed. Check secure connection.";}
@@ -60,5 +82,20 @@ final class Weather {
   catch(JSONException e){error=" returned incomplete data.";}
   catch(Exception e){error=e instanceof IOException&&"429".equals(e.getMessage())?" rate limited. Retry later.":" failed. Check network or retry later.";}
   return new JSONObject().put("error",stage+error);
+ }
+ static JSONArray alerts(double lat,double lon,Reader reader)throws Exception{
+  if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))throw new IOException();
+  String url=String.format(Locale.US,"https://api.weather.gov/alerts/active?point=%.3f,%.3f",lat,lon);
+  JSONObject response=new JSONObject(reader.read(url));
+  if(!"FeatureCollection".equals(response.optString("type")))throw new IOException();
+  JSONArray features=response.getJSONArray("features"),out=new JSONArray();
+  for(int i=0;i<features.length();i++){
+   JSONObject event=features.getJSONObject(i).getJSONObject("properties"),item=new JSONObject();
+   item.put("event",event.getString("event")).put("expires",event.getString("expires"));
+   for(String key:new String[]{"headline","description","instruction","severity","ends"})
+    if(!event.isNull(key))item.put(key,event.getString(key));
+   out.put(item);
+  }
+  return out;
  }
 }

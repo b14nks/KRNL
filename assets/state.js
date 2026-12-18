@@ -1,6 +1,20 @@
 'use strict'
 const phone=window.Phone||{battery:()=>83,open:()=>notice('Android only'),fetch:()=>{}}
 const panels={agenda:'Agenda',month:'Calendar',note:'Notes',weather:'Weather',rss:'Headlines',count:'Countdown',world:'World clock',custom:'Custom JSON',focus:'Focus timer',battery:'Battery'}
+Object.assign(panels,{astronomy:'Astronomy',rain:'Precipitation',wind:'Wind'})
+const weatherPanels={
+ weather:'Current conditions',alerts:'Weather alerts',hourly:'Hourly forecast',graph:'Temperature graph',
+ rain:'Precipitation',wind:'Wind compass',rainTime:'Rain countdown',radar:'Radar map',
+ astronomy:'Astronomy',moon:'Moon tracker',sunPath:'Sun trajectory',golden:'Golden hour',
+ daylight:'Daylight comparison',air:'Air quality',uv:'UV index',pressure:'Air pressure',
+ humidity:'Humidity & dew point',visibility:'Visibility',cloud:'Cloud cover',snow:'Snow conditions',
+ pollen:'Pollen',comfort:'Outdoor comfort',history:'Yesterday',week:'7-day forecast'
+}
+const weatherDefaults=['weather','alerts','hourly','graph','rain','wind','rainTime','radar','astronomy','moon','sunPath','golden','air','uv','pressure','humidity','week']
+function validWeatherPanels(keys){
+ return Array.isArray(keys)&&keys.length>0&&keys.length<=Object.keys(weatherPanels).length&&
+  keys.every(k=>known(k,weatherPanels))&&new Set(keys).size===keys.length
+}
 const widgets={astronomy:'Astronomy',rain:'Precipitation',queue:'Media queue',monitor:'System monitor',health:'Device health',controls:'Device controls',quickTools:'Quick Tools',privacyDash:'Privacy dashboard',screenTime:'Screen time',media:'Media player',notifications:'Notifications',weather:'Weather',calendar:'Calendar',power:'Battery',system:'System status',agenda:'Agenda',note:'Notes',reminders:'Reminders',world:'World clock',count:'Countdown',rss:'Headlines',focus:'Focus timer',custom:'Custom JSON'}
 const defaultWidgets=['media','weather','calendar','agenda','power','system']
 const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
@@ -71,7 +85,12 @@ function upgradeLayout(layout){
   today.tiles=['month','agenda']
   layout.pages.splice(layout.pages.indexOf(overview),1)
  }
- for(const page of layout.pages)page.tiles=page.tiles.filter(k=>known(k,panels)).slice(0,4)
+ for(const page of layout.pages){
+  if(page.tiles.join(',')==='weather,astronomy,rain,wind')page.weatherPage=true
+  if(page.weatherPage===true){
+   page.tiles=[...new Set(page.tiles.filter(k=>known(k,weatherPanels)))]
+  }else page.tiles=page.tiles.filter(k=>known(k,panels)).slice(0,4)
+ }
  layout.pages=layout.pages.filter(p=>p.tiles.length)
  if(!layout.pages.length)layout.pages.push({name:'Today',tiles:['month','agenda']})
 }
