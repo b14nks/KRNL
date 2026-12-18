@@ -6,7 +6,7 @@ const btn=(a,t,c='')=>'<button class="'+c+'" data-action="'+esc(a)+'">'+t+'</but
 const krnlMark='<svg class="krnlMark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
  '<rect width="100" height="100" rx="22" fill="#101212"/>'+
  '<path fill="#F7F5EC" d="M27 24H40V43L59 24H77L51 50L77 76H59L40 57V76H27V66L43 50L27 34Z"/>'+
- '<path fill="#FF682F" d="M18 40H28L38 50L28 60H18L28 50Z"/></svg>'
+ '<path fill="#ED171F" d="M18 40H28L38 50L28 60H18L28 50Z"/></svg>'
 const row=(a,t,r='›')=>settingRow(a,t,r)
 const field=(id,label,value='',type='text')=>'<label>'+esc(label)+'<input id="'+id+'" '+(['time','date'].includes(type)?'readonly role="button" aria-haspopup="dialog" data-picker="'+type+'" placeholder="Set '+type+'"':'type="'+type+'"')+' value="'+esc(value)+'"></label>'
 function select(id,label,map,v){

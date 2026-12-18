@@ -1,5 +1,9 @@
 # Changelog
 
+## KRNL 1.24.5
+
+- The app icon, Home header and launcher menu now use Signal Red (`#ED171F`) for the prompt. Android's monochrome icon is unchanged.
+
 ## KRNL 1.24.4
 
 - Fixed system commands reopening a previous Android Settings screen, such as App info, instead of the requested control.
