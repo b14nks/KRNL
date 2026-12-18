@@ -1,5 +1,9 @@
 # Changelog
 
+## KRNL 1.24.6
+
+- The Nothing theme now shows solid, slightly larger AM and PM labels centered beside the dot-matrix clock. The 24-hour clock stays unchanged.
+
 ## KRNL 1.24.5
 
 - The app icon, Home header and launcher menu now use Signal Red (`#ED171F`) for the prompt. Android's monochrome icon is unchanged.
