@@ -4,7 +4,7 @@
 const menuBuilders={
  launcherMenu:()=>launcherMenu(),quickTools:()=>quickTools(),
  settings:()=>settings(),appearance:()=>appearance(),homeSettings:()=>homeSettings(),
- commandSettings:()=>commandSettings(),connections:()=>appConnections(),noticeSettings:()=>noticeSettings(),
+ commandSettings:()=>commandSettings(),connections:()=>appConnections(),syncOverview:()=>syncOverview(),noticeSettings:()=>noticeSettings(),
  personalData:()=>personalData(),privacySettings:()=>privacySettings(),backup:()=>backupMenu(),systemSettings:()=>systemSettings(),
  widgetInfo:()=>widgetInfo(inspected),widgets:()=>customize(),playlist:()=>playlist(),context:()=>contextSettings(),aliases:()=>aliasList(),
  macros:()=>macroList(),tools:()=>toolsMenu(),controls:()=>devicePanel('controls'),reminders:()=>reminderList(),
@@ -18,13 +18,14 @@ function clearMenuTrail(){
 }
 // Remember positions within a menu, never its text, search terms or private identifiers.
 function focusedButton(root){
- return Array.from(root.querySelectorAll('button')).indexOf(document.activeElement)
+ if(root===sheet&&document.activeElement.closest('#recentSettings'))return -2
+ return Array.from(root.querySelectorAll('button:not(#recentSettings button)')).indexOf(document.activeElement)
 }
 function focusMenu(position){
  const heading=sheet.querySelector('#menuHeading')
  queueMicrotask(()=>{
   if(!heading.isConnected||sheet.hidden||modal.open||sheet.contains(document.activeElement))return
-  const button=sheet.querySelectorAll('button')[position]
+  const button=position===-2?$('#recentSettings summary'):sheet.querySelectorAll('button:not(#recentSettings button)')[position]
   const target=button&&!button.disabled&&button.getClientRects().length?button:heading
   target.focus({preventScroll:true})
  })
@@ -57,7 +58,7 @@ function returnToMenu(){
 function breadcrumbs(next){
  if(!menuTrail.length||next==='preview'||next==='command')return ''
  const titles=menuTrail.map(item=>item.title)
- return '<div class="menuPath" aria-label="Menu path">'+titles.map(esc).join(' › ')+'</div>'
+ return '<div class="menuPath" aria-label="Menu path">'+titles.map((label,i)=>btn('crumb:'+i,esc(label))).join(' › ')+'</div>'
 }
 
 // Search only public setting names and synonyms. No contact, calendar, app or alias values.
@@ -70,6 +71,7 @@ const settingsIndex=[
  ['Appearance','Text & cursor','appearance','design:type','font size weight spacing'],
  ['Appearance','Home layout','appearance','layout','dashboard terminal'],
  ['Appearance','Clock format','appearance','format','12 24 time hour'],
+ ['Home screen','Layout & navigation','homeLayout','','page tabs dots spacing density pin command bar hide empty widgets collapse landscape'],
  ['Home screen','Widget library','widgets','grid:edit','home widgets arrange resize move grid position'],
  ['Home screen','Favorite apps','menu:home','apps','star favourites'],
  ['Home screen','Smart Home layout','context:settings','context:toggle','context aware morning periods'],
@@ -82,6 +84,7 @@ const settingsIndex=[
  ['Search & commands','Pinned items','menu:pins','','pins apps commands'],
  ['Search & commands','Macros','macros','macro:new','chains actions'],
  ['Search & commands','Command guide','guide','','help examples'],
+ ['Connections & data','Appearance sharing','syncOverview','','sync theme landscape apps follow zero hour odmt lstn stop'],
  ['Connections & data','Weather location','feeds','source:weather','city forecast zip open meteo'],
  ['Connections & data','Temperature units','feeds','source:units','weather fahrenheit celsius degrees'],
  ['Connections & data','RSS & Atom','feeds','source:rss','headlines news feeds'],
@@ -129,6 +132,7 @@ function setupSettingsSearch(){
   settingsQuery=input.value
   const q=settingsQuery.trim().toLowerCase(),words=q.split(/\s+/)
   $('#categories').hidden=!!q
+  if($('#recentSettings'))$('#recentSettings').hidden=!!q
   sheet.querySelector('[data-action="clearSettings"]').hidden=!settingsQuery
   results.hidden=!q
   results.innerHTML=q?settingsIndex.map(([group,label,route,,tags],i)=>{
@@ -175,13 +179,14 @@ function hasDraft(closing){
  if(modal.open)return !!modal.querySelector('#stepForm,#hex,#dayTime,#period0,#sourceInput')&&changedFields(modal)
  if(screen==='appearance'||closing&&['preview','palette','type'].includes(screen))
   return appearanceChanged()
+ if(screen==='pageOrder'||screen==='editor')return studioChanged()
  if(screen==='grid')return JSON.stringify(draft)!==JSON.stringify(arrange(state.widgets,state.grid))
  if(screen==='toolEditor'&&sheet.toolKind==='remind')return changedFields(sheet)
  if(screen==='macroEditor'){
   const old=state.macros.find(m=>m.id===macroDraft.id)
   return old?JSON.stringify(copyMacro(old))!==JSON.stringify(copyMacro(macroDraft)):!!(macroDraft.name||macroDraft.steps.length)
  }
- return ['editor','timing','aliasEditor','note','quickNote','world','count','focus','layoutTransfer'].includes(screen)&&changedFields(sheet)
+ return ['homeLayout','timing','aliasEditor','note','quickNote','world','count','focus','layoutTransfer'].includes(screen)&&changedFields(sheet)
 }
 function discardPrompt(leave){
  const ask=document.createElement('dialog')

@@ -17,7 +17,7 @@ function categoryIcon(action){
 function settings(){
  const category=(action,name,summary)=>btn(action,categoryIcon(action)+'<span>'+esc(name)+'<small>'+esc(summary)+'</small></span><b aria-hidden="true">›</b>','row category')
  show('settings','Settings',
-  '<div class="settingsSearch"><input id="settingsQuery" type="search" placeholder="Search settings" aria-label="Search settings" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('clearSettings','Clear')+'</div><div id="settingsMatches" aria-live="polite" hidden></div><div id="categories">'+
+  '<div class="settingsSearch"><input id="settingsQuery" type="search" placeholder="Search settings" aria-label="Search settings" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('clearSettings','Clear')+'</div><div id="settingsMatches" aria-live="polite" hidden></div>'+recentSettingsView()+'<div id="categories">'+
   category('appearance','Appearance',themeAt(state.theme,state.design,new Date())+' · Landscape, text and clock')+
   category('menu:home','Home screen','Widgets, pages, favorites and rotation')+
   category('menu:commands','Search & commands','Search sources, shortcuts, pins and macros')+
@@ -30,6 +30,7 @@ function settings(){
 }
 function homeSettings(){
  show('homeSettings','Home screen',
+  row('homeLayout','Layout & navigation',state.homeLayout.tabs?'Tabs':'Dots')+
   row('widgets','Widget library',state.widgets.length+' on Home')+
   row('apps','Favorite apps',state.fav.length+'/4')+
   row('context:settings','Smart Home layout',contextPrefs.enabled?periods[periodAt(new Date())]:'Off')+
@@ -67,19 +68,21 @@ function systemSettings(){
 }
 function validAlias(name,target){
  return /^[a-z0-9_]{1,180}$/.test(name)&&!privacyAnswer(name)&&
-  !(name.length>=4&&'private'.startsWith(name))&&known(target,cmds)
+  !(name.length>=4&&'private'.startsWith(name))&&(known(target,cmds)||visibleAliasApp(target))
 }
 function aliasList(){
  show('aliases','Custom shortcuts',row('menu:alias','Add shortcut','＋')+
   '<p class="explain">Use a short name to find a command. Tap a shortcut to change or remove it.</p>'+
-  state.aliases.map(([name,target],i)=>row('menu:alias:'+i,name,target)).join(''))
+  state.aliases.map(([name,target],i)=>row('menu:alias:'+i,name,aliasLabel(target))).join(''))
 }
-function aliasEditor(index){
+function aliasEditor(index,suggested){
  const pair=state.aliases[index]
  const names=Object.keys(cmds).sort()
+ const targets=Object.fromEntries([...names.map(name=>[name,name]),...apps.map(([id,label])=>['open:'+id,label+' · app'])])
+ if(pair&&!known(pair[1],targets))targets[pair[1]]='Unavailable target'
  show('aliasEditor',pair?'Edit shortcut':'Add shortcut',
   field('aliasName','Short name',pair?.[0])+
-  select('aliasTarget','Command',Object.fromEntries(names.map(name=>[name,name])),pair?.[1]||'weather')+
+  select('aliasTarget','Command or app',targets,pair?.[1]||suggested||'weather')+
   editButtons('menu:saveAlias','Save shortcut')+(pair?row('menu:removeAlias','Remove shortcut','×'):''))
  $('#aliasName').maxLength=180
  $('#aliasName').autocapitalize='none'
@@ -91,7 +94,7 @@ function updateAlias(remove){
  const name=$('#aliasName').value.trim().toLowerCase(),target=$('#aliasTarget').value
  if(!remove){
   if(!/^[a-z0-9_]{1,180}$/.test(name))return notice('Use letters, numbers or underscores')
-  if(!validAlias(name,target))return notice('Choose another name or command')
+  if(!validAlias(name,target))return notice('Choose another name, command or app')
   if(state.aliases.some(a=>a!==pair&&a[0]===name))return notice('That shortcut already exists')
  }
  const previous=state.aliases

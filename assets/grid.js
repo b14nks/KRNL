@@ -12,7 +12,11 @@ function fits(p,others){
 // Reserve the requested footprint first, then keep every unaffected tile in place.
 function arrange(keys,source={},key,move){
  const placed={},waiting=[]
- if(key&&fits(move,{}))placed[key]=move
+ for(const k of keys){
+  const p=source[k]
+  if(p?.locked===true&&fits(p,placed))placed[k]={x:p.x,y:p.y,size:p.size,locked:true}
+ }
+ if(key&&!placed[key]&&fits(move,placed))placed[key]=move
  for(const k of keys){
   if(placed[k])continue
   const p=source[k]
@@ -33,17 +37,36 @@ function arrange(keys,source={},key,move){
  return placed
 }
 function dashboardGrid(content){
- if(!state.grid)return '<div class="dashboard">'+state.widgets.map(content).join('')+'</div>'
+ const items=new Map()
+ for(const key of state.widgets){
+  if(state.homeLayout.hide&&!widgetAvailable(key))continue
+  const html=content(key)
+  if(html)items.set(key,html)
+ }
+ if(!items.size&&state.homeLayout.hide)return btn('widgets','No widget data · Widget library','emptyWidgets')
+ if(!state.grid)return '<div class="dashboard">'+[...items.values()].join('')+'</div>'
  const g=arrange(state.widgets,state.grid)
- return '<div class="dashboard customGrid">'+ordered(g).map(k=>'<div class="slot '+g[k].size+'" style="'+posStyle(g[k])+'">'+content(k)+'</div>').join('')+'</div>'
+ // Collapse only empty rows in the rendered grid. Keep the saved coordinates intact.
+ if(items.size!==state.widgets.length){
+  const rows=new Set()
+  for(const key of Object.keys(g)){
+   if(!items.has(key)){delete g[key];continue}
+   const {y,size}=g[key]
+   for(let i=0;i<sizes[size][1];i++)rows.add(y+i)
+  }
+  const order=[...rows].sort((a,b)=>a-b)
+  for(const key of items.keys())g[key]={...g[key],y:order.indexOf(g[key].y)}
+ }
+ return '<div class="dashboard customGrid">'+ordered(g).map(k=>'<div class="slot '+g[k].size+'" style="'+posStyle(g[k])+'">'+items.get(k)+'</div>').join('')+'</div>'
 }
 const ordered=g=>Object.keys(g).sort((a,b)=>g[a].y-g[b].y||g[a].x-g[b].x)
 let draft,selected
 function editGrid(key){
  if(!state.widgets.length)return notice('Enable a widget first')
  draft=arrange(state.widgets,state.grid)
+ studioStart(draft)
  selected=known(key,draft)?key:ordered(draft)[0]
- show('grid','Arrange Home','<div id="tools"></div><p>Drag a tile or select it and tap a space. Overlapping tiles move to free spaces.</p><div id="board"></div>')
+ show('grid','Arrange Home','<div id="tools"></div><div id="gridExtras"></div><p>Drag a tile or select it and tap a space. Overlapping tiles move to free spaces.</p><div id="board"></div>')
  paintGrid()
  if(key)$('#board .chosen')?.scrollIntoView({block:'center'})
 }
@@ -52,25 +75,27 @@ function paintGrid(){
  $('#tools').innerHTML='<div><strong>'+esc(widgets[selected])+'</strong>'+btn('cancelEdit','Cancel')+btn('grid:save','Save','primary')+'</div><div>'+
  ['Full','Half','Compact'].map(label=>btn('grid:'+label.toLowerCase(),label,p.size===label.toLowerCase()?'chosen':'')).join('')+
  '</div><div>'+['Left','Up','Down','Right'].map((v,i)=>'<button aria-label="Move '+v+'" data-action="grid:'+v+'">'+'←↑↓→'[i]+'</button>').join('')+'</div>'
+ $('#gridExtras').innerHTML=studioBar()+studioButtons([['grid:lock',p.locked?'Unlock':'Lock'],['grid:reset','Reset tile']])
  const rows=Math.min(80,Math.max(...Object.values(draft).map(q=>q.y+sizes[q.size][1]))+2)
  const cell=(q,a,t,cls)=>'<button '+(cls==='empty'?'aria-label="Move to row '+(q.y+1)+', column '+(q.x+1)+'" ':'')+'style="'+posStyle(q)+'" class="'+cls+'" data-action="grid:'+a+'">'+t+'</button>'
  board.innerHTML=Array.from({length:rows*2},(_,i)=>{
   const p={x:i%2,y:i>>1,size:'compact'}
   return fits(p,draft)?cell(p,i,'+','empty'):''
  }).join('')+
- ordered(draft).map(k=>cell(draft[k],k,esc(widgets[k]),'piece '+(selected===k?'chosen':''))).join('')+'<div id="preview" hidden></div>'
+ ordered(draft).map(k=>cell(draft[k],k,(draft[k].locked?'⚿ ':'')+esc(widgets[k]),'piece '+(selected===k?'chosen':''))).join('')+'<div id="preview" hidden></div>'
  for(const button of sheet.querySelectorAll('#tools button[data-action^="grid:"],#board .piece')){
   const key=button.dataset.action.slice(5)
   if(known(key,sizes)||known(key,draft))button.setAttribute('aria-pressed',button.classList.contains('chosen'))
   if(known(key,draft)){
    const pos=draft[key]
-   button.setAttribute('aria-label',widgets[key]+', '+pos.size+', row '+(pos.y+1)+', column '+(pos.x+1))
+   button.setAttribute('aria-label',widgets[key]+(pos.locked?', locked':'')+', '+pos.size+', row '+(pos.y+1)+', column '+(pos.x+1))
   }
  }
  board.onpointerdown=e=>{
   const target=e.target.closest('.piece')
   if(!target||!e.isPrimary||e.button!==0)return
   const k=target.dataset.action.slice(5),origin=draft[k],rect=target.getBoundingClientRect()
+  if(origin.locked)return
   const dx=e.clientX-rect.left,dy=e.clientY-rect.top,y0=e.clientY,x0=e.clientX
   const preview=$('#preview')
   let move
@@ -88,7 +113,7 @@ function paintGrid(){
   target.onpointerup=()=>{
    target.onpointercancel()
    if(!move)return
-   selected=k;draft=arrange(state.widgets,draft,k,move);paintGrid()
+   selected=k;placeWidget(k,move);paintGrid()
   }
  }
 }
@@ -98,15 +123,21 @@ function gridAction(k){
  if(k==='save'){
   state.grid=draft;state.widgets=ordered(draft);save();return homePage()
  }
- if(known(k,draft))selected=k
+ if(k==='lock'){
+  if(draft[selected].locked)delete draft[selected].locked
+  else draft[selected].locked=true
+  studioRecord(draft)
+ }else if(known(k,draft))selected=k
  else{
+  if(draft[selected].locked)return notice('Unlock this widget to move or resize it')
   const p={...draft[selected]}
-  if(known(k,sizes))p.size=k
+  if(k==='reset')Object.assign(p,arrange(state.widgets)[selected])
+  else if(known(k,sizes))p.size=k
   else if(/^\d+$/.test(k)){p.x=k%2;p.y=k>>1}
   else{p.x+=Number(k==='Right')-Number(k==='Left');p.y+=Number(k==='Down')-Number(k==='Up')}
   if(p.size==='full')p.x=0
   if(!fits(p,{}))return
-  draft=arrange(state.widgets,draft,selected,p)
+  placeWidget(selected,p)
  }
  paintGrid()
  $('#board .chosen').scrollIntoView({block:'nearest'})

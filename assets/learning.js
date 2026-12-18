@@ -14,16 +14,19 @@ function manageHidden(){
  show('hiddenApps','Hide apps','<p class="explain">Hides ordinary apps in KRNL only. This does not lock them or hide them from Android. Hiding removes favorites, pins and learned scores.</p>'+
   installedApps.map(([id,name])=>row('hide:'+id,name,state.hiddenApps.includes(id)?'Hidden · Show':'Hide')).join(''))
 }
-function toggleHidden(id){
+function toggleHidden(id,fromSearch=false){
  const top=sheet.scrollTop
  if(state.hiddenApps.includes(id))state.hiddenApps=state.hiddenApps.filter(x=>x!==id)
  else{
   state.hiddenApps.push(id)
+  state.aliases=state.aliases.filter(([,target])=>target!=='open:'+id)
   state.pins=state.pins.filter(key=>key!=='open:'+id)
   state.fav=state.fav.filter(x=>x!==id)
  }
  receiveApps(installedApps)
- save();manageHidden();sheet.scrollTop=top
+ save()
+ if(fromSearch){answers();return}
+ manageHidden();sheet.scrollTop=top
 }
 function pinChoice(key){
  if(incognito)return
@@ -56,6 +59,7 @@ function storeUsage(){
  }catch{return false}
 }
 function pruneUsage(){
+ pruneRecents()
  const installed=new Set(apps.map(([id])=>'open:'+id))
  const before=usage.size
  for(const key of usage.keys()){
@@ -64,6 +68,7 @@ function pruneUsage(){
  if(usage.size!==before)storeUsage()
 }
 function recordChoice(key){
+ rememberRecent(key)
  if(!learningEnabled())return
  for(const [id,weight] of usage){
   const faded=weight*0.99

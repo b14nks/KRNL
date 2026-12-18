@@ -1,0 +1,131 @@
+/* Preset details. All geometry is painted inside the existing controls. */
+body[data-theme="Paper"]{
+ --print:Georgia,"Noto Serif",serif
+}
+body[data-theme="Paper"] main .clock h1,
+.face[data-theme="Paper"] .readout{
+ font-family:Georgia,"Noto Serif",serif;letter-spacing:-.055em;font-variant-numeric:lining-nums tabular-nums
+}
+body[data-theme="Paper"] :is(#menuHeading,.wxTopic,.shareSample strong,main .date,main:not(.terminal) .tile strong){
+ font-family:var(--print);letter-spacing:-.015em
+}
+body[data-theme="Paper"] main .date{font-size:15px;font-weight:500}
+body[data-theme="Paper"] main .date span{font:600 12px monospace;letter-spacing:0}
+body[data-theme="Paper"] main:not(.terminal) :is(.tile,.player),
+.face[data-theme="Paper"] .miniPlan>div{
+ box-shadow:inset 0 1px var(--fg),inset 0 4px var(--panel),inset 0 5px var(--line);border-radius:0
+}
+body[data-theme="Paper"] main:not(.terminal) .tile h3{font-weight:700;color:var(--fg);letter-spacing:.08em}
+body[data-theme="Paper"] :is(.category>span,nav.pageTabs button){font-family:var(--print);font-weight:600}
+body[data-theme="Paper"] nav.pageTabs button[aria-current]{text-decoration-style:double}
+body[data-theme="Paper"] .meter{background:repeating-linear-gradient(120deg,var(--line) 0 1px,transparent 1px 4px)}
+
+/* Nothing's dot grid aligns to whole cells. Leave the type and the period solid. */
+body[data-theme="Nothing"] .meter{
+ -webkit-mask:radial-gradient(circle,#000 2px,transparent 2.6px) left center/7px 7px
+}
+body[data-theme="Nothing"] main:not(.terminal) .tile h3{
+ border-bottom-color:transparent;
+ background:radial-gradient(circle,var(--muted) .8px,transparent 1px) left bottom/5px 3px repeat-x
+}
+body[data-theme="Nothing"] :is(.categoryIcon,.sectionID){color:var(--accent)}
+body[data-theme="Nothing"] nav.pageTabs button[aria-current]{
+ text-decoration:none;
+ background:radial-gradient(circle,var(--accent) 2px,transparent 2.5px) center bottom 5px/6px 6px no-repeat
+}
+body[data-theme="Nothing"] :is(.prompt,.shareSample),
+.face[data-theme="Nothing"] .miniPlan>div{
+ background-image:linear-gradient(90deg,var(--panel) 0 64%,transparent 96%),radial-gradient(circle,var(--line) 1px,transparent 1.3px);
+ background-size:100% 100%,6px 6px
+}
+body[data-theme="Nothing"] :is(.w-calendar .today,.today){background:var(--accent);color:var(--bg)}
+body[data-theme="Nothing"] .tile .week .today{border-radius:50%}
+
+/* Classic EVA uses a cut edge with short diagonal registration marks. */
+body[data-theme="EVA-UI"] :is(main .tile,main .player,.prompt,.mediaDetails,.shareSample,.syncGroup,#layoutSample),
+.face[data-theme="EVA-UI"] .miniPlan>div{
+ clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,9px 100%,0 calc(100% - 9px));
+ background-image:repeating-linear-gradient(120deg,var(--accent) 0 3px,transparent 3px 6px);
+ background-size:34px 4px;background-repeat:no-repeat;background-position:right 4px bottom 2px
+}
+body[data-theme="EVA-UI"] .meter{
+ -webkit-mask:repeating-linear-gradient(to right,black 0 8px,transparent 8px 10px)
+}
+body[data-theme="EVA-UI"] main nav.pageTabs button[aria-current]{
+ background:var(--accent);color:var(--bg);text-decoration:none;
+ clip-path:polygon(0 12%,calc(100% - 8px) 12%,100% 30%,100% 88%,8px 88%,0 70%)
+}
+body[data-theme="EVA-UI"] .categoryIcon{stroke:var(--accent)}
+body[data-theme="EVA-UI"] .prompt{box-shadow:inset 3px 0 var(--accent)}
+
+/* Modern rails use the leading edge only, leaving content and focus rings intact. */
+body[data-theme="EVA-UI Modern"] main.homepage .dashboard :is(.tile,.player),
+body[data-theme="EVA-UI Modern"] main section .tile,
+body[data-theme="EVA-UI Modern"] :is(.mediaDetails,.prompt,.syncGroup,.shareSample,#layoutSample),
+.face[data-theme="EVA-UI Modern"] .miniPlan>div{
+ background-image:linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--line),var(--line));
+ background-size:2px 21px,1px 100%;background-position:left top,left top;background-repeat:no-repeat
+}
+body[data-theme="EVA-UI Modern"] main .wxCard{clip-path:none;border-left:0}
+body[data-theme="EVA-UI Modern"] nav.pageTabs button[aria-current]{
+ color:var(--accent);text-decoration:none;box-shadow:inset 0 -2px var(--accent)
+}
+body[data-theme="EVA-UI Modern"] .meter{
+ -webkit-mask:repeating-linear-gradient(to right,black 0 15px,transparent 15px 16px)
+}
+body[data-theme="EVA-UI Modern"] .categoryIcon{stroke-width:1.4}
+body[data-theme="EVA-UI Modern"] .sectionID{letter-spacing:.06em}
+
+/* Mono keeps the index and section dividers legible in grayscale. */
+:is(body,.face)[data-theme="EVA-UI Mono"]:not(.customPalette){
+ --line:#595959;--muted:#d0d0d0;--panel:#111
+}
+body[data-theme="EVA-UI Mono"] main.homepage .dashboard :is(.tile,.player),
+body[data-theme="EVA-UI Mono"] main section .tile,
+body[data-theme="EVA-UI Mono"] :is(.prompt,.mediaDetails,.syncGroup,.shareSample,#layoutSample),
+.face[data-theme="EVA-UI Mono"] .miniPlan>div{
+ box-shadow:inset 0 0 0 1px var(--line);
+ background-image:linear-gradient(var(--fg),var(--fg)),linear-gradient(var(--fg),var(--fg));
+ background-repeat:no-repeat;background-size:12px 2px,2px 12px;background-position:top left,top left
+}
+body[data-theme="EVA-UI Mono"] .tile h3{color:var(--fg)}
+body[data-theme="EVA-UI Mono"] nav.pageTabs button[aria-current]{
+ color:var(--bg);background:var(--fg);text-decoration:none;clip-path:inset(6px 0)
+}
+body[data-theme="EVA-UI Mono"] .meter{-webkit-mask:repeating-linear-gradient(to right,black 0 4px,transparent 4px 6px)}
+
+/* Monochrome's black interiors are independent of the Android theme switch. */
+:is(body,.face)[data-theme="Monochrome"]:not(.customPalette){--panel:#000;--line:#444;--muted:#ccc}
+body[data-theme="Monochrome"]:not(.customPalette) main:not(.terminal) :is(.tile,.player),
+body[data-theme="Monochrome"]:not(.customPalette) :is(.mediaDetails,.settingChoice,.prompt,.lookGroup,#tools button),
+.face[data-theme="Monochrome"]:not(.customPalette) .miniPlan>div{
+ box-shadow:inset 0 0 0 1px var(--line)
+}
+body[data-theme="Monochrome"]:not(.customPalette) main footer .primary{
+ background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)
+}
+body[data-theme="Monochrome"] nav.pageTabs button[aria-current]{text-decoration:none;box-shadow:inset 0 -2px var(--fg)}
+
+/* Aero highlights are static, with opaque bases under scrolling controls. */
+body[data-theme="Frutiger Aero"]:not(.customPalette){
+ --glass:linear-gradient(176deg,#fffffff7,#edfaffdb 47%,#c9efffc4 48%,#efffffea);
+ --rim:inset 0 1px 1px #fff,inset 0 -3px 5px #008bd122,0 2px 5px #006cb52a
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main header button{min-height:48px}
+body[data-theme="Frutiger Aero"]:not(.customPalette) main:not(.terminal) :is(.tile,.player),
+body[data-theme="Frutiger Aero"]:not(.customPalette) .terminal .dashboard{
+ background:radial-gradient(ellipse 90% 105% at 12% -39%,#ffffffde 5%,#ffffff69 69%,transparent 70%),var(--glass)
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.syncGroup,.shareSample,#layoutSample,.slotPlan>div,.orderRow){
+ background:var(--bg) var(--glass);box-shadow:var(--rim);border-color:#fff
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) nav.pageTabs button[aria-current]{
+ background:linear-gradient(#fff8,#8adcf899 46%,#47bff882 48%,#9bede89c);
+ box-shadow:inset 0 0 0 1px #057bab73,inset 0 2px 2px white;border-radius:24px;color:#043657;text-decoration:none
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .week .today{
+ color:#062d4b;background:linear-gradient(#fff,#79e0ff 48%,#52b5ec 50%,#b8f7ff)
+}
+body[data-theme="Frutiger Aero"]:not(.customPalette) .meter{
+ background:#4192b8;box-shadow:inset 0 1px 2px #07558566,0 1px white
+}

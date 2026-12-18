@@ -1,6 +1,9 @@
 package app.krnl.home;
 
 final class NoticePolicy {
+ static boolean sameBatch(String group,String pkg,boolean wasClearable,boolean stillClearable,boolean unchanged){
+  return group!=null&&group.equals(pkg)&&wasClearable&&stillClearable&&unchanged;
+ }
  static boolean allowed(boolean enabled,boolean owner,boolean foreground,boolean unlocked,
                         boolean granted,boolean connected){
   return enabled&&owner&&foreground&&unlocked&&granted&&connected;

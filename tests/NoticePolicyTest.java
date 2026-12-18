@@ -21,6 +21,9 @@ public class NoticePolicyTest {
   assert !NoticePolicy.creator(0,0,12000,11000,a,a);
   assert NoticePolicy.creator(0,0,12000,12000,a,a);
   assert NoticePolicy.preview(true,true,true);
+  assert NoticePolicy.sameBatch(a,a,true,true,true);
+  assert !NoticePolicy.sameBatch(a,"other",true,true,true);
+  for(int i=0;i<3;i++)assert !NoticePolicy.sameBatch(a,a,i!=0,i!=1,i!=2);
   for(int i=0;i<3;i++)assert !NoticePolicy.preview(i!=0,i!=1,i!=2);
   System.out.println("Notice policy: opt-in, grant, lock, profile, UID, delegates, exclusions and preview checks passed");
  }

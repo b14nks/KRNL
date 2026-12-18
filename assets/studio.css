@@ -1,0 +1,28 @@
+.studioButtons,.orderRow,.slotPlan>div{display:flex;align-items:center;gap:4px}
+.studioButtons{margin:6px 0}
+.studioButtons button{min-width:48px;min-height:48px;flex:1;font-size:14px;padding:4px;border:1px solid var(--line);border-radius:var(--radius);white-space:normal;overflow-wrap:anywhere}
+.studioButtons button:disabled{opacity:.42}
+.orderRow,.slotPlan>div,.miniPlan>div{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:4px;min-width:0}
+.orderRow{margin-bottom:6px}
+.orderRow b,.slotPlan b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.studioGrip{touch-action:none;user-select:none;cursor:grab;display:grid;place-items:center;min-height:48px;min-width:48px;color:var(--muted);font-size:22px}
+.studioDrop{outline:2px solid var(--accent)}
+.slotPlan,.miniPlan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.slotPlan>div{flex-wrap:wrap}
+.slotPlan .studioButtons{width:100%;margin:0;flex-wrap:wrap}
+.slotPlan .studioButtons button{font-size:13px}
+.spanBoth{grid-column:1/-1}
+.miniPlan{font-size:13px;overflow-wrap:anywhere;margin-top:10px;grid-auto-rows:minmax(75px,auto)}
+.miniPlan>div{display:flex;align-items:center;justify-content:center;text-align:center;border-top:2px solid var(--accent)}
+.miniPlan.miniGrid{grid-auto-rows:48px}
+#studioSample{margin-top:12px}
+#studioSample[data-theme^="EVA-UI"] .miniPlan>div{border-radius:0;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+#studioSample[data-theme=Nothing] .miniPlan>div{border-radius:16px;font-family:monospace}
+#studioSample[data-theme="Frutiger Aero"]:not(.customPalette) .miniPlan>div{background:linear-gradient(#fff9,#c6f5ff80);border:1px solid white}
+main section.sizedPage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(170px,auto);flex-basis:auto}
+main section.sizedPage .tile{grid-column:auto;min-width:0;overflow:auto}
+main section.sizedPage .tile.pageWide{grid-column:1/-1}
+main section.sizedPage .tile:not(.pageWide) .month{font-size:clamp(9px,2.6vw,13px)}
+aside[data-screen=editor] [hidden]{display:none}
+@media(max-height:540px){aside #tools{position:static}}
+@media(max-width:540px){.slotPlan>div:not(.spanBoth) .studioButtons button{flex-basis:calc(50% - 2px)}}

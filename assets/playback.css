@@ -1,0 +1,43 @@
+/* The image and its backdrop live in the same transient Media card. */
+.artFrame{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--radius);margin-bottom:16px;background:var(--bg);pointer-events:none}
+.artFrame:before{content:"";position:absolute;inset:-24px;background:var(--cover) center/cover;filter:blur(22px);opacity:.72;z-index:-1}
+.artFrame .albumArt{margin:10px auto;float:none;max-width:calc(100% - 20px);box-shadow:0 4px 14px #0005}
+.artFrame .albumArt[hidden]{display:none}
+body[data-theme="EVA-UI Mono"] .artFrame:before{filter:blur(22px) grayscale(1)}
+@media(min-width:620px) and (orientation:landscape){
+ .artFrame{width:36%;margin:0 18px 10px 0;float:left}
+ .artFrame .albumArt{width:min(90%,42vh)}
+}
+.mediaDetails{touch-action:pan-y}
+.sessionPicker,.groupTools,.mediaDetails .timeRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sessionPicker{margin:4px 0 10px;text-align:center;border-block:1px solid var(--line)}
+.sessionPicker span{overflow-wrap:anywhere;font-weight:600;min-width:0}
+.sessionPicker small{display:block;margin-top:2px}
+.sessionPicker button{font-size:24px;min-width:48px;min-height:48px}
+.mediaDetails .timeRow{font:12px monospace;line-height:1.4;flex-wrap:wrap}
+.mediaDetails:has(#mediaSeek) .timeRow{margin-bottom:0}
+#mediaSeek,#mediaVolume{display:block;width:100%;padding:0;margin:0;min-height:48px;background:none;border:0;accent-color:var(--accent);touch-action:pan-y}
+.volumeLevel{flex:1;min-width:0;text-align:center}
+.touchTrack{touch-action:pan-y}
+@media(any-pointer:coarse){.touchTrack input[type=range]{pointer-events:none}}
+#volumeLabel{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.mediaDetails:has(#mediaSeek) .fullPlayer{padding-top:0;margin-top:0;border:0}
+.fullPlayer button,.volume button{min-width:48px;min-height:48px}
+.homepage .dashboard.customGrid .slot:not(.full) .player{flex-direction:row;align-items:center;padding:4px;gap:2px}
+.homepage .dashboard.customGrid .slot:not(.full) .player [data-action="media:toggle"]:not(:disabled){
+ display:grid;width:48px;height:48px;min-height:48px;flex:none
+}
+.homepage .dashboard.customGrid .slot:not(.full) .trackCopy{overflow:hidden;text-align:left}
+.homepage .dashboard.customGrid .slot:not(.full) .trackCopy b{font-size:13px}
+.homepage .dashboard.customGrid .slot.compact .trackCopy .statePlate{font-size:10px;letter-spacing:0;padding-inline:2px}
+.groupTools button,.groupDismiss,.alertTools button,.alertActions button,#noticeList summary{
+ min-height:48px;white-space:normal;overflow-wrap:anywhere
+}
+.groupTools button,.groupDismiss{border:1px solid var(--line);border-radius:var(--radius);padding:6px;font-size:14px}
+.groupTools button{flex:1}
+.groupDismiss{margin:8px 10px;width:calc(100% - 20px);color:var(--fg)}
+#noticeList .alertGroup>summary{min-height:48px}
+#noticeList .alertGroup>summary b{flex:none}
+#noticeList .alertGroup:not([open])>:not(summary){display:none}
+.alertActions,.alertTools{flex-wrap:wrap}
+@media(max-width:360px){.mediaDetails .fullPlayer{gap:6px;padding-inline:0}.mediaDetails h2{font-size:22px}}

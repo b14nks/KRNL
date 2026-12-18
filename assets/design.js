@@ -63,7 +63,10 @@ function paintColors(el,c){
  if(!c)return
  const bg=rgb(c.bg),fg=rgb(c.fg)
  const blend=f=>hexColor(bg.map((n,i)=>n+(fg[i]-n)*f))
- for(const [k,v] of Object.entries({...c,muted:blend(.82),line:blend(.27),panel:blend(.045)}))el.style.setProperty('--'+k,v)
+ // A valid foreground can fall below the reading threshold when tinted twice.
+ const panel=contrast(c.fg,blend(.045))>=4.5?blend(.045):c.bg
+ const muted=contrast(blend(.82),panel)>=4.5?blend(.82):c.fg
+ for(const [k,v] of Object.entries({...c,muted,line:blend(.27),panel}))el.style.setProperty('--'+k,v)
 }
 let appliedToken='',displayKey='',sharedOdmt='',sharedLstn='',sharedName=''
 let sharedScene='',odmtSceneSent=''
@@ -169,6 +172,7 @@ function editDesign(reset){
   group('Home screen',row('layout','Home layout',look.cards?'Dashboard':'Terminal')+
    row('format','Clock format',look.twelve?'12 hour':'24 hour')+
    row('design:type','Text & cursor',(14+p.size)+' · '+cursorNames[p.cursor]))+
+  row('resetSetting','Reset one setting')+
   '<div class="lookDock"><small role="status">'+(appearanceChanged()?'Unsaved changes':'Saved appearance')+'</small>'+
   '<div class="lookButtons">'+btn('cancelLook','Cancel')+btn('design:preview','Preview')+btn('applyLook','Apply','primary')+'</div></div>')
  const face=sheet.querySelector('.face')

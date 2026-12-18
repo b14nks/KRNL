@@ -27,6 +27,12 @@ function readRecord(key){
  }catch{} // Preferences and replaceable feed data must fail independently.
  return {}
 }
+const pageSymbols={calendar:'▦',clock:'◷',star:'☆',weather:'☀︎',music:'♫',desk:'▣',heart:'♡',list:'☰',moon:'☾'}
+const pageIcon=value=>known(value,pageSymbols)?value:''
+function homePrefs(raw){
+ return {tabs:raw?.tabs===true,pin:raw?.pin===true,collapsed:raw?.collapsed===true,hide:raw?.hide===true,
+  density:['compact','spacious'].includes(raw?.density)?raw.density:'comfortable'}
+}
 function loadPreferences(){
  if(!records)throw Error('Storage initialization failed')
  const saved=readRecord('krnl')
@@ -35,6 +41,7 @@ function loadPreferences(){
   fav:[],widgets:[...defaultWidgets],aliases:[],interval:0,theme:'Paper',zone:'Europe/London',minutes:25
  }
  const prefs={...defaults,...saved}
+ prefs.homeLayout=homePrefs(Object.keys(saved).length?saved.homeLayout:{tabs:true})
  // Older installs may have a saved preset without a switching preference.
  if(!themes.includes(saved.theme)&&!saved.design?.mode)
   prefs.design={...(isRecord(saved.design)?saved.design:{}),mode:'system'}

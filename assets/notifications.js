@@ -71,6 +71,10 @@ function noticeWidget(){
   (summary+(noticeGroups.length>3?'　+'+(noticeGroups.length-3):'')||(n?'':'Notification center'))+'</small>','tile w-notifications')
 }
 function paintNotices(){
+ if(modal.querySelector('#dismissGroupPrompt')){
+  modal.close();modal.replaceChildren()
+ }
+ if(index===-1&&!screen&&state.homeLayout.hide&&state.widgets.includes('notifications')&&!!$('.w-notifications')!==!!noticeCount())render()
  const widget=main.querySelector('.w-notifications'),bell=main.querySelector('.noticeBell')
  if(widget)widget.outerHTML=noticeWidget()
  if(bell)bell.outerHTML=noticeBell()
@@ -99,9 +103,9 @@ function paintCenter(){
   if(['access','waiting'].includes(noticeMode))body+=accessDisclosure()
  }else if(!n)body='<h2>All clear</h2><p class="explain">No active notifications from included apps.</p>'
  else{
-  body='<p>'+n+' active · '+noticeGroups.length+(noticeGroups.length===1?' app':' apps')+'</p>'+
-   noticeGroups.map(g=>'<details class="alertGroup" data-pkg="'+esc(g.pkg)+'"'+(collapsed.has(g.pkg)?'':' open')+'><summary><span>'+esc(g.name)+'</span><b>'+g.count+'</b></summary>'+
-    g.items.map(noticeItem).join('')+'</details>').join('')
+  body='<div class="groupTools">'+btn('alert:expand','Expand all')+btn('alert:collapse','Collapse all')+'</div><p>'+n+' active · '+noticeGroups.length+(noticeGroups.length===1?' app':' apps')+'</p>'+
+   noticeGroups.map((g,i)=>'<details class="alertGroup" data-pkg="'+esc(g.pkg)+'"'+(collapsed.has(g.pkg)?'':' open')+'><summary><span>'+esc(g.name)+'</span><b>'+g.count+'</b></summary>'+
+    groupDismissButton(g,i)+g.items.map(noticeItem).join('')+'</details>').join('')
  }
  target.innerHTML=body
  sheet.scrollTop=top
@@ -112,7 +116,7 @@ function openNotices(){
  paintCenter()
 }
 function accessDisclosure(){
- return '<p class="explain">Android grants broad notification access, including personal messages. This access is shared with Media. In Android, select KRNL Media and Notifications.</p>'+
+ return '<p class="explain">Android grants broad notification access, including personal messages. Media and the notification center share this Android permission. Select KRNL Media and Notifications to grant or revoke it. Home shows app counts only. Locking the phone clears the center.</p>'+
   row('open:mediaAccess','Android notification access','↗')
 }
 function noticeSettings(){
@@ -146,9 +150,31 @@ function paintNoticeFilters(){
  $('#alertApps').innerHTML=[...notificationApps()].filter(([,name])=>name.toLowerCase().includes(q))
   .map(([pkg,name])=>row('alert:filter:'+pkg,name,noticePrefs.excluded.includes(pkg)?'Excluded':'Included ✓')).join('')||'<p>No matching apps</p>'
 }
+function groupDismissButton(group,i){
+ const count=group.items.filter(n=>n.dismiss).length
+ if(!count||group.count<2||!noticeDevice?.dismissGroup)return ''
+ return btn('alert:group:'+noticeRevision+':'+i,'Dismiss clearable ('+count+')','groupDismiss')
+}
+function groupDismiss(version,i,confirm){
+ const group=noticeGroups[i]
+ if(screen!=='notices'||noticeMode!=='ready'||version!==noticeRevision||!noticePrefs.enabled||document.hidden||!group)return
+ const items=group.items.filter(n=>n.dismiss)
+ if(!items.length||!noticeDevice?.dismissGroup)return
+ const action='alert:confirmGroup:'+version+':'+i
+ if(!confirm)return styleDialog('Dismiss from '+group.name+'?',
+  '<p id="dismissGroupPrompt" class="explain">Dismiss '+items.length+' clearable notification'+(items.length===1?'':'s')+' from Android too. Ongoing and protected notifications stay in place.</p>'+
+  btn(action,'Dismiss','primary'))
+ if(!modal.open||!modal.querySelector('#dismissGroupPrompt')||modal.querySelector('.primary')?.dataset.action!==action)return
+ modal.close();modal.replaceChildren()
+ noticeDevice.dismissGroup(version,items[0].id)
+}
 function noticeAction(action){
  const [,op,arg,id]=action.split(':')
  switch(op){
+ case 'expand':case 'collapse':
+  if(screen==='notices')for(const el of sheet.querySelectorAll('.alertGroup'))el.open=op==='expand'
+  return
+ case 'group':case 'confirmGroup':return groupDismiss(+arg,+id,op==='confirmGroup')
  case 'settings':return noticeSettings()
  case 'toggle':
   if(noticePrefs.enabled){

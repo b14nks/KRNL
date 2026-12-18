@@ -1,5 +1,16 @@
 # Changelog
 
+## KRNL 1.26
+
+- Hold the Home logo to move, resize or lock widgets. Preview layout changes, undo edits, reorder pages and start from Schedule, Focus, Morning or Travel templates.
+- Customize page tabs and command bar placement. Home fits the command bar on more small screens while keeping longer layouts scrollable.
+- Explore hourly weather by dragging across the chart. The Weather page now shows local time and forecast freshness.
+- Find settings faster with search and improved Back navigation. Updated theme details, keyboard controls and large-text layouts.
+- Switch media sessions by swiping or using the arrows. Seek in supported tracks and adjust media volume by dragging, tapping or pressing − and +.
+- Expand or collapse notification groups and confirm dismissal of clearable alerts by app. Ongoing alerts remain.
+
+No new Android permissions. Install KRNL.apk over 1.25 to keep your settings.
+
 ## KRNL 1.25
 
 - Added a scrollable Weather dashboard with 24 selectable panels. Tap the KRNL logo → Add page → Use Weather preset, choose and order the panels, then tap Save page.

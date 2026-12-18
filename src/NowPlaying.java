@@ -23,12 +23,14 @@ final class NowPlaying {
  private volatile int pendingArt;
  private Bitmap artwork;
  private MediaController selected;
+ private MediaSession.Token manual;
+ private List<MediaSession.Token> choices=Collections.emptyList();
  private final Map<MediaSession.Token,MediaController> watching=new HashMap<>();
  private final Runnable update=()->refresh(null,-1);
  private final MediaSessionManager.OnActiveSessionsChangedListener changes=list->changed();
  private final MediaController.Callback callbacks=new MediaController.Callback(){
   @Override public void onPlaybackStateChanged(PlaybackState state){changed();}
-  @Override public void onMetadataChanged(MediaMetadata data){dropArt();changed();}
+  @Override public void onMetadataChanged(MediaMetadata data){generation++;dropArt();changed();}
   @Override public void onQueueChanged(List<MediaSession.QueueItem> items){changed();}
   @Override public void onSessionDestroyed(){clear("idle");changed();}
  };
@@ -65,7 +67,7 @@ final class NowPlaying {
   home.js("window.receiveMedia?.(JSON.parse("+JSONObject.quote(value.toString())+"))");
  }
  private void clear(String reason){
-  selected=null;generation++;dropArt();
+  selected=null;manual=null;choices=Collections.emptyList();generation++;dropArt();
   home.js("window.receiveMedia?.({mode:'"+reason+"'})");
  }
  void disconnect(){reset("off");}
@@ -86,6 +88,7 @@ final class NowPlaying {
   UserManager u=home.getSystemService(UserManager.class);
   return MediaPolicy.allowed(u.isSystemUser()&&!u.isManagedProfile(),MediaNotices.connected!=null,granted(),
     u.isUserUnlocked()&&!home.getSystemService(KeyguardManager.class).isDeviceLocked()
+    &&!home.getSystemService(KeyguardManager.class).isKeyguardLocked()
     &&home.getSystemService(PowerManager.class).isInteractive(),visible);
  }
  // Only embedded session bitmaps. Never dereference artwork URIs or notification icons.
@@ -201,8 +204,18 @@ final class NowPlaying {
   }catch(RuntimeException ignored){}
   return new JSONArray();
  }
- void control(String action,int id){refresh(action,id);}
+ void control(String action,int id){
+  if("automatic".equals(action)){
+   if(manual!=null){manual=null;refresh(null,-1);}
+   return;
+  }
+  refresh(action,id);
+ }
+ void seek(int id,long target){refresh("seek",id,target);}
  private void refresh(String action,int id){
+  refresh(action,id,-1);
+ }
+ private void refresh(String action,int id,long target){
   if(!visible)return;
   try{
    if(Build.VERSION.SDK_INT<29||!home.getSystemService(UserManager.class).isSystemUser()){
@@ -216,6 +229,15 @@ final class NowPlaying {
    StatusBarNotification[] notices=MediaNotices.connected.getActiveNotifications();
    if(notices==null){reset("waiting");return;}
    Set<MediaSession.Token> keep=new HashSet<>();
+   List<MediaSession.Token> available=new ArrayList<>();
+   boolean switching="sessionNext".equals(action)||"sessionPrevious".equals(action);
+   MediaSession.Token requested=switching&&selected!=null?
+     MediaPolicy.adjacent(choices,selected.getSessionToken(),"sessionNext".equals(action)?1:-1,id,generation):null;
+   MediaSession.Token preferred=requested!=null?requested:manual;
+   MediaController preferredController=null;
+   ApplicationInfo preferredApp=null;
+   PlaybackState preferredState=null;
+   int preferredScore=0;
    MediaController best=null;PlaybackState state=null;ApplicationInfo player=null;
    int priority=0;long last=0;
    for(MediaController c:active){
@@ -228,26 +250,47 @@ final class NowPlaying {
     if(s==null)continue;
     int st=s.getState();
     int score=MediaPolicy.score(st==PlaybackState.STATE_PLAYING,st==PlaybackState.STATE_BUFFERING||st==PlaybackState.STATE_CONNECTING,st==PlaybackState.STATE_PAUSED);
+    if(score>0&&!available.contains(token)){
+     available.add(token);
+     if(token.equals(preferred)){
+      preferredController=c;preferredApp=app;preferredState=s;preferredScore=score;
+     }
+    }
     if(MediaPolicy.newer(score,s.getLastPositionUpdateTime(),priority,last)){
      best=c;state=s;player=app;priority=score;last=s.getLastPositionUpdateTime();
     }
    }
    for(MediaSession.Token token:new HashSet<>(watching.keySet()))if(!keep.contains(token))watching.remove(token).unregisterCallback(callbacks);
    if(best==null){clear("idle");return;}
+   if(preferredController!=null&&available.size()>1){
+    best=preferredController;state=preferredState;player=preferredApp;priority=preferredScore;
+    manual=preferred;
+   }else manual=null;
+   if(!choices.equals(available))generation++;
+   choices=available;
    if(selected==null||!selected.getSessionToken().equals(best.getSessionToken())){generation++;dropArt();}
    selected=best;
    if(!allowed()){disconnect();return;}
-   if(action!=null){
-    if(id==generation&&supports(state,action)){
+   if(action!=null&&!switching){
+    if("seek".equals(action)){
+     MediaMetadata metadata=best.getMetadata();
+     long length=metadata==null?0:metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+     if(MediaPolicy.canSeek(id,generation,(state.getActions()&PlaybackState.ACTION_SEEK_TO)!=0,state.getPosition(),length,target)){
+      best.getTransportControls().seekTo(target);return;
+     }
+    }else if(id==generation&&supports(state,action)){
      MediaController.TransportControls controls=best.getTransportControls();
      if("next".equals(action))controls.skipToNext();
      else if("previous".equals(action))controls.skipToPrevious();
      else if(priority==3)controls.pause();else controls.play();
-    }else home.js("notice('Media control unavailable')");
-    return;
+     return;
+    }
+    home.js("notice('Media control unavailable')");
    }
    MediaMetadata m=best.getMetadata();
    JSONObject data=new JSONObject().put("mode","session").put("id",generation)
+     .put("sessionCount",choices.size()).put("sessionIndex",choices.indexOf(best.getSessionToken()))
+     .put("manual",manual!=null)
      .put("state",priority==3?"Playing":priority==2?"Buffering":"Paused")
      .put("title",text(m,MediaMetadata.METADATA_KEY_TITLE,MediaMetadata.METADATA_KEY_DISPLAY_TITLE))
      .put("artist",text(m,MediaMetadata.METADATA_KEY_ARTIST,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE,
@@ -261,7 +304,7 @@ final class NowPlaying {
    long duration=m==null?0:m.getLong(MediaMetadata.METADATA_KEY_DURATION);
    long position=state.getPosition();
    if(MediaPolicy.progress(position,duration)&&(state.getActions()&PlaybackState.ACTION_SEEK_TO)!=0)
-    data.put("duration",duration).put("position",position);
+    data.put("duration",duration).put("position",position).put("seek",true);
    if(allowed())send(data);else disconnect();
   }catch(Exception e){reset("waiting");}
  }

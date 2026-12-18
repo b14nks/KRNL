@@ -112,6 +112,7 @@ function refreshWidgetSample(){
 function resetSingleWidget(){
  const k=inspected
  if(screen!=='widgetInfo'||!widgetOn(k))return
+ if(state.grid?.[k]?.locked)return notice('Unlock this widget in Arrange Home first')
  if(isHosted(k))state.hostLayout&=~(headerBits[k]|(k==='odmt'?16:8))
  else if(state.grid){
   const rest={...state.grid}

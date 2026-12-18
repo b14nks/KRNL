@@ -162,10 +162,11 @@ function appConnections(){
   (proton.active?'':row('source:calendar','Agenda calendar',calendarName()))+
   (state.offline?'<button class="row" data-action="refresh" disabled>Refresh feeds</button><p class="explain">Turn off Offline mode in Privacy & security to refresh feeds.</p>':row('refresh','Refresh feeds','↻'))+
   '<p>App connections</p>'+
-  row('zero','Zero Hour',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':zero.hasClock||zero.hasAlarm?'Off':'Unavailable')+
-  row('odmt','ODMT',odmt.enabled?'On':odmt.available?'Off':'Unavailable')+
-  row('lstn','LSTN',state.shareLstnTheme?(phone.acceptsLstnTheme?.()?'On':'Paused'):'Off')+
+  connectionLink('zero',zero.clock&&zero.alarm?'Clock + alarm':zero.clock?'Clock':zero.alarm?'Next alarm':zero.hasClock||zero.hasAlarm?'Widgets off':'')+
+  connectionLink('odmt',odmt.enabled?'Trip widget on':odmt.available?'Trip widget off':'')+
+  connectionLink('lstn','')+
   row('protonSettings','Proton Calendar',protonLabel())+
+  row('syncOverview','Appearance sharing','Review')+
   '<p class="explain">Connected widgets follow your KRNL theme. Android may ask you to approve each widget.</p>')
 }
 function lstnSettings(){
@@ -229,6 +230,7 @@ function widgetMarkup(k,d){
    let pending=[]
    try{pending=JSON.parse(device?.reminders()||'[]').filter(([when])=>when>d.getTime()).sort((a,b)=>a[0]-b[0])}catch{}
    const next=pending[0]
+   if(state.homeLayout.hide&&!next)return ''
    return card(k,'reminders','Reminders','<strong>'+pending.length+' pending</strong><small>'+esc(next?'Next · '+new Date(next[0]).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}):'Add reminder')+'</small>')
   }
   const extra=forecastCard(k,d,card)||panelTile(k,s,card)
@@ -354,9 +356,9 @@ function privacyAnswer(q){
 }
 sendSpaceConfig()
 function command(){
- show('command','Command','<input id="query" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="App, command or calculation"><div class="searchTools">'+btn('incognito',incognito?'Incognito · On':'Incognito · Off')+'<small>★ Pin results</small></div>'+resumeMacroRow()+'<div id="answers"></div>')
+ show('command','Command',commandControls()+resumeMacroRow()+'<div id="answers"></div>')
  const input=$('#query')
- input.oninput=answers;input.focus();answers()
+ input.oninput=answers;input.focus();answers();bindResultGestures()
 }
 // One ordering for tap and Enter. A direct app name still beats a partial command.
 function appRank(name,q){
@@ -407,13 +409,14 @@ function searchResults(q){
 }
 function resultRows(results){
  return results.map(([,action,name,label])=>{
-  const item=row(action,name,label)
+  const item=searchRow(action,name,label)
   if(incognito||action.startsWith('space:'))return item
   const pinned=state.pins.includes(action)
   return '<div class="searchItem">'+item+'<button class="pinChoice" data-action="pinChoice:'+esc(action)+'" aria-label="'+(pinned?'Unpin ':'Pin ')+esc(name)+'">'+(pinned?'★':'☆')+'</button></div>'
  }).join('')
 }
 function answers(){
+ resetCommandSelection()
  cancelSearch()
  let original=$('#query').value.trim(),q=original.toLowerCase().replace(/\s+/g,' ')
  const privateMatch=privacyAnswer(q)
@@ -421,17 +424,22 @@ function answers(){
  const terminal=terminalAnswer(original)
  if(terminal){$('#answers').innerHTML=terminal;return}
  const alias=state.aliases.find(a=>a[0]===q)
- if(alias)q=alias[1]
+ if(alias?.[1].startsWith('open:')){
+  const entry=publicChoice(alias[1])
+  if(entry&&!incognito){$('#answers').innerHTML=resultRows([entry]);return}
+ }else if(alias)q=alias[1]
  let html='',res=calculate(q)
  if(res!==undefined)html+='<h2>= '+esc(res)+'</h2>'
  const special=original.match(/^(call|sms|search|alias|unalias) +(.+)/i)
  if(special)html+=row('special',special[1]+' '+special[2],'↗')
  const results=searchResults(q)
+ if(q&&results.html&&!results.privatePrefix)html+='<h3>Top matches</h3>'
  html+=results.html
  if(!special&&res===undefined&&!results.privatePrefix)html+=universalRows(q)
- if(results.loose)html+=(html.includes('<h3>')?'<h3>More apps</h3>':'')+results.loose
+ if(results.loose)html+='<h3>More matches</h3>'+results.loose
  if(q&&!state.offline&&!special&&res===undefined&&!results.privatePrefix)html+=row('web','Search the web','↗')
  $('#answers').innerHTML=html
+ updateCompletion()
 }
 function specialCommand(web){
  const text=$('#query').value.trim()
@@ -451,30 +459,36 @@ function specialCommand(web){
 }
 let homeFocus=-1
 function render(){
- const weatherScroll=main.querySelector('.wxPage')&&lastPage===index?main.scrollTop:0
+ if(lastPage!==index)wxSelection=null
+ const pageScroll=lastPage===index?main.scrollTop:0
+ const navScroll=lastPage===index?main.querySelector('nav')?.scrollLeft:undefined
  const hourScroll=lastPage===index?main.querySelector('.wxHours')?.scrollLeft:0
  const headlinesTop=main.querySelector('.w-rss')?.scrollTop
  const focused=main.contains(document.activeElement)?document.activeElement.dataset.action:''
+ const weatherFocus=document.activeElement.matches('main .wxPlot input')?'.wxPlot input':document.activeElement.matches('main .wxHours')?'.wxHours':''
  configureNotices()
  const d=new Date,theme=styleHome(d),preview=screen==='preview',page=preview?-1:index,p=state.pages[page]||{name:"KRNL"},homeLook=preview?look:state,time=homeLook.twelve?((d.getHours()+11)%12+1)+':'+pad(d.getMinutes()):hm(d)
  const hide=sleeping()&&!preview
- main.className=hide?'sleep':page===-1?homeLook.cards?'homepage':'homepage terminal':''
+ main.className=hide?'sleep':page===-1?homeLook.cards?'homepage':'homepage terminal':p.weatherPage?'forecastView':''
  if(!hide&&page===-1&&contextPrefs.enabled&&periodAt(d)===3)main.classList.add('nightHome')
  updateHeader()
  phone.widgetBar?.(index===-1&&!screen&&!sleeping())
  refreshWidgetSample()
  if(hide){main.innerHTML=btn('wake','<h1>'+digits(time,theme)+'</h1>Tap to wake');return}
+ main.dataset.density=state.homeLayout.density
  const pageTitle=isEva()?'<span class="sectionID">'+pad(page+2)+' / '+esc(page===-1?'HOME':p.name.toUpperCase())+'</span>':esc(p.name)
- main.innerHTML='<header>'+btn('launcherMenu',krnlMark+pageTitle)+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
+ main.innerHTML='<header>'+btn('launcherMenu',krnlMark+pageGlyph(p)+pageTitle)+noticeBell()+btn('settings','Settings ⚙')+'</header>'+
  (page===-1&&zero.clock?'':btn('alarm','<h1>'+digits(time,theme)+(homeLook.twelve?'<sup>'+(d.getHours()<12?'AM':'PM')+'</sup>':'')+'</h1>','clock'))+
  '<div class="date">'+date(d,{weekday:'long',month:'long',day:'numeric'})+'<span>'+phone.battery()+'% ▰</span></div>'+
- (preview?banner(look.scene):state.plain?'':banner(state.scene))+(page===-1?dashboard(d):p.weatherPage?weatherPage(p,d):'<section class="n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map(k=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile')) .join('')+'</section>')+
- '<nav>'+btn('prev','‹')+btn('page:-1',page===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(page+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===page?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>'+
- '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(page===-1?btn('command','<b>›'+cursorGlyph(preview?look.design:state.design)+'</b> Type a command or app <span>↵</span>','prompt'):'')
+ (preview?banner(look.scene):p.weatherPage?'':homeBanner())+(page===-1?dashboard(d):p.weatherPage?weatherPage(p,d):'<section class="'+(p.widths?'sizedPage ':'')+'n'+p.tiles.length+(p.tiles.join(',')==='month,agenda'?' calendarAgenda':'')+'">'+p.tiles.map((k,n)=>btn('tile:'+k,'<h3>'+(k==='month'?date(d,{month:'long'}):panels[k])+' <span>↗</span></h3>'+tile(k,d),'tile'+(p.widths&&slotWide(p,n)?' pageWide':''))) .join('')+'</section>')+
+ (state.homeLayout.tabs?pageTabs():'<nav>'+btn('prev','‹')+btn('page:-1',page===-1?'◆':'◇')+(state.pages.length>4?'<span>'+(page+2)+' / '+(state.pages.length+1)+'</span>':state.pages.map((_,i)=>btn('page:'+i,i===page?'●':'○')).join(''))+btn('music','Media','mediaTab')+btn('next','›')+'</nav>')+
+ '<footer>'+state.fav.map(id=>apps.find(a=>a[0]===id)).filter(Boolean).map(([id,name])=>btn('open:'+id,esc(name))).join('')+btn('apps','All apps ↑','primary')+'</footer>'+(page===-1||state.homeLayout.pin?btn('command','<b>›'+cursorGlyph(preview?look.design:state.design)+'</b> '+(incognito?'Incognito search':'Type a command or app')+' <span>↵</span>','prompt'):'')
  if(headlinesTop)main.querySelector('.w-rss')?.scrollTo(0,headlinesTop)
- if(weatherScroll)main.scrollTop=weatherScroll
+ fitHome(navScroll)
+ main.scrollTop=pageScroll
  if(hourScroll)main.querySelector('.wxHours')?.scrollTo(hourScroll,0)
  if(focused&&!screen)Array.from(main.querySelectorAll('button')).find(el=>el.dataset.action===focused)?.focus({preventScroll:true})
+ if(weatherFocus&&!screen&&lastPage===index)main.querySelector(weatherFocus)?.focus({preventScroll:true})
  const pageNames=['Previous page','Home',...state.pages.map(page=>page.name)]
  for(const button of main.querySelectorAll('nav button')){
   const action=button.dataset.action
@@ -494,10 +508,12 @@ function render(){
 function show(s,title,html){
  if(!screen)homeFocus=focusedButton(main)
  const position=restoreMenu?.position??(screen===s?focusedButton(sheet):menuTrail.find(entry=>entry.id===s)?.position)
+ rememberSetting(s)
  const top=menuTransition(s,title)
  sheet.dataset.screen=s
  sheet.requestedTop=top
  const leavingPreview=screen==='preview'&&s!=='preview'
+ if(screen==='media'&&s!=='media')leaveMedia()
  if(screen==='command')cancelSearch()
  phone.widgetBar?.(false);screen=s;sheet.hidden=false;main.inert=true;updateHeader()
  if(leavingPreview)render()
@@ -507,15 +523,15 @@ function show(s,title,html){
  if(top)queueMicrotask(()=>{if(screen===s)sheet.scrollTop=top})
  focusMenu(position)
 }
-function goHome(){if(['settings','calculator','quickNote','widgetInfo','widgets'].includes(screen))sheet.replaceChildren();clearMenuTrail();$('#discardDraft')?.remove();closePicker();if(backupScreens.includes(screen))leaveBackup();if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily'||screen==='count'||screen==='rain')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()
+function goHome(){if(screen==='media')leaveMedia();if(['settings','calculator','quickNote','widgetInfo','widgets'].includes(screen))sheet.replaceChildren();clearMenuTrail();$('#discardDraft')?.remove();closePicker();if(backupScreens.includes(screen))leaveBackup();if(screen==='command'){cancelSearch();clearEvent();sheet.replaceChildren()}if(screen==='media'||screen==='protonEvents'||screen==='notices'||screen==='daily'||screen==='count'||screen==='rain')sheet.replaceChildren();if(modal.open)modal.close();sheet.hidden=true;main.inert=false;screen='';last=Date.now();render()
  if(homeFocus>=0)main.querySelectorAll('button')[homeFocus]?.focus({preventScroll:true})
  homeFocus=-1
 }
 function goBack(){requestExit()}
 // Transfer visual preferences only. No text fields, links, app IDs, or permissions.
 function layoutCode(){
- return JSON.stringify({version:1,design:designPrefs(state.design),theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
-  hostLayout:state.hostLayout,grid:state.grid?arrange(state.widgets,state.grid):undefined,fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.weatherPage?{weatherPage:true,tiles:page.tiles}:page.tiles)})
+ return JSON.stringify({version:1,homeLayout:homePrefs(state.homeLayout),pageSizes:state.pages.map(p=>pageSizing(p).widths||null),pageIcons:state.pages.map(p=>pageIcon(p.icon)),design:designPrefs(state.design),theme:state.theme,cards:!!state.cards,twelve:!!state.twelve,plain:!!state.plain,scene:state.scene,
+  hostLayout:state.hostLayout,grid:state.grid?arrange(state.widgets,state.grid):undefined,fahrenheit:!!state.f,widgets:state.widgets,pages:state.pages.map(page=>page.weatherPage?{weatherPage:true,tiles:page.tiles,wx:wxLayout(page.wx)}:page.tiles)})
 }
 function layoutTransfer(){
  show('layoutTransfer','Share layout','<p class="explain">This code contains your theme, display preferences, widget order, sizes, positions and panel choices. Copy it to another KRNL installation, or paste a saved code below. Applying a layout keeps your existing page names and schedules. Additional pages are appended.</p>'+
@@ -531,28 +547,34 @@ function applyLayout(){
     !data.widgets.every(k=>known(k,widgets)||k==='tasks'||k==='progress')||new Set(data.widgets).size!==data.widgets.length||
     !Array.isArray(data.pages)||!data.pages.length||data.pages.length>100||
     !data.pages.every(a=>a?.weatherPage===true?validWeatherPanels(a.tiles):Array.isArray(a)&&a.length>0&&a.length<=4&&a.every(k=>known(k,panels)||k==='tasks'||k==='progress')))throw Error()
-  data.pages=data.pages.map(a=>Array.isArray(a)?{tiles:a}:{tiles:a.tiles,weatherPage:true})
+  data.pages=data.pages.map(a=>Array.isArray(a)?{tiles:a}:{tiles:a.tiles,weatherPage:true,wx:wxLayout(a.wx)})
   upgradeLayout(data)
+  if(data.homeLayout)state.homeLayout=homePrefs(data.homeLayout)
   if(validHostLayout(data.hostLayout))state.hostLayout=data.hostLayout
   state.grid=data.grid?arrange(data.widgets,data.grid):undefined
-  data.pages.forEach(({tiles,weatherPage},n)=>{
-   if(state.pages[n])Object.assign(state.pages[n],{tiles,weatherPage})
-   else state.pages.push({name:weatherPage?'Weather':'Page '+(n+1),tiles,weatherPage})
+  data.pages.forEach(({tiles,weatherPage,wx},n)=>{
+   if(state.pages[n])Object.assign(state.pages[n],{tiles,weatherPage,wx})
+   else state.pages.push({name:weatherPage?'Weather':'Page '+(n+1),tiles,weatherPage,wx})
+   if(Array.isArray(data.pageSizes))state.pages[n].widths=pageSizing({tiles,widths:data.pageSizes[n],weatherPage}).widths
+   if(Array.isArray(data.pageIcons))state.pages[n].icon=pageIcon(data.pageIcons[n])
   })
   Object.assign(state,{design:designPrefs(data.design),theme:data.theme,cards:!!data.cards,twelve:!!data.twelve,plain:!!data.plain,scene:Object.keys(scenes).slice(1).includes(data.scene)?data.scene:'MOUNTAINS',f:!!data.fahrenheit,widgets:data.widgets})
   save();ensureWeatherForecast();sendSpaceConfig();goHome();notice('Layout applied')
  }catch{notice('Invalid KRNL layout code')}
 }
 function playlist(){
- show('playlist','Home pages',row('page:-1','Home','◆')+row('widgets','Widget library')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+(p.tiles.length===1?' widget':' widgets'))).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
+ show('playlist','Home pages',row('page:-1','Home','◆')+row('widgets','Widget library')+row('studio:order','Arrange pages','Move or copy')+state.pages.map((p,i)=>row('edit:'+i,p.name,p.off?'Off':p.tiles.length+(p.tiles.length===1?' widget':' widgets'))).join('')+row('addpage','Add page','+')+row('pause',paused?'Resume rotation':'Pause rotation'))
 }
 let editing
-function editor(i){
- editing=i;let p=state.pages[i]||{name:'New page',tiles:['month']}
- show('editor',state.pages[i]?'Edit page':'Add page',(state.pages[i]?'':row('weatherPreset','Use Weather preset','Choose panels'))+
- field('name','Page name',p.name)+'<div id="pageSlots">'+(p.weatherPage?weatherEditor(p.tiles):[0,1,2,3].map(n=>select('slot'+n,'Widget slot '+(n+1),n?{'':'None',...panels}:panels,p.tiles[n]||'')).join(''))+'</div>'+
+function editor(i,copy){
+ if(i>=100)return notice('Up to 100 pages')
+ editing=i;let p=copy||state.pages[i]||{name:'New page',tiles:['month']}
+ show('editor',state.pages[i]?'Edit page':'Add page',(state.pages[i]||copy?'':row('weatherPreset','Use Weather preset','Choose panels')+row('studio:templates','Page templates'))+
+ '<div id="pageStudio"></div>'+
+ field('name','Page name',p.name)+pageIconField(p)+'<div id="pageSlots">'+(p.weatherPage?weatherEditor(p.tiles,false,p.wx):[0,1,2,3].map(n=>select('slot'+n,'Widget slot '+(n+1),n?{'':'None',...panels}:panels,p.tiles[n]||'')).join(''))+'</div>'+
  select('days','Automatic rotation',{daily:'Every day',week:'Weekdays',off:'Manual only'},p.off?'off':p.week?'week':'daily')+
- field('from','Start',p.from,'time')+field('to','End',p.to,'time')+editButtons('savepage','Save page')+(i>0&&state.pages[i]?row('first','Move to front'):'')+(state.pages.length>1&&state.pages[i]?row('delete','Delete page'):''))
+ field('from','Start',p.from,'time')+field('to','End',p.to,'time')+editButtons('savepage','Save page')+(state.pages[i]?row('studio:copy','Duplicate page'):'')+(i>0&&state.pages[i]?row('first','Move to front'):'')+(state.pages.length>1&&state.pages[i]?row('delete','Delete page'):''))
+ startPageStudio(p,!!copy)
 }
 function filterApps(){
  const q=$('#search').value.trim().toLowerCase()
@@ -638,6 +660,18 @@ function act(action){
  last=Date.now()
  let [a,k]=action.split(':'),i=Number(k),val=id=>$('#'+id).value.trim()
  switch(a){
+ case 'crumb':return jumpMenu(i)
+ case 'recentSetting':if(!incognito&&screen==='settings'&&recentSettings.includes(k))act(recentDestinations[k][1]);return
+ case 'clearRecentSettings':recentSettings=[];return settings()
+ case 'resetSetting':return resetSettingMenu()
+ case 'resetField':return resetField(k)
+ case 'syncOverview':return syncOverview()
+ case 'syncReview':return reviewSync(k)
+ case 'syncCommit':return commitSync(k,action.split(':')[2])
+ case 'stopSharing':return styleDialog('Turn off appearance sharing?', '<p class="explain">Stop sending theme and landscape changes to all apps. Home widgets and calendar connections stay unchanged.</p>'+btn('syncCommit:all:off','Turn off sharing','primary'))
+ case 'homeLayout':return layoutSettings()
+ case 'saveHomeLayout':return saveLayoutSettings(val)
+ case 'toggleSky':state.homeLayout.collapsed=!state.homeLayout.collapsed;save();return render()
  case 'close':return requestExit(true)
  case 'personalData':return personalData()
  case 'askErase':return askErase(k)
@@ -664,6 +698,7 @@ function act(action){
   return
  }
  case 'pickDate':return pickDate(i)
+ case 'studio':return studioAction(k,action.split(':')[2])
  case 'grid':return gridAction(k)
  case 'panel':return devicePanel(k)
  case 'privacy':return privateSettings()
@@ -728,12 +763,13 @@ function act(action){
  case 'match':
   if(i!==searchSerial||incognito)return
   sourcesBridge?.select(i,Number(action.split(':')[2]));return goHome()
+ case 'bar':return barAction(k,action.split(':')[2])
  case 'pinChoice':return pinChoice(action.slice(10))
  case 'hiddenApps':return manageHidden()
  case 'hide':return toggleHidden(action.slice(5))
  case 'incognito':{
   const text=$('#query')?.value
-  incognito=!incognito;macroPending=null;render()
+  incognito=!incognito;recentSettings=[];macroPending=null;clearRecents();render()
   if(screen==='privacySettings')return privacySettings()
   command();$('#query').value=text;answers()
   return notice(incognito?'Learning paused until switched off or KRNL restarts':'Incognito off')
@@ -758,14 +794,16 @@ function act(action){
  case 'run':commandChosen(k);goHome();return act(cmds[k])
  case 'system':return systemInfo()
  case 'music':return mediaPanel()
+ case 'player':return switchPlayer(k)
  case 'media':
   if(k==='up'||k==='down'){
-   phone.media?.(k,0);setTimeout(()=>{if(screen==='media')mediaPanel(false)},300);return
+   phone.media?.(k,0);refreshVolumeSoon();return
   }
   if(playback.mode!=='session'||!playback[k])return notice('No supported media control')
   return phone.media?.(k,playback.id)
  case 'widgets':return customize()
  case 'widget':{
+  if(state.grid?.[k]?.locked)return notice('Unlock this widget in Arrange Home first')
   if(k==='notifications'&&!noticePrefs.enabled&&!state.widgets.includes(k))return noticeSettings()
   let y=sheet.scrollTop
   if(state.widgets.includes(k))state.widgets=state.widgets.filter(w=>w!==k)
@@ -773,7 +811,8 @@ function act(action){
   upgradeLayout(state)
   save();if(screen==='widgetInfo')widgetInfo(k);else customize();sheet.scrollTop=y;return
  }
- case 'adaptive':delete state.grid;upgradeLayout(state);save();return customize()
+ case 'adaptive':if(Object.values(state.grid||{}).some(p=>p.locked))return notice('Unlock widgets before switching to automatic layout')
+  delete state.grid;upgradeLayout(state);save();return customize()
  case 'defaults':return styleDialog('Reset Home widgets?', '<p class="explain">Restore the default widgets and remove custom sizes and positions. Pages, favorites and app connections stay unchanged.</p>'+btn('resetWidgets','Reset widgets','primary'))
  case 'resetWidgets':
   if(!modal.open||!['backup','widgets'].includes(screen))return
@@ -785,13 +824,13 @@ function act(action){
  case 'applyLayout':return applyLayout()
  case 'settings':return settings()
  case 'learning':return learningSettings()
- case 'toggleLearning':state.learning=state.learning===false;save();return learningSettings()
+ case 'toggleLearning':state.learning=state.learning===false;if(!state.learning)clearRecents();save();return learningSettings()
  case 'confirmClearUsage':
   modal.innerHTML='<h2 id="dialogTitle">Clear learned scores?</h2><p class="explain">Reset app and command rankings and time-based scores. Favorites and aliases stay unchanged.</p><div class="dialogButtons">'+btn('dismiss','Cancel')+btn('clearUsage','Clear','primary')+'</div>'
   return modal.showModal()
  case 'clearUsage':
   modal.close()
-  usage.clear()
+  usage.clear();clearRecents()
   backupUndo=null
   const periodsCleared=clearPeriods()
   render()
@@ -808,21 +847,8 @@ function act(action){
  case 'cancelEdit':case 'back':return goBack()
  case 'playlist':return playlist()
  case 'option':case 'adjust':case 'color':case 'storeColor':case 'design':return designAction(action)
- case 'landscapeSharing':
-  if(!state.shareLandscape&&!phone.acceptsLandscape?.())return notice('Enable landscape following in ZeroHour first')
-  state.shareLandscape=!state.shareLandscape;sharedScene='';save();return zeroSettings()
- case 'odmtLandscape':
-  if(!state.shareOdmtLandscape&&!phone.acceptsOdmtLandscape?.())return notice('Enable landscape following in ODMT first')
-  state.shareOdmtLandscape=!state.shareOdmtLandscape;odmtSceneSent='';save();return odmtSettings()
- case 'odmtSharing':
-  if(!state.shareOdmtTheme&&!phone.acceptsOdmtTheme?.())return notice('Choose Follow KRNL in ODMT first')
-  state.shareOdmtTheme=!state.shareOdmtTheme;sharedOdmt='';save();return odmtSettings()
- case 'lstnSharing':
-  if(!state.shareLstnTheme&&!phone.acceptsLstnTheme?.())return notice('Choose Follow KRNL in LSTN first')
-  state.shareLstnTheme=!state.shareLstnTheme;sharedLstn='';save();return lstnSettings()
- case 'themeSharing':
-  if(!state.shareTheme&&!phone.acceptsTheme?.())return notice('Enable a compatible ZeroHour receiver first')
-  state.shareTheme=!state.shareTheme;sharedName='';save();return zeroSettings()
+ case 'landscapeSharing':case 'odmtLandscape':case 'odmtSharing':case 'lstnSharing':case 'themeSharing':
+  return toggleAppSharing(a)
  case 'appearance':return appearance(true)
  case 'filterLooks':return filterLooks(k)
  case 'colors':return gallery(true)
@@ -838,7 +864,7 @@ function act(action){
   save();sendSpaceConfig();notice('Appearance applied');return appearance(true)
  case 'format':look.twelve=!look.twelve;return appearance()
  case 'feeds':return sources()
- case 'timing':return show('timing','Page rotation & sleep',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+editButtons('apply','Save schedule')+row('clear','Clear sleep times'))
+ case 'timing':return show('timing','Page rotation & sleep',select('interval','Page duration',{0:'Manual',15:'15 seconds',60:'1 minute',300:'5 minutes',900:'15 minutes',3600:'1 hour'},state.interval)+field('sleep','Sleep from',state.sleep,'time')+field('until','Wake at',state.until,'time')+row('clear','Clear sleep times')+row('resetSetting','Reset one setting')+editButtons('apply','Save schedule'))
  case 'clear':$('#sleep').value=$('#until').value='';return
  case 'retryWeather':fetchFeed('weather',true);notice('Retrying weather');return
  case 'refresh':if(state.offline)return notice('Offline mode is on');syncProton();update(true);notice('Requested feed refresh');if(screen==='connections')return;break
@@ -853,11 +879,12 @@ function act(action){
   const name=$('#name')
   if(!name.value.trim()||name.value===name.defaultValue)name.value='Weather'
   $('#pageSlots').innerHTML=weatherEditor(weatherDefaults,true)
-  sheet.querySelector('[data-action="weatherPreset"]').remove()
+  studioPageChange()
   return
  }
  case 'wx':return weatherDetail(k)
  case 'wxAlerts':return requestWeatherAlerts()
+ case 'wxGroup':return changeWeatherPanels('group')
  case 'wxChange':return changeWeatherPanels(k,action.split(':')[2])
  case 'first':
   if(hasDraft(false))return notice('Save your page before moving it')
@@ -870,7 +897,7 @@ function act(action){
   const weatherPage=!!$('#wxOrder')
   const tiles=weatherPage?val('wxOrder').split(','):[0,1,2,3].map(n=>val('slot'+n)).filter(Boolean)
   if(weatherPage&&!validWeatherPanels(tiles))return notice('Choose at least one weather panel')
-  state.pages[editing]={name:val('name')||'Page',tiles,...(weatherPage?{weatherPage:true}:{}),from:val('from'),to:val('to'),week:val('days')==='week',off:val('days')==='off'}
+  state.pages[editing]={...(pageIcon(val('pageIcon'))?{icon:val('pageIcon')}:{}),name:val('name')||'Page',tiles,...studioSizing(),...(weatherPage?{weatherPage:true,wx:wxDraft()}:{}),from:val('from'),to:val('to'),week:val('days')==='week',off:val('days')==='off'}
   index=editing;main.scrollTop=0
   if(weatherPage)ensureWeatherForecast()
   break
@@ -896,7 +923,7 @@ document.onclick=e=>{
   clockTimer=setTimeout(()=>clockTimer=null,340);return
  }
  const b=e.target.closest('button');if(b)act(b.dataset.action)}
-document.onkeydown=e=>{if(e.target.matches?.('input[data-picker]')&&['Enter',' '].includes(e.key)){e.preventDefault();return openPicker(e.target)}if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&['protonLink','sourceInput'].includes(e.target.id)){e.preventDefault();return e.target.id==='protonLink'?act('protonConnect'):modal.querySelector('.primary').click()}if(e.key==='Enter'&&e.target.id==='query'){e.preventDefault();if(!modal.open)$('#answers button:not(.pinChoice):not([data-action="web"])')?.click()}}
+document.onkeydown=e=>{if(e.isComposing||commandKey(e))return;if(e.target.matches?.('input[data-picker]')&&['Enter',' '].includes(e.key)){e.preventDefault();return openPicker(e.target)}if(e.key==='Escape'){e.preventDefault();return goBack()}if(e.key==='Enter'&&['protonLink','sourceInput'].includes(e.target.id)){e.preventDefault();return e.target.id==='protonLink'?act('protonConnect'):modal.querySelector('.primary').click()}if(e.key==='Enter'&&e.target.id==='query'){e.preventDefault();if(!modal.open)selectedCommand()?.click()}}
 let start,pair,holdTimer,suppressUntil=0,clockTimer
 function clockTap(){
  if(!canSpace||!spacePrefs.double)return phone.open('alarm')
@@ -942,7 +969,7 @@ main.addEventListener('touchend',e=>{
  if(!start||sleeping())return
  let x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
  stopGesture()
- if(e.target.closest('.wxHours')&&Math.abs(x)>Math.abs(y))return
+ if(e.target.closest('.wxHours,.wxPlot,nav')&&Math.abs(x)>Math.abs(y))return
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)){e.preventDefault();move(x<0?1:-1)}
  else if(y< -85&&!e.target.closest('.homepage:not(.terminal) .w-rss')&&main.scrollHeight<=main.clientHeight){e.preventDefault();act('apps')}
 },{passive:false})
@@ -954,6 +981,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function resumeHome(){
  odmtSceneSent=sharedOdmt=sharedLstn=sharedName=sharedScene=''
+ if(screen==='syncOverview'&&!modal.open)syncOverview()
  if(screen==='lstn')lstnSettings()
  if(screen==='connections')appConnections()
  if(screen==='odmt')odmtSettings()
@@ -975,5 +1003,6 @@ setInterval(()=>{
  }
  else if(state.end&&state.end>=Date.now()-1500&&!screen&&(state.pages[index]?.tiles||state.widgets).includes('focus'))render()
 },1000)
+window.addEventListener('resize',()=>{fitClock();fitDashboard()})
 resumeHome()
 if(records.blocked?.size)notice('Protected storage unavailable. Unlock and restart KRNL to retry.')

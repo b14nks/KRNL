@@ -267,6 +267,8 @@ public class Home extends Activity {
 
     data.put("volume",audio.getStreamVolume(AudioManager.STREAM_MUSIC));
     data.put("max",audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+    data.put("fixedVolume",audio.isVolumeFixed());
+    if(Build.VERSION.SDK_INT>=28)data.put("minVolume",audio.getStreamMinVolume(AudioManager.STREAM_MUSIC));
     data.put("charge",getSystemService(BatteryManager.class).isCharging());
     data.put("saver",getSystemService(PowerManager.class).isPowerSaveMode());
     data.put("version",Build.VERSION.RELEASE);
@@ -297,6 +299,20 @@ public class Home extends Activity {
   }
   @JavascriptInterface public void mediaArt(int id,int revision){
    runOnUiThread(()->playing.requestArt(id,revision));
+  }
+  @JavascriptInterface public void mediaSeek(int id,long position){
+   runOnUiThread(()->playing.seek(id,position));
+  }
+  @JavascriptInterface public void mediaVolume(int level){
+   runOnUiThread(()->{
+    try{
+     AudioManager audio=getSystemService(AudioManager.class);
+     int stream=AudioManager.STREAM_MUSIC;
+     int min=Build.VERSION.SDK_INT>=28?audio.getStreamMinVolume(stream):0;
+     if(!audio.isVolumeFixed()&&level>=min&&level<=audio.getStreamMaxVolume(stream))
+      audio.setStreamVolume(stream,level,0);
+    }catch(Exception e){js("notice('Media volume unavailable')");}
+   });
   }
   @JavascriptInterface public void media(String action,int id){
    runOnUiThread(()->{
@@ -401,6 +417,16 @@ public class Home extends Activity {
   @JavascriptInterface public String versionName(){
    try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
    catch(PackageManager.NameNotFoundException e){return "Unknown";}
+  }
+  @JavascriptInterface public void appInfo(String id){
+   runOnUiThread(()->{
+    ComponentName target=apps.get(id);
+    if(target==null)return;
+    try{
+     startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+       Uri.fromParts("package",target.getPackageName(),null)));
+    }catch(RuntimeException e){js("notice('App info unavailable')");}
+   });
   }
   @JavascriptInterface public void open(String id){
    runOnUiThread(()->{

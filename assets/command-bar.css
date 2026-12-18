@@ -1,0 +1,21 @@
+.queryLine{display:flex;align-items:center;gap:4px}
+.queryLine #query{flex:1;min-width:0;margin:0}
+.queryLine button,.barForget{min-width:48px;min-height:48px;font-size:22px}
+.searchTools{gap:4px;margin:4px 0;flex-wrap:wrap}
+.searchTools button{min-height:48px;min-width:48px;padding-inline:6px;white-space:normal}
+.searchTools .privateSearch{background:var(--fg);color:var(--bg);border-radius:var(--radius)}
+.incognitoHint{margin:0 0 12px;display:block;white-space:normal}
+#completeChoice{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:8px 12px;background:var(--panel);color:var(--fg);border-inline-start:3px solid var(--accent);min-height:48px}
+#completeChoice[hidden]{display:none}
+#answers .row{min-height:48px;flex:1}
+#answers .row svg{flex:none;width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#answers .row span{flex:1;min-width:0;text-align:left}
+#answers .row:has(svg){touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+#answers button.barSelected{outline:2px solid var(--fg);outline-offset:-2px;background:var(--panel)}
+#answers .pinChoice{min-width:48px}
+.barHint{width:1px;height:1px;clip-path:inset(50%);overflow:hidden;position:absolute}
+dialog .searchItem .row{flex:1}
+@media(max-width:360px){#answers .row:has(svg){display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 7px}
+ #answers .row:has(svg) svg{grid-row:1/3}
+ #answers .row:has(svg) b{max-width:100%;text-align:left;font-size:12px}
+}

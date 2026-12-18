@@ -3,7 +3,7 @@
 // Navigation only. A page jump never changes a rotation rule or the saved page order.
 function launcherMenu(){
  const pageLink=(i,label)=>'<button class="row pageLink" data-action="page:'+i+'"'+
-  (index===i?' aria-current="page"':'')+'><span>'+esc(label)+'</span><b>'+(index===i?'Current':'›')+'</b></button>'
+  (index===i?' aria-current="page"':'')+'><span>'+(i<0?'':pageGlyph(state.pages[i]))+esc(label)+'</span><b>'+(index===i?'Current':'›')+'</b></button>'
  show('launcherMenu','KRNL',
   '<div class="launcherActions">'+btn('quickTools',toolIcon('tools')+'Quick Tools','primary')+
   btn('editHome',toolIcon('grid')+'Edit Home')+'</div>'+

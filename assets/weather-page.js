@@ -12,39 +12,11 @@ function needsWeatherForecast(){
 function ensureWeatherForecast(){
  if(needsWeatherForecast())fetchFeed('weather')
 }
-function weatherEditor(keys,fresh=false){
+function weatherEditor(keys,fresh=false,raw){
+ const layout=wxLayout(raw),settings=esc(JSON.stringify(layout))
  const value=keys.join(',')
  return '<input id="wxOrder" type="hidden" data-initial="'+(fresh?'':value)+'" value="'+value+'">'+
-  '<div id="wxList">'+weatherChoices(keys)+'</div>'
-}
-function weatherChoices(keys){
- const control=(key,op,label,icon)=>'<button type="button" data-action="wxChange:'+op+':'+key+'" aria-label="'+esc(label+' '+weatherPanels[key])+'">'+icon+'</button>'
- const hidden=Object.keys(weatherPanels).filter(k=>!keys.includes(k))
- return '<p>Shown · '+keys.length+'</p><div class="explain">Move panels with the arrows. Changes apply when you save the page.</div>'+
-  keys.map((k,i)=>'<div class="wxChoice"><span>'+esc(weatherPanels[k])+'</span>'+
-   (i?control(k,'up','Move up','↑'):'<i></i>')+(i<keys.length-1?control(k,'down','Move down','↓'):'<i></i>')+
-   control(k,'hide','Hide','−')+'</div>').join('')+
-  (hidden.length?'<p>Available panels</p>'+hidden.map(k=>'<div class="wxChoice"><span>'+esc(weatherPanels[k])+'</span>'+control(k,'add','Show','＋')+'</div>').join(''):'')+
-  '<div class="explain">Air quality and pollen use Open-Meteo’s air service. Alerts and radar require separate taps.</div>'
-}
-function changeWeatherPanels(op,key){
- const order=$('#wxOrder')
- if(!order||screen!=='editor'||!known(key,weatherPanels))return
- const keys=order.value.split(','),i=keys.indexOf(key)
- if(op==='add'&&i<0)keys.push(key)
- else if(op==='hide'&&i>=0){
-  if(keys.length===1)return notice('Keep at least one panel')
-  keys.splice(i,1)
- }else if(i>=0&&(op==='up'||op==='down')){
-  const n=i+(op==='up'?-1:1)
-  if(n<0||n>=keys.length)return
-  keys.splice(n,0,keys.splice(i,1)[0])
- }else return
- order.value=keys.join(',')
- $('#wxList').innerHTML=weatherChoices(keys)
- const next=op==='hide'?keys[Math.min(i,keys.length-1)]:key
- const target=$('[data-action="wxChange:'+op+':'+next+'"]')||$('[data-action="wxChange:hide:'+next+'"]')
- target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})
+  '<input id="wxLayout" type="hidden" data-initial="'+settings+'" value="'+settings+'"><div id="wxList">'+wxEditorRows(keys,layout)+'</div>'
 }
 const wxNum=Number.isFinite
 const wxTemp=t=>wxNum(t)?Math.round(state.f?t*1.8+32:t)+'°':'—'
@@ -59,10 +31,10 @@ function wxHours(d,v){
 const wxSmall=s=>'<small>'+esc(s)+'</small>'
 const wxBig=s=>'<strong>'+esc(s)+'</strong>'
 const wxSvg=(w,h,body)=>'<svg class="wxArt" viewBox="0 0 '+w+' '+h+'" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'+body+'</svg>'
-function wxGraph(hours,h,now){
+function wxGraph(hours,h,now,v){
  const a=hours.map(x=>h.temperature_2m?.[x.i]),b=hours.map(x=>h.apparent_temperature?.[x.i])
  const vals=a.concat(b).filter(wxNum)
- if(vals.length<2||hours.length<2)return wxSmall('Temperature curve unavailable')
+ if(![a,b].some(series=>series.filter(wxNum).length>=2))return wxSmall('Temperature curve unavailable')
  const min=Math.min(...vals),max=Math.max(...vals)
  const x=i=>6+288*i/(hours.length-1),y=t=>max===min?38:65-54*(t-min)/(max-min)
  function series(arr,cls){
@@ -70,9 +42,9 @@ function wxGraph(hours,h,now){
    arr.map((t,i)=>wxNum(t)?'<circle cx="'+x(i)+'" cy="'+y(t)+'" r="1.8" fill="currentColor" stroke="none"/>':'').join('')+'</g>'
  }
  const mark=x((now-hours[0].t)/3600)
- return wxSvg(300,76,'<path class="wxGrid" d="M6 11H294 M6 38H294 M6 65H294"/>'+
-  (mark>=6&&mark<=294?'<path d="M'+mark+' 3V73" stroke-dasharray="2 3"/>':'')+series(b,'wxFeels')+series(a,'wxActual'))+
-  wxSmall('Range '+wxTemp(min)+' – '+wxTemp(max)+' · '+(document.body.dataset.theme==='Nothing'?'faint dots':'dashes')+' show feels like')
+ return wxChart(hours,h,v,wxSvg(300,76,'<path class="wxGrid" d="M6 11H294 M6 38H294 M6 65H294"/>'+
+  (mark>=6&&mark<=294?'<path d="M'+mark+' 3V73" stroke-dasharray="2 3"/>':'')+series(b,'wxFeels')+series(a,'wxActual')))+
+  wxSmall('Range '+wxTemp(min)+' – '+wxTemp(max)+(b.some(wxNum)?' · '+(document.body.dataset.theme==='Nothing'?'faint dots':'dashes')+' show feels like':''))
 }
 function wxCompass(current){
  const n=current.wind_direction_10m
@@ -138,7 +110,7 @@ function wxPanel(k,d,v,detail=false){
    wxSmall('Full moon ≈ '+new Date(next*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:v?.timezone||'UTC'}))
  }
  if(!v)return wxSmall(!state.weather?'Set weather city':weatherError||'Forecast unavailable')
- if(k==='weather')return tile(k,d)
+ if(k==='weather')return wxHero(v,d)
  if(k==='wind')return wxCompass(v.current)+windTile(cache.weather)
  if(k==='astronomy'||k==='rain')return tile(k,d)
  const h=v.hourly||{},daily=v.daily,c=v.current,air=v.air||{},idx=forecastDay(d,v)
@@ -158,10 +130,10 @@ function wxPanel(k,d,v,detail=false){
  if(k==='hourly'||k==='graph'){
   if(!hours.length)return missing
   const data=hours.slice(0,24)
-  const graph=wxGraph(data,h,now)
-  if(k==='graph'&&!detail)return graph+'<div class="wxEnds">'+[0,Math.floor(data.length/2),data.length-1].map(n=>'<span>'+esc(cityTime(data[n].t,v))+'</span>').join('')+'</div>'
+  const graph=detail||k==='graph'?wxGraph(data,h,now,v):''
+  if(k==='graph'&&!detail)return graph
   if(detail)return graph+'<p>Hour · temperature / feels like · precipitation</p>'+data.map(x=>stat(cityTime(x.t,v),wxTemp(h.temperature_2m?.[x.i])+' / '+wxTemp(h.apparent_temperature?.[x.i])+' · '+wxPct(h.precipitation_probability?.[x.i]))).join('')
-  return '<div class="wxHours">'+data.map(x=>'<div>'+wxSmall(cityTime(x.t,v))+wxBig(wxTemp(h.temperature_2m?.[x.i]))+
+  return '<div class="wxHours" tabindex="0" role="region" aria-label="Hourly forecast, scroll horizontally">'+data.map(x=>'<div>'+wxSmall(cityTime(x.t,v))+wxBig(wxTemp(h.temperature_2m?.[x.i]))+
    wxSmall(wxNum(h.weather_code?.[x.i])?conditions(h.weather_code[x.i]):'—')+wxSmall(wxPct(h.precipitation_probability?.[x.i]))+'</div>').join('')+'</div>'
  }
  if(k==='rainTime')return (wxRainTime(d,h,hours)||missing)+wxSmall('Hourly estimate')
@@ -230,11 +202,14 @@ function wxPanel(k,d,v,detail=false){
 }
 let alertTicket=0,alertState=null,openWeatherPanel=''
 function resetWeatherAlerts(){alertTicket++;alertState=null}
+function wxAlertFor(v){
+ return alertState&&alertState.source===state.weather&&alertState.lat===v?.pointLat&&alertState.lon===v?.pointLon?alertState:null
+}
 function wxAlerts(v,detail){
  if(!v)return wxSmall('Set a weather city and refresh')
  if(v.country&&!['US','PR','GU','VI','AS','MP'].includes(v.country))return wxSmall('Outside U.S. alert coverage')
  if(state.offline)return wxSmall('Alerts unavailable offline')
- const a=alertState?.source===state.weather?alertState:null
+ const a=wxAlertFor(v)
  const action=detail?'<p class="explain">Check U.S. National Weather Service alerts for the forecast location, rounded to 3 decimal places. On demand only. Keep official emergency alerts enabled.</p>'+row('wxAlerts','Check NWS alerts','↻'):''
  if(a?.pending)return wxSmall('Checking alerts…')
  if(!a?.items)return wxBig(a?'Check unavailable':'Check U.S. alerts')+wxSmall('National Weather Service')+action
@@ -246,34 +221,39 @@ function wxAlerts(v,detail){
 }
 function requestWeatherAlerts(){
  const v=cache.weather?.data
- if(state.offline||screen!=='weatherDetail'||openWeatherPanel!=='alerts'||alertState?.pending)return
+ if(state.offline||screen!=='weatherDetail'||openWeatherPanel!=='alerts'||wxAlertFor(v)?.pending)return
  if(!phone.weatherAlerts||!wxNum(v?.pointLat)||!wxNum(v?.pointLon))return notice('Alerts unavailable. Refresh the forecast.')
- alertState={source:state.weather,pending:true}
+ alertState={source:state.weather,lat:v.pointLat,lon:v.pointLon,pending:true}
  weatherDetail('alerts')
  const ticket=++alertTicket
  try{phone.weatherAlerts(ticket,v.pointLat,v.pointLon)}catch{receiveWeatherAlerts(ticket,null)}
 }
 function receiveWeatherAlerts(ticket,items){
- if(ticket!==alertTicket||state.offline||!alertState||alertState.source!==state.weather)return
+ if(ticket!==alertTicket||state.offline||!wxAlertFor(cache.weather?.data))return
  const valid=Array.isArray(items)&&items.every(e=>typeof e?.event==='string'&&wxNum(Date.parse(e.expires)))
- alertState={source:state.weather,time:Date.now(),items:valid?items:null}
+ alertState={...alertState,pending:false,time:Date.now(),items:valid?items:null}
  render()
  if(screen==='weatherDetail'&&openWeatherPanel==='alerts')weatherDetail('alerts')
 }
 function weatherPage(page,d){
  const entry=cache.weather,v=entry?.data
- const source=v?v.city+' · '+(staleForecast(entry)?'Cached '+new Date(entry.time).toLocaleDateString()+' ':'')+cityTime(entry.time/1000,v)+' · '+(v.timezone||'UTC').replaceAll('_',' '):
+ const source=v?v.city+' · '+wxFresh(entry)+' · '+cityTime(+d/1000,v)+' local':
   !state.weather?'Set a weather city':weatherError||(state.offline?'Offline · no cached forecast':'Waiting for forecast')
- const full=['alerts','weather','hourly','graph','week']
+ const layout=wxLayout(page.wx)
+ const a=wxAlertFor(v),now=Date.now()
+ const active=v&&page.tiles.includes('alerts')&&!state.offline&&a&&now>=a.time&&now-a.time<600000&&a.items?.find(e=>Date.parse(e.expires)>now&&(!e.ends||Date.parse(e.ends)>now))
+ const banner=active?btn('wx:alerts',esc('NWS · '+active.event+' · Checked '+cityTime(a.time/1000,v)),'wxWarning'):''
+ let count=0
  return '<div class="wxTools">'+btn('feeds',esc(source),'wxSource')+btn('edit:'+index,'Edit panels')+'</div>'+
-  '<section class="wxPage">'+page.tiles.map((k,i)=>{
+  banner+'<section class="wxPage">'+wxSections(page.tiles,layout).map(([label,items])=>(label?'<h2 class="wxTopic">'+label+'</h2>':'')+items.map(k=>{
+   const i=count++
    const title='<h3><span class="wxTitle">'+(isEva()?pad(i+1)+' / ':'')+esc(weatherPanels[k])+'</span><span>↗</span></h3>'
-   const classes='tile wxCard wx-'+k+(full.includes(k)?' wxWide':'')
+   const classes='tile wxCard wx-'+k+(wxWide(k,layout)?' wxWide':' wxSmall')
    const content=wxPanel(k,d,v)
-   if(k==='hourly')return '<div class="'+classes+'">'+btn('wx:hourly',title,'wxExpand')+content+'</div>'
+   if(k==='hourly'||k==='graph'&&content.includes('wxChart'))return '<div class="'+classes+'">'+btn('wx:'+k,title,'wxExpand')+content+'</div>'
    const action=!v&&k!=='moon'&&k!=='astronomy'&&k!=='wind'?'feeds':['weather','astronomy','wind','rain'].includes(k)?'tile:'+k:'wx:'+k
    return btn(action,title+content,classes)
-  }).join('')+'</section><div class="wxSources">'+wxSmall('Open-Meteo'+(page.tiles.some(k=>k==='air'||k==='pollen')?' · CAMS air forecasts':''))+
+  }).join('')).join('')+'</section><div class="wxSources">'+wxSmall('Open-Meteo'+(page.tiles.some(k=>k==='air'||k==='pollen')?' · CAMS air forecasts':''))+
   (state.weather&&!state.offline?btn('sky:update','Refresh forecast ↻'):'')+'</div>'
 }
 function weatherDetail(key){

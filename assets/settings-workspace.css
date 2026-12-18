@@ -1,0 +1,29 @@
+.menuPath{line-height:1.4;margin:0 0 8px;overflow-wrap:anywhere}
+.menuPath button{min-height:48px;min-width:48px;padding-inline:3px;white-space:normal;overflow-wrap:anywhere;color:var(--fg);font:inherit;text-align:left;max-width:100%;border-bottom:1px solid var(--line)}
+aside details{margin:8px 0;border-block:1px solid var(--line)}
+aside summary{cursor:pointer;min-height:48px;line-height:1.4;padding:13px 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+aside #recentSettings[hidden]{display:none}
+aside details:not([open])>:not(summary){display:none}
+.connectionLink small,.shareSample small{display:block;font-size:13px;line-height:1.35;text-transform:none;letter-spacing:0;margin:4px 0 0;color:var(--muted)}
+aside .row.connectionLink{padding-block:14px}
+.shareSample,#layoutSample,.syncGroup{padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin:10px 0;overflow-wrap:anywhere}
+.shareSample{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.syncGroup h3{color:var(--accent);margin:0 0 4px}
+.syncGroup .row:last-child{border-bottom:0}
+#layoutSample{text-align:center;font-size:13px}
+.sampleSky{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 6px);border-bottom:1px solid var(--accent)}
+.sampleTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:9px 0}
+.sampleTiles span{background:var(--bg);padding:7px 3px;border-radius:var(--radius)}
+.sampleTiles span:last-child:nth-child(3){grid-column:1/-1;color:var(--muted)}
+#layoutSample small{display:block;margin:8px 0 0}
+aside:is([data-screen=homeLayout],[data-screen=timing],[data-screen=aliasEditor],[data-screen=editor],[data-screen=pageOrder],[data-screen=layoutTransfer]) .editButtons{position:sticky;bottom:0;z-index:1;background:var(--bg);margin-bottom:0;padding:8px 0}
+aside:has(.editButtons){scroll-padding-bottom:94px}
+aside:is([data-screen=homeLayout],[data-screen=timing],[data-screen=aliasEditor],[data-screen=editor],[data-screen=pageOrder],[data-screen=layoutTransfer]){padding-bottom:0}
+@media(min-height:630px){
+ aside[data-screen=homeLayout] #layoutSample.canStick{position:sticky;top:var(--sampleTop,52px);z-index:1;margin-top:0}
+ aside[data-screen=homeLayout] header{z-index:2}
+ aside[data-screen=homeLayout]{scroll-padding-top:var(--sampleOffset,260px)}
+}
+@media(max-height:400px){aside[data-screen] .editButtons{position:static!important}}
+body[data-theme^="EVA-UI"] :is(.shareSample,.syncGroup,#layoutSample){border-radius:0;border-left:3px solid var(--accent)}
+body[data-theme="Frutiger Aero"]:not(.customPalette) :is(.shareSample,.syncGroup,#layoutSample){background:linear-gradient(#ffffffdc,#d6faffc9);border-color:white}

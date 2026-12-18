@@ -27,4 +27,12 @@ final class MediaPolicy {
   return visible&&id==selected&&revision>0&&revision==current;
  }
  static boolean progress(long position,long duration){return duration>0&&position>=0&&position<=duration;}
+ static boolean canSeek(int request,int current,boolean supported,long position,long duration,long target){
+  return request==current&&supported&&progress(position,duration)&&progress(target,duration);
+ }
+ static <T> T adjacent(java.util.List<T> snapshot,T current,int direction,int request,int generation){
+  int i=snapshot.indexOf(current);
+  if(request!=generation||i<0||snapshot.size()<2||(direction!=1&&direction!=-1))return null;
+  return snapshot.get((i+direction+snapshot.size())%snapshot.size());
+ }
 }

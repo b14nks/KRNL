@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="45" android:versionName="1.25">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.krnl.home" android:versionCode="46" android:versionName="1.26">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <permission android:name="app.krnl.home.permission.SHARE_THEME" android:protectionLevel="signature"/>
  <uses-permission android:name="app.krnl.home.permission.SHARE_THEME"/>

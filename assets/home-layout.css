@@ -1,0 +1,40 @@
+/* Keep the period solid even when the clock uses outlined digits. */
+main .clock h1 sup{color:var(--fg);-webkit-text-stroke:0;letter-spacing:.08em}
+@media(orientation:landscape){
+ body[data-theme="Frutiger Aero"]:not(.customPalette) main .clock:is(button):before,
+ body[data-theme="Frutiger Aero"]:not(.customPalette) main .clock:is(button):after{display:none}
+}
+main nav button,main header button,main .prompt,aside header button,aside header button:last-child,.editButtons button{min-height:48px;min-width:48px}
+main nav button:not(.mediaTab),main nav button.mediaTab{flex:none;min-width:48px}
+main nav{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+main nav.pageTabs button{font-size:14px;max-width:65%;padding-inline:10px}
+main nav.pageTabs button[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:6px}
+aside .editButtons button.primary:not(:only-child){flex:1 1 0;white-space:normal;overflow-wrap:anywhere}
+main footer button{min-height:48px}
+main footer:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+main footer:has(button:nth-child(5)) .primary{grid-column:1/-1}
+main nav.pageTabs{position:sticky;bottom:0;z-index:2;background:var(--bg)}
+main:has(.pageTabs){scroll-padding-bottom:60px}
+main.pinnedBar:has(.pageTabs){scroll-padding-bottom:116px}
+main.pinnedBar nav.pageTabs{bottom:48px}
+main.pinnedBar nav.pageTabs+.prompt{margin-top:0}
+body main.pinnedBar .prompt,body main nav.pageTabs{background-color:var(--bg)}
+@media(max-height:440px){main nav.pageTabs{position:static}}
+.pageGlyph{margin-right:5px;font:16px system-ui}
+main .skyToggle{display:block;padding:0;border:0;background:transparent;overflow:visible;margin-block:4px}
+.skyToggle canvas.landscape{height:max(48px,min(22vw,11vh))}
+.skyToggle[aria-expanded=false] canvas.landscape{height:30px}
+main .skyToggle[aria-expanded=false]{min-height:48px;margin:0}
+@media(orientation:landscape){main .skyToggle{display:none}}
+main.pinnedBar{scroll-padding-bottom:64px}
+main.pinnedBar .prompt{position:sticky;bottom:0;z-index:2;background:var(--bg);box-shadow:0 6px 0 6px var(--bg)}
+body main.homepage[data-density=compact] .dashboard{gap:3px}
+body main.homepage[data-density=compact] .dashboard .tile{padding-block:4px}
+body main.homepage[data-density=spacious] .dashboard{gap:13px}
+body main.homepage[data-density=spacious] .dashboard:not(.customGrid) .tile{padding-block:11px}
+main .emptyWidgets{margin:auto;min-height:48px;white-space:normal}
+main.homepage.fitDashboard{padding-block:4px 6px}
+main.homepage.fitDashboard .skyToggle{margin-block:0}
+main.homepage.fitDashboard .dashboard{margin-top:6px}
+main.homepage.fitDashboard footer{padding-top:5px}
+main.terminal.fitDashboard[data-density=comfortable] .dashboard:not(.customGrid) :is(.tile,.player){min-height:48px;padding-block:6px}

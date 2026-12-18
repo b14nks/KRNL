@@ -10,10 +10,10 @@ const backupClock=v=>{backupCheck(v===''||typeof v==='string'&&/^([01]\d|2[0-3])
 const backupCopy=v=>JSON.parse(JSON.stringify(v))
 function profileData(withScores){
  const s=state
- const config={theme:s.theme,scene:s.scene,design:designPrefs(s.design),widgets:s.widgets,
+ const config={homeLayout:homePrefs(s.homeLayout),theme:s.theme,scene:s.scene,design:designPrefs(s.design),widgets:s.widgets,
   hostLayout:s.hostLayout,grid:s.grid?arrange(s.widgets,s.grid):null,interval:s.interval,zone:s.zone,minutes:s.minutes,
   sleep:s.sleep||'',until:s.until||'',learning:s.learning!==false,
-  pages:s.pages.map(p=>({name:p.name,tiles:p.tiles,...(p.weatherPage?{weatherPage:true}:{}),from:p.from||'',to:p.to||'',week:!!p.week,off:!!p.off})),
+  pages:s.pages.map(p=>({name:p.name,...pageSizing(p),...(pageIcon(p.icon)?{icon:p.icon}:{}),tiles:p.tiles,...(p.weatherPage?{weatherPage:true,wx:wxLayout(p.wx)}:{}),from:p.from||'',to:p.to||'',week:!!p.week,off:!!p.off})),
   context:{enabled:contextPrefs.enabled,times:contextPrefs.times,picks:contextPrefs.picks},
   hiddenApps:s.hiddenApps,fav:s.fav,pins:s.pins,aliases:s.aliases.map(([name,target])=>[name,target]),
   macros:s.macros.map(({id,name,steps})=>({id,name,steps:steps.map(({kind,value})=>({kind,value:kind==='note'?'':value}))}))}
@@ -58,7 +58,7 @@ function readProfile(data){
   for(const k of out.widgets){
    const p=s.grid[k]
    backupCheck(fits(p,out.grid))
-   out.grid[k]={x:p.x,y:p.y,size:p.size}
+   out.grid[k]={x:p.x,y:p.y,size:p.size,...(p.locked===true?{locked:true}:{})}
   }
  }
  backupCheck([0,15,60,300,900,3600].includes(s.interval)&&Number.isFinite(s.minutes)&&s.minutes>=1&&s.minutes<=180)
@@ -66,19 +66,21 @@ function readProfile(data){
  out.zone=backupString(s.zone,100)
  new Intl.DateTimeFormat('en',{timeZone:out.zone})
  out.sleep=backupClock(s.sleep);out.until=backupClock(s.until)
+ out.homeLayout=homePrefs(s.homeLayout)
  out.pages=backupList(s.pages,100).map(p=>{
   const weather=p.weatherPage===true,tiles=backupList(p.tiles,weather?Object.keys(weatherPanels).length:4)
   backupCheck((weather?validWeatherPanels(tiles):tiles.every(t=>known(t,panels)))&&typeof p.off==='boolean'&&typeof p.week==='boolean')
-  return {name:backupString(p.name,128),tiles,...(weather?{weatherPage:true}:{}),from:backupClock(p.from),to:backupClock(p.to),off:p.off,week:p.week}
+  return {name:backupString(p.name,128),...pageSizing(p),...(pageIcon(p.icon)?{icon:p.icon}:{}),tiles,...(weather?{weatherPage:true,wx:wxLayout(p.wx)}:{}),from:backupClock(p.from),to:backupClock(p.to),off:p.off,week:p.week}
  })
  backupCheck(out.pages.length>0)
  const c=s.context
  backupCheck(validTimes(c.times)&&typeof c.enabled==='boolean'&&backupList(c.picks,4).length===4)
  out.context={enabled:c.enabled,times:c.times,picks:c.picks.map(ids=>visibleList(ids,3)),learn:contextPrefs.learn}
- out.aliases=backupList(s.aliases).map(pair=>{
+ out.aliases=backupList(s.aliases).flatMap(pair=>{
   const [key,target]=backupList(pair,2)
-  backupCheck(/^[a-z0-9_]+$/.test(backupString(key,180))&&known(target,cmds))
-  return [key,target]
+  backupCheck(/^[a-z0-9_]+$/.test(backupString(key,180))&&(known(target,cmds)||typeof target==='string'&&target.startsWith('open:')))
+  if(target.startsWith('open:')&&!visible(target.slice(5)))return []
+  return [[key,target]]
  })
  const ids=new Set()
  let blankNotes=0
@@ -137,8 +139,9 @@ function backupMenu(message=''){
   row('backup:export','Create encrypted backup')+row('backup:import','Restore from file')+row('layoutTransfer','Share layout')+
   (backupUndo?row('backup:undo','Undo last restore','Review'):'')+
   row('defaults','Reset Home widgets')+
+  '<details><summary>Backup contents and exclusions</summary>'+
   '<p class="explain">Back up themes, pages, widget positions, favorites, hidden apps, aliases, pins, context settings and macros. Learned scores are optional. Choose a device folder to keep your file local.</p>'+
-  '<p class="explain">Includes your page and macro names. Excludes notes, macro note text, events, contacts, Private Space, notifications, passwords, feed settings, Android grants and sharing consent. Android supplies live shortcuts and hosted widgets on each device.</p>'+
+  '<p class="explain">Includes your page and macro names. Excludes notes, macro note text, events, contacts, Private Space, notifications, passwords, feed settings, Android grants and sharing consent. Android supplies live shortcuts and hosted widgets on each device.</p></details>'+
   '<p class="explain">Keep your password safe. KRNL cannot recover it. Undo is available until the launcher process restarts or you perform another restore.</p>')
 }
 function backupPassword(exporting,retry=false){

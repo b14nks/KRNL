@@ -88,26 +88,33 @@ function skyPanel(which){
   (hours.length?'<p>Hour ending · chance / amount</p>'+hours.map(x=>stat(x.at+(x.soon?' · '+x.type:''),x.chance+'%'+(x.mm==null?'':' · '+x.mm+' mm'))).join(''):'')+manage)
 }
 function stat(a,b){return '<div class="row"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>'}
-let radarJob=0
+let radarJob=0,radarOrigin=''
+function radarPoint(v){
+ return [Math.round((v.pointLat??v.latitude)*10),Math.round((v.pointLon??v.longitude)*10)]
+}
 function radarPrompt(v){
  if(state.offline)return '<p>Radar unavailable offline</p>'
- if(!Number.isFinite(v.latitude)||!Number.isFinite(v.longitude)||Math.abs(v.latitude)>85||Math.abs(v.longitude)>180)return '<p>Radar location unavailable</p>'
- return '<p class="explain">Loading a snapshot shares the forecast location rounded to 0.1° with RainViewer. Coverage varies.</p>'+row('sky:radar','Load RainViewer radar')
+ const [lat,lon]=radarPoint(v)
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>850||Math.abs(lon)>1800)return '<p>Radar location unavailable</p>'
+ return '<h3>'+esc(v.city)+'</h3><p class="explain">Loading a snapshot shares the forecast location rounded to 0.1° with RainViewer. Coverage varies.</p>'+row('sky:radar','Load RainViewer radar')
 }
 function loadRadar(v){
  const target=$('#radar')
  if(!['rain','radarMap'].includes(screen)||!target||!v||state.offline||!phone.radar)return notice('Radar unavailable')
  target.innerHTML='<p>Loading radar…</p>'
- phone.radar(++radarJob,Math.round(v.latitude*10),Math.round(v.longitude*10))
+ const point=radarPoint(v)
+ radarOrigin=point.join(',')
+ phone.radar(++radarJob,...point)
 }
 function receiveRadar(id,time,image){
  const target=$('#radar')
- if(id!==radarJob||!target||!['rain','radarMap'].includes(screen)||document.hidden||state.offline||!cache.weather)return
+ if(id!==radarJob||!target||!['rain','radarMap'].includes(screen)||document.hidden||state.offline||!cache.weather?.data)return
+ if(radarOrigin!==radarPoint(cache.weather.data).join(',')){target.innerHTML=radarPrompt(cache.weather.data);return}
  if(!Number.isFinite(time)||Math.abs(Date.now()/1000-time)>3600||typeof image!=='string'||image.length>700000||!/^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(image)){
   target.innerHTML='<p>Recent radar unavailable</p>'+radarPrompt(cache.weather.data);return
  }
  target.innerHTML='<div class="radarFrame"><img alt="Radar centered near forecast location" src="data:image/png;base64,'+image+'"></div>'+btn('radarZoom','Zoom in','wxZoom')+
-  '<p class="explain">RainViewer · '+esc(cityTime(time,cache.weather.data))+' · North up. Center marks approximate location. Blank areas may lack coverage.</p>'
+  '<p class="explain">RainViewer · '+esc(cache.weather.data.city)+' · '+esc(cityTime(time,cache.weather.data))+' · North up. Center marks approximate location. Blank areas may lack coverage.</p>'
 }
 function countdown(d){
  if(!state.target)return 'Choose a date'

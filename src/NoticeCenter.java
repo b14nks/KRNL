@@ -93,7 +93,9 @@ public final class NoticeCenter {
   final String key,pkg;
   final long time;
   final int uid;
+  final boolean clearable;
   Target(StatusBarNotification n){
+   clearable=dismissible(n);
    key=n.getKey();pkg=n.getPackageName();time=n.getPostTime();uid=n.getUid();
   }
   boolean matches(StatusBarNotification n){
@@ -164,6 +166,33 @@ public final class NoticeCenter {
    mode=status();
    if("ready".equals(mode))deliver(mode,rows);else clear(mode);
   }catch(RuntimeException e){clear("access");}
+ }
+ // Only cancel eligible keys from the reviewed snapshot, never an entire Android package.
+ @JavascriptInterface public void dismissGroup(int version,int slot){
+  home.runOnUiThread(()->{
+   if(!details||version!=revision||slot<0||slot>=targets.size())return;
+   try{
+    String mode=status();
+    if(!"ready".equals(mode)){clear(mode);return;}
+    String pkg=targets.get(slot).pkg;
+    MediaNotices service=MediaNotices.connected;
+    Map<String,Target> reviewed=new HashMap<>();
+    for(Target t:targets)if(t.clearable&&pkg.equals(t.pkg))reviewed.put(t.key,t);
+    if(reviewed.isEmpty())return;
+    StatusBarNotification[] live=service.getActiveNotifications(reviewed.keySet().toArray(new String[0]));
+    Set<String> apps=visiblePackages();
+    List<String> keys=new ArrayList<>();
+    if(live!=null)for(StatusBarNotification n:live){
+     if(!eligible(n,apps,home.getPackageManager()))continue;
+     Target t=reviewed.get(n.getKey());
+     if(t!=null&&NoticePolicy.sameBatch(pkg,n.getPackageName(),t.clearable,dismissible(n),t.matches(n)))keys.add(t.key);
+    }
+    mode=status();
+    if(!"ready".equals(mode)){clear(mode);return;}
+    if(!keys.isEmpty())service.cancelNotifications(keys.toArray(new String[0]));
+    changed();
+   }catch(RuntimeException denied){clear("access");}
+  });
  }
  @JavascriptInterface public void act(int version,int slot,boolean dismiss){
   home.runOnUiThread(()->{
